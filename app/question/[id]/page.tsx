@@ -449,7 +449,7 @@ function QuestionDetailPageContent({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
+      <div className="min-h-dvh bg-[#F5F5F7] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-zinc-200 border-t-zinc-900 rounded-full animate-spin" />
       </div>
     );
@@ -457,7 +457,7 @@ function QuestionDetailPageContent({
 
   if (!question) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center px-6">
+      <div className="min-h-dvh bg-[#F5F5F7] flex items-center justify-center px-6">
         <div className="text-center">
           <h2 className="text-2xl font-semibold mb-3 tracking-tight text-gray-900">
             Question not found
@@ -474,7 +474,7 @@ function QuestionDetailPageContent({
   }
 
   return (
-    <div className="flex flex-col h-screen bg-white font-sans text-gray-900 overflow-hidden selection:bg-cyan-200 relative">
+    <div className="flex flex-col h-dvh bg-white font-sans text-gray-900 overflow-hidden selection:bg-cyan-200 relative">
       {/* Highlighter Tool Popover */}
       {highlightMenu.visible && (
         <div
@@ -529,9 +529,9 @@ function QuestionDetailPageContent({
       )}
 
       {/* Top Header Bar */}
-      <header className="flex items-center justify-between px-6 py-3 border-b border-gray-200 shrink-0 bg-white z-40 relative">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 px-3 py-2 sm:px-6 sm:py-3 border-b border-gray-200 shrink-0 bg-white z-40 relative">
         {/* Left: Go back & Directions */}
-        <div className="flex items-center gap-6 w-1/3 relative">
+        <div className="relative flex w-full items-center gap-3 md:w-1/3 md:gap-6">
           <button
             onClick={() => router.back()}
             className="flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-black transition-colors"
@@ -547,7 +547,7 @@ function QuestionDetailPageContent({
               <ChevronDown size={14} strokeWidth={2} className="mt-0.5" />
             </button>
             {showDirections && (
-              <div className="directions-menu absolute top-10 left-0 w-[550px] bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 p-6 z-50 text-[15px] leading-relaxed text-gray-800">
+              <div className="directions-menu absolute top-10 left-0 z-50 w-[550px] max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-6 text-[15px] leading-relaxed text-gray-800 shadow-[0_4px_24px_rgba(0,0,0,0.15)]">
                 The questions in this section address a number of important
                 reading and writing skills. Each question includes one or more
                 passages, which may include a table or graph. Read each passage
@@ -563,7 +563,7 @@ function QuestionDetailPageContent({
         </div>
 
         {/* Center: Timer */}
-        <div className="flex flex-col items-center justify-center w-1/3">
+        <div className="order-2 flex w-1/3 flex-col items-center justify-center md:order-none md:w-1/3">
           <div className="text-[20px] font-bold tracking-wide text-black mb-1.5 h-7 flex items-center">
             {isTimerHidden ? (
               <Clock size={20} className="text-gray-400" />
@@ -610,10 +610,10 @@ function QuestionDetailPageContent({
         </div>
 
         {/* Right: Tools & Badges */}
-        <div className="flex items-center justify-end gap-3 w-1/3 relative">
+        <div className="relative order-3 flex w-2/3 items-center justify-end gap-1 md:order-none md:w-1/3 md:gap-3">
           <button
             onClick={() => setIsHighlightActive(!isHighlightActive)}
-            className={`flex flex-col items-center justify-center rounded-[20px] px-6 py-2 transition-colors ${isHighlightActive ? "bg-cyan-100/50 text-cyan-400" : "text-gray-500 hover:text-black hover:bg-gray-50"}`}
+            className={`flex flex-col items-center justify-center rounded-[20px] px-2 py-2 transition-colors sm:px-3 md:px-6 ${isHighlightActive ? "bg-cyan-100/50 text-cyan-400" : "text-gray-500 hover:text-black hover:bg-gray-50"}`}
           >
             <Highlighter
               size={16}
@@ -621,7 +621,7 @@ function QuestionDetailPageContent({
               className={isHighlightActive ? "text-cyan-400" : "text-gray-500"}
             />
             <span
-              className="text-[10px] font-bold tracking-wide mt-1"
+              className="mt-1 hidden text-[10px] font-bold tracking-wide sm:block"
               style={{ color: isHighlightActive ? "#2DD4BF" : "" }}
             >
               Highlight
@@ -631,15 +631,15 @@ function QuestionDetailPageContent({
           <div className="relative">
             <button
               onClick={() => setShowMoreMenu(!showMoreMenu)}
-              className="more-btn flex flex-col items-center justify-center text-gray-500 hover:text-black hover:bg-gray-50 rounded-[20px] px-3 py-2 transition-colors"
+              className="more-btn flex flex-col items-center justify-center rounded-[20px] px-2 py-2 text-gray-500 transition-colors hover:bg-gray-50 hover:text-black sm:px-3"
             >
               <MoreVertical size={16} strokeWidth={2.5} />
-              <span className="text-[10px] font-bold tracking-wide mt-1">
+              <span className="mt-1 hidden text-[10px] font-bold tracking-wide sm:block">
                 More
               </span>
             </button>
             {showMoreMenu && (
-              <div className="more-menu absolute top-14 right-0 w-64 bg-white rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-gray-100 py-2 z-50">
+              <div className="more-menu absolute top-14 right-0 z-50 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-100 bg-white py-2 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
                 <button
                   onClick={() => document.documentElement.requestFullscreen()}
                   className="w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 hover:bg-gray-50 transition-colors"
@@ -676,11 +676,11 @@ function QuestionDetailPageContent({
       </header>
 
       {/* Main Split Content */}
-      <main className="flex flex-1 overflow-hidden relative">
+      <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden md:flex-row md:overflow-hidden">
         {/* Left Pane: Reading Material */}
         <div
           style={{ width: `${leftPaneWidth}%` }}
-          className={`p-10 md:p-12 overflow-y-auto ${isHighlightActive ? "cursor-text" : "cursor-default"}`}
+          className={`max-md:!w-full max-md:flex-none max-md:overflow-visible p-4 sm:p-8 md:p-12 md:overflow-y-auto ${isHighlightActive ? "cursor-text" : "cursor-default"}`}
           onMouseUp={handleTextSelection}
         >
           <div
@@ -727,7 +727,7 @@ function QuestionDetailPageContent({
 
         {/* Draggable Divider */}
         <div
-          className="w-0 relative flex flex-col items-center justify-center z-10"
+          className="relative z-10 hidden w-0 flex-col items-center justify-center md:flex"
           onMouseDown={handleMouseDown}
         >
           <div className="absolute top-0 bottom-0 border-l border-gray-200" />
@@ -750,10 +750,10 @@ function QuestionDetailPageContent({
         {/* Right Pane: Question and Answers */}
         <div
           style={{ width: `${100 - leftPaneWidth}%` }}
-          className="overflow-y-auto bg-gray-50/30 flex flex-col relative border-l border-gray-100"
+          className="relative flex flex-col border-gray-100 bg-gray-50/30 max-md:!w-full max-md:flex-none max-md:overflow-visible md:overflow-y-auto md:border-l"
         >
           {/* Question Header Bar */}
-          <div className="flex items-center justify-between px-8 py-4 border-b border-gray-200 bg-white sticky top-0 z-10">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-4 py-4 sm:px-6 md:px-8">
             <div className="flex items-center gap-4">
               <div className="bg-black text-white w-8 h-8 rounded-lg text-[15px] font-bold flex items-center justify-center shadow-sm">
                 1
@@ -804,7 +804,7 @@ function QuestionDetailPageContent({
           {/* Question Area */}
           <div
             ref={questionRef}
-            className={`p-8 md:p-12 pt-8 pb-8 ${isHighlightActive ? "cursor-text" : "cursor-default"}`}
+            className={`p-4 sm:p-6 md:p-12 ${isHighlightActive ? "cursor-text" : "cursor-default"}`}
             onMouseUp={handleTextSelection}
           >
             {question.prompt && (
@@ -910,10 +910,10 @@ function QuestionDetailPageContent({
               exit={{ scale: 0.92, opacity: 0, y: 10 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden border border-gray-100/50"
+              className="max-h-[85dvh] w-full max-w-3xl overflow-hidden rounded-3xl border border-gray-100/50 bg-white shadow-2xl"
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-8 py-5 bg-gradient-to-r from-gray-50 to-white border-b border-gray-100">
+              <div className="flex items-center justify-between border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white px-4 py-4 sm:px-8 sm:py-5">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
                     <CheckCircle2 size={20} className="text-white" />
@@ -936,9 +936,9 @@ function QuestionDetailPageContent({
               </div>
 
               {/* Content */}
-              <div className="p-8 overflow-y-auto max-h-[calc(85vh-80px)]">
+              <div className="max-h-[calc(85dvh-80px)] overflow-y-auto p-4 sm:p-8">
                 {/* Correct Answer Section */}
-                <div className="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-100 rounded-2xl p-6 mb-8 shadow-sm">
+                <div className="mb-4 rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-green-50 p-4 shadow-sm sm:mb-8 sm:p-6">
                   <div className="flex items-center gap-2 mb-4">
                     <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center">
                       <CheckCircle2 size={12} className="text-white" />
@@ -990,7 +990,7 @@ function QuestionDetailPageContent({
       </AnimatePresence>
 
       {/* Bottom Footer Navigation */}
-      <footer className="flex items-center justify-between px-6 py-4 border-t border-gray-200 shrink-0 bg-white relative z-50">
+      <footer className="relative z-50 flex shrink-0 flex-wrap items-center justify-between gap-y-2 border-t border-gray-200 bg-white px-3 py-3 sm:px-6 sm:py-4">
         {/* Left: Question Navigator & Reload */}
         <div className="flex items-center gap-3">
           <button
@@ -1022,7 +1022,7 @@ function QuestionDetailPageContent({
 
           <button
             onClick={() => setShowExplanation(!showExplanation)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-full text-sm font-bold transition-colors shadow-sm"
+            className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-2 text-sm font-bold text-gray-600 shadow-sm transition-colors hover:bg-gray-50 sm:px-4"
           >
             <List size={16} strokeWidth={2.5} /> Explanation
           </button>
@@ -1030,7 +1030,7 @@ function QuestionDetailPageContent({
 
         {/* Info Menu Popup */}
         {showInfo && (
-          <div className="info-menu absolute bottom-20 right-[100px] w-64 bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 p-4 z-50">
+          <div className="info-menu absolute bottom-20 right-4 z-50 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-4 shadow-[0_4px_24px_rgba(0,0,0,0.15)] sm:right-[100px]">
             <h4 className="font-bold text-gray-900 mb-3 border-b border-gray-100 pb-2">
               Question Details
             </h4>
@@ -1059,7 +1059,7 @@ function QuestionDetailPageContent({
 
         {/* History Popup */}
         {showHistory && (
-          <div className="absolute bottom-20 left-20 w-[400px] max-h-[500px] bg-white rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.15)] border border-gray-200 p-6 z-50 overflow-hidden">
+          <div className="absolute bottom-20 left-4 z-50 flex max-h-[60dvh] w-auto max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white p-4 shadow-[0_8px_32px_rgba(0,0,0,0.15)] sm:left-20 sm:w-[400px] sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h4 className="font-bold text-gray-900">Previous attempts</h4>
               <button
@@ -1069,7 +1069,7 @@ function QuestionDetailPageContent({
                 <X size={20} />
               </button>
             </div>
-            <div className="overflow-y-auto max-h-[400px] space-y-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
               {questionAttempts.length === 0 ? (
                 <p className="text-gray-500 text-sm text-center py-8">
                   No previous attempts
@@ -1114,7 +1114,7 @@ export default function QuestionDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
+        <div className="min-h-dvh bg-[#F5F5F7] flex items-center justify-center">
           <div className="w-8 h-8 border-2 border-zinc-200 border-t-zinc-900 rounded-full animate-spin" />
         </div>
       }

@@ -23,7 +23,6 @@ import {
   Command,
   Copy,
   Flag,
-  Highlighter,
   List,
   Maximize2,
   Minimize2,
@@ -98,7 +97,7 @@ function SkeletonQuestion() {
 
 function SkeletonLoader() {
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
+    <div className="flex flex-col h-dvh bg-gray-50">
       <SkeletonHeader />
       <div className="flex-1 overflow-y-auto px-6 py-8">
         <SkeletonQuestion />
@@ -116,6 +115,7 @@ function MathPracticeContent() {
   const [isQuestionLoading, setIsQuestionLoading] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [studentResponse, setStudentResponse] = useState("");
   const [showExplanation, setShowExplanation] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [answeredQuestions, setAnsweredQuestions] = useState<
@@ -142,7 +142,7 @@ function MathPracticeContent() {
   const [reportDetails, setReportDetails] = useState("");
   const [showCopyToast, setShowCopyToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
-  const [isHighlightActive, setIsHighlightActive] = useState(true);
+  const isHighlightActive = true;
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== "undefined") {
@@ -173,6 +173,7 @@ function MathPracticeContent() {
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const questionRef = useRef<HTMLDivElement>(null);
+  const studentResponseInputRef = useRef<HTMLInputElement>(null);
   const selectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const HIGHLIGHT_COLORS: Record<string, string> = {
@@ -567,6 +568,8 @@ function MathPracticeContent() {
   const currentQuestion = questionsData[currentQuestionIndex];
   const isRawMathHtmlQuestion =
     currentQuestion?.source_file.startsWith("raw-math/") ?? false;
+  const isStudentProducedResponse =
+    (currentQuestion as any)?.question_type === "spr";
 
   // Handle answer selection
   const handleAnswerSelect = (letter: string) => {
@@ -630,6 +633,7 @@ function MathPracticeContent() {
     if (index >= 0 && index < questionsData.length) {
       setCurrentQuestionIndex(index);
       setSelectedAnswer(null);
+      setStudentResponse("");
       setShowExplanation(false);
       setIsCorrect(null);
       setWrongAnswers(new Set());
@@ -674,7 +678,17 @@ function MathPracticeContent() {
 
   // Handle answer highlight (RW-style)
   const handleAnswerHighlight = (key: string) => {
-    if (selectedAnswer) return; // Don't allow highlighting after answering
+    if (
+      showExplanation ||
+      wrongAnswers.has(key) ||
+      selectedAnswer === currentQuestion?.correct_answer
+    ) {
+      return;
+    }
+    if (selectedAnswer) {
+      setSelectedAnswer(null);
+      setIsCorrect(null);
+    }
     setHighlightedAnswer(key);
   };
 
@@ -685,7 +699,7 @@ function MathPracticeContent() {
   };
 
   const handleStudentResponseSubmit = () => {
-    const submittedAnswer = selectedAnswer?.trim() ?? "";
+    const submittedAnswer = studentResponse.trim();
     if (!submittedAnswer || !currentQuestion || showExplanation) return;
 
     const correct = isMathAnswerCorrect(
@@ -694,6 +708,7 @@ function MathPracticeContent() {
       currentQuestion.accepted_answers,
     );
     setSelectedAnswer(submittedAnswer);
+    setStudentResponse(submittedAnswer);
     setIsCorrect(correct);
     setShowExplanation(true);
     if (!correct) {
@@ -745,6 +760,12 @@ function MathPracticeContent() {
       // re-check can close the toolbar/submenu a moment after it opens.
       if (target.closest(".dsat-highlight-toolbar")) return;
 
+      if (target.closest("input, textarea, select")) {
+        setHighlightMenu({ visible: false, x: 0, y: 0 });
+        setShowUnderlineSubmenu(false);
+        return;
+      }
+
       const highlightSpan = target.closest(
         ".dsat-highlight",
       ) as HTMLElement | null;
@@ -790,12 +811,19 @@ function MathPracticeContent() {
   // Reset question state when the actual question changes
   useEffect(() => {
     setSelectedAnswer(null);
+    setStudentResponse("");
     setShowExplanation(false);
     setIsCorrect(null);
     setHighlightedAnswer("");
     setEliminatedChoices(new Set());
     clearHighlights();
   }, [currentQuestion?.question_id, clearHighlights]);
+
+  useEffect(() => {
+    if (isStudentProducedResponse) {
+      studentResponseInputRef.current?.focus();
+    }
+  }, [currentQuestion?.question_id, isStudentProducedResponse]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -862,7 +890,7 @@ function MathPracticeContent() {
 
   if (questionsData.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-gray-50">
+      <div className="flex flex-col items-center justify-center h-dvh bg-gray-50">
         <AlertCircle className="w-16 h-16 text-gray-400 mb-4" />
         <h2 className="text-xl font-semibold text-gray-900 mb-2">
           No questions found
@@ -879,7 +907,7 @@ function MathPracticeContent() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-white dark:bg-gray-900 max-w-[1920px] mx-auto">
+    <div className="flex flex-col h-dvh min-h-[32rem] bg-white dark:bg-gray-900 max-w-[1920px] mx-auto">
       {/* Top Header Bar matching RW page exactly */}
       <header className="flex flex-wrap items-center justify-between gap-y-2 px-4 sm:px-6 py-3 sm:py-2.5 shrink-0 bg-white dark:bg-gray-900 z-40 relative border-b-2 border-gray-200 dark:border-gray-700">
         {/* Left: Go back & Directions */}
@@ -972,23 +1000,6 @@ function MathPracticeContent() {
         {/* Right: Tools & Badges */}
         <div className="flex items-center justify-end gap-2 sm:gap-3 w-auto sm:w-1/3 relative">
           <button
-            onClick={() => setIsHighlightActive(!isHighlightActive)}
-            className={`flex flex-col items-center justify-center rounded-2xl px-5 py-1.5 transition-colors ${isHighlightActive ? "bg-cyan-100/50 text-cyan-400" : "text-gray-500 hover:text-black hover:bg-gray-50"}`}
-          >
-            <Highlighter
-              size={16}
-              strokeWidth={2.5}
-              className={isHighlightActive ? "text-cyan-400" : "text-gray-500"}
-            />
-            <span
-              className="text-[10px] font-bold tracking-wide mt-0.5"
-              style={{ color: isHighlightActive ? "#2DD4BF" : "" }}
-            >
-              Highlight
-            </span>
-          </button>
-
-          <button
             onClick={() => setShowCalculator(!showCalculator)}
             className={`flex flex-col items-center justify-center rounded-2xl px-5 py-1.5 transition-colors ${showCalculator ? "bg-cyan-100/50 text-cyan-400" : "text-gray-500 hover:text-black hover:bg-gray-50"}`}
           >
@@ -1076,7 +1087,7 @@ function MathPracticeContent() {
       </header>
 
       {/* Main Content - Single column for math (no passage) */}
-      <main className="flex flex-col flex-1 overflow-hidden relative">
+      <main className="flex flex-col flex-1 min-h-0 overflow-hidden relative">
         {/* Highlighter Tool Popover */}
         {highlightMenu.visible && (
           <div
@@ -1185,11 +1196,11 @@ function MathPracticeContent() {
 
         {/* Question Pane - Split with calculator when active */}
         <div
-          className={`w-full bg-white dark:bg-gray-900 flex flex-col relative ${showCalculator ? "md:flex-row md:h-[calc(100vh-8rem)]" : ""}`}
+          className={`w-full flex-1 min-h-0 overflow-hidden bg-white dark:bg-gray-900 flex flex-col relative ${showCalculator ? "md:flex-row" : ""}`}
         >
           {/* Left Side: Header + Question + Answers */}
           <div
-            className={`${showCalculator ? "md:w-1/2 md:flex md:flex-col md:h-full" : "w-full"}`}
+            className={`flex min-h-0 flex-1 flex-col ${showCalculator ? "md:w-1/2" : ""}`}
           >
             {/* Question Header Bar matching RW */}
             <div className="px-6 md:px-8 py-3 bg-white dark:bg-gray-900 sticky top-0 z-10">
@@ -1288,7 +1299,7 @@ function MathPracticeContent() {
             {/* Question Area */}
             <div
               ref={questionRef}
-              className={`flex-1 overflow-y-auto p-5 sm:p-6 md:p-8 pt-5 sm:pt-6 pb-6 ${isHighlightActive ? "cursor-text" : "cursor-default"}`}
+              className={`min-h-0 flex-1 overflow-y-auto p-5 sm:p-6 md:p-8 pt-5 sm:pt-6 pb-6 ${isHighlightActive ? "cursor-text" : "cursor-default"}`}
               onMouseDown={handleWordDoubleClick}
             >
               {isPaused ? (
@@ -1331,6 +1342,7 @@ function MathPracticeContent() {
                     // Student-Produced Response (SPR) - text input
                     <form
                       className="max-w-xl space-y-4"
+                      onMouseDown={(event) => event.stopPropagation()}
                       onSubmit={(event) => {
                         event.preventDefault();
                         handleStudentResponseSubmit();
@@ -1349,10 +1361,11 @@ function MathPracticeContent() {
                           </span>
                         </div>
                         <input
+                          ref={studentResponseInputRef}
                           id="math-student-response"
                           type="text"
-                          value={selectedAnswer ?? ""}
-                          onChange={(e) => setSelectedAnswer(e.target.value)}
+                          value={studentResponse}
+                          onChange={(e) => setStudentResponse(e.target.value)}
                           disabled={showExplanation}
                           autoComplete="off"
                           spellCheck={false}
@@ -1366,7 +1379,7 @@ function MathPracticeContent() {
                       </div>
                       <button
                         type="submit"
-                        disabled={!selectedAnswer?.trim() || showExplanation}
+                        disabled={!studentResponse.trim() || showExplanation}
                         className="inline-flex items-center justify-center rounded-xl bg-gray-900 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/20 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 dark:focus-visible:ring-white/20 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
                       >
                         Submit Answer
@@ -1696,7 +1709,7 @@ function MathPracticeContent() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               transition={springTransition}
-              className="bg-white rounded-2xl w-full max-w-md max-h-[80vh] overflow-hidden"
+              className="bg-white rounded-2xl w-full max-w-md max-h-[80dvh] overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
@@ -1710,7 +1723,7 @@ function MathPracticeContent() {
                   <X size={20} />
                 </button>
               </div>
-              <div className="p-4 overflow-y-auto max-h-[60vh]">
+              <div className="p-4 overflow-y-auto max-h-[60dvh]">
                 <div className="grid grid-cols-5 gap-2">
                   {questionsData.map((_, index) => {
                     const isAnswered = answeredQuestions.has(

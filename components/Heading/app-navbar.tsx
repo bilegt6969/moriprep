@@ -210,6 +210,7 @@ type NavItem =
         | React.ComponentType<{ className?: string }>
         | React.ForwardRefExoticComponent<any>;
       comingSoon?: boolean;
+      badge?: string;
     }
   | {
       label: string;
@@ -240,9 +241,14 @@ const navGroups: NavGroup[] = [
     items: [
       {
         label: "Lessons",
+        href: "https://lessons.moriprep.xyz/lessons",
         icon: BookOpen,
-        hasSubmenu: true,
-        subItems: [{ label: "Vocabulary", href: "/vocabulary", badge: "Beta" }],
+      },
+      {
+        label: "Vocabulary",
+        href: "/vocabulary",
+        icon: BookOpen,
+        badge: "Beta",
       },
       { label: "Resources", href: "/resources", icon: ResourcesIcon },
       { label: "Blog", href: "/blog", icon: BookOpen },
@@ -663,6 +669,11 @@ function AppNavbarContent({
                           >
                             <div className="flex items-center justify-between w-full">
                               {item.label}
+                              {"badge" in item && item.badge && (
+                                <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-blue-700">
+                                  {item.badge}
+                                </span>
+                              )}
                               {isComingSoon && (
                                 <span className="text-[10px] font-medium text-[#86868B]">
                                   Coming soon
@@ -715,7 +726,7 @@ function AppNavbarContent({
       </AnimatedSidebar>
 
       {/* Main Content Area: Pure White, Rounded, No harsh borders */}
-      <AnimatedSidebarInset className="relative bg-white overflow-hidden md:h-[calc(100vh-16px)] md:my-2 md:mr-2 md:-ml-1 md:rounded-[32px] md:shadow-[0_0_0_1px_rgba(0,0,0,0.03),0_8px_32px_-16px_rgba(0,0,0,0.08)]">
+      <AnimatedSidebarInset className="relative bg-white overflow-hidden md:h-[calc(100dvh-16px)] md:my-2 md:mr-2 md:-ml-1 md:rounded-[32px] md:shadow-[0_0_0_1px_rgba(0,0,0,0.03),0_8px_32px_-16px_rgba(0,0,0,0.08)]">
         {/* Scroll area now runs UNDER the header */}
         <div className="h-full min-w-0 w-full overflow-y-auto overflow-x-hidden px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-16 sm:px-6 md:px-8 md:pb-12">
           {children}

@@ -16,12 +16,15 @@ export function BodyWrapper({ children }: { children: ReactNode }) {
   // or blog pages (to keep navbar sticky)
   // or info pages (to keep navbar sticky)
   // or contact page (to keep navbar sticky)
+  // or lesson pages (to keep the lesson sidebar fixed)
   const shouldTransition =
     !pathname?.startsWith("/question-rush") &&
     pathname !== "/" &&
     !pathname?.startsWith("/blog") &&
     !pathname?.startsWith("/info") &&
-    pathname !== "/contact";
+    pathname !== "/contact" &&
+    pathname !== "/lessons" &&
+    !pathname?.match(/^\/resources\/[^/]+$/);
 
   return (
     <>

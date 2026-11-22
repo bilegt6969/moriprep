@@ -281,7 +281,7 @@ function RWPracticePageContent() {
 
   if (!selectedQuestion) {
     return (
-      <div className="flex flex-col h-screen bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-hidden selection:bg-cyan-200 relative">
+      <div className="flex flex-col h-dvh bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-hidden selection:bg-cyan-200 relative">
         {/* Main Content Skeleton */}
         <div className="flex flex-1 flex-col md:flex-row overflow-hidden">
           {/* Left: Passage Skeleton */}
@@ -338,7 +338,7 @@ function RWPracticePageContent() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-hidden selection:bg-cyan-200 relative">
+    <div className="flex flex-col h-dvh bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-hidden selection:bg-cyan-200 relative">
       {/* Main Content */}
       <div className="flex flex-1 flex-col md:flex-row overflow-hidden">
         {/* Left: Passage */}
@@ -546,7 +546,7 @@ export default function RWPracticePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
+        <div className="min-h-dvh bg-[#F5F5F7] flex items-center justify-center">
           Loading...
         </div>
       }

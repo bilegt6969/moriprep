@@ -48,7 +48,7 @@ export default function PracticeLayout({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="min-h-dvh flex items-center justify-center bg-white">
           Loading...
         </div>
       }

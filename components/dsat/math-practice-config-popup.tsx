@@ -299,7 +299,7 @@ export function MathPracticeConfigPopup({
               role="dialog"
               aria-modal="true"
               aria-label="Practice configuration"
-              className="bg-white rounded-3xl shadow-2xl w-[600px] max-w-full h-[700px] max-h-[90vh] pointer-events-auto overflow-hidden flex flex-col relative"
+              className="bg-white rounded-3xl shadow-2xl w-[600px] max-w-full h-[700px] max-h-[90dvh] pointer-events-auto overflow-hidden flex flex-col relative"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}

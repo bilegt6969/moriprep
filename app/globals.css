@@ -712,12 +712,12 @@ body:has(.hide-footer-on-success) > :last-child {
   display: grid;
   place-items: center;
   white-space: nowrap;
-  transform: translateY(0.12em);
+  transform: translateY(0.14em);
   will-change: filter, opacity;
 }
 
 .hero-goo-word-cyrillic {
-  transform: translateY(0.2em);
+  transform: translateY(0.14em);
 }
 
 .hero-goo-word-next {
@@ -737,6 +737,10 @@ body:has(.hide-footer-on-success) > :last-child {
   display: inline-block;
   white-space: nowrap;
   letter-spacing: -0.05em;
+}
+
+.hero-goo-word-text-cyrillic {
+  letter-spacing: -0.1em;
 }
 
 .hero-goo-morph.is-melting .hero-goo-word-current {

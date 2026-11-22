@@ -124,7 +124,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/resources"
+                  href="https://lessons.moriprep.xyz/lessons"
                   className="hover:text-[#111] transition-colors"
                 >
                   Lessons

@@ -661,7 +661,7 @@ export const AnimatedSidebarInset = forwardRef<
       ref={forwardedRef}
       data-slot="sidebar-inset"
       className={cn(
-        "relative z-10 flex h-screen min-w-0 flex-1 flex-col bg-white max-h-screen",
+        "relative z-10 flex h-dvh min-w-0 flex-1 flex-col bg-white max-h-dvh",
         className,
       )}
     />

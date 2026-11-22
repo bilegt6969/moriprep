@@ -16,18 +16,190 @@ const blogPosts: Record<
     content: ReactNode;
   }
 > = {
+  "building-an-ai-tutor-for-digital-sat": {
+    title:
+      "Building an AI Tutor for the Digital SAT: What We’re Learning at Mori Prep",
+    date: "21 November, 2026",
+    author: "Bytecode Team",
+    categories: ["News", "Education", "AI"],
+    content: (
+      <>
+        <p className="pb-8">
+          Anyone can ask an AI to solve a math problem. Making an AI that helps
+          a student learn to solve it is harder, and it is the problem we have
+          been working on at Mori Prep.
+        </p>
+        <p className="pb-8">
+          This post explains what we are building, how it works, and what is not
+          ready yet.
+        </p>
+
+        <section id="why-ai-tutor" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            Why an AI tutor?
+          </h2>
+          <p className="pb-8">
+            Mori Prep exists so that financial status never stands between a
+            Mongolian student and world-class higher education. Free practice
+            questions are a start, but a student who gets a question wrong still
+            needs to know <em>why</em>. Private tutoring answers that need, and
+            it is expensive and unevenly available.
+          </p>
+          <p className="pb-8">
+            An AI tutor could offer part of that help to every student: a
+            patient explanation at any hour, a follow-up question when something
+            is unclear, and a second attempt from a different angle.
+          </p>
+        </section>
+
+        <section id="confident-wrong-answers" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            The risk: confident wrong answers
+          </h2>
+          <p className="pb-8">
+            AI models can sound completely sure while being completely wrong.
+            For a student studying alone, an incorrect explanation is worse than
+            none, because they may memorize the mistake.
+          </p>
+          <p className="pb-8">
+            So we did not build the tutor around a single model. We separated
+            the work into stages:
+          </p>
+          <ul className="list-disc pl-6 pb-8 space-y-2">
+            <li>
+              <strong>Solver:</strong> works through the question and proposes
+              an answer.
+            </li>
+            <li>
+              <strong>Independent verifier:</strong> re-checks the work
+              separately. For math, it recomputes the arithmetic and tests the
+              answer against the original equation using deterministic tools,
+              instead of trusting the solver.
+            </li>
+            <li>
+              <strong>Tutor voice:</strong> turns the checked result into a
+              conversational explanation.
+            </li>
+          </ul>
+          <p className="pb-8">
+            Students see the result of the check. A reply is labeled{" "}
+            <strong>checked</strong> when an independent check agrees,{" "}
+            <strong>unverified</strong> when we could not confirm it, and it
+            warns the student when our own check <strong>disagrees</strong> with
+            the answer. We would rather admit uncertainty than hide it.
+          </p>
+        </section>
+
+        <section id="measuring-progress" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            How we measure progress
+          </h2>
+          <p className="pb-8">
+            An AI that “feels” better is not necessarily better. We therefore
+            test candidate versions on a benchmark of original SAT-style
+            questions, with answer keys kept apart from the solver. Math keys
+            are checked computationally. We compare versions on the same
+            questions and only adopt a change when the evidence supports it.
+          </p>
+          <p className="pb-8">
+            We reject changes that improve one number while damaging another. A
+            tutor that is faster but less accurate has not improved. Along the
+            way we also learned that small test sets can mislead, which is why
+            we keep expanding them.
+          </p>
+        </section>
+
+        <section id="what-is-not-ready" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            What isn’t ready
+          </h2>
+          <p className="pb-8">
+            Being honest about limits matters more to us than a polished
+            announcement.
+          </p>
+          <ul className="list-disc pl-6 pb-8 space-y-2">
+            <li>
+              <strong>English first.</strong> Our tutor currently works in
+              English. Natural, accurate Mongolian is the next major challenge.
+              Our early experiments showed that small models cannot yet explain
+              SAT concepts well in Mongolian, so we will not ship it until it
+              has been built from reviewed Mongolian examples and checked by
+              native speakers.
+            </li>
+            <li>
+              <strong>Reading and Writing is harder to verify.</strong> Math has
+              deterministic checks. Grammar and rhetoric questions do not, so
+              those answers are more often marked unverified.
+            </li>
+            <li>
+              <strong>Humans stay in the loop.</strong> Our answer keys for
+              original questions are machine-checked, not human-validated, and
+              student-facing Mongolian will require native-speaker review.
+            </li>
+            <li>
+              <strong>It will make mistakes.</strong> The tutor is a study aid
+              and does not replace the official explanations or your teachers.
+            </li>
+          </ul>
+        </section>
+
+        <section id="where-we-are-going" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            Where we’re going
+          </h2>
+          <ul className="list-disc pl-6 pb-8 space-y-2">
+            <li>
+              Natural conversation, with no forms or menus. Students just type
+              their question.
+            </li>
+            <li>
+              Mongolian explanations that read as if a Mongolian teacher wrote
+              them.
+            </li>
+            <li>
+              Larger and harder benchmarks, so we can tell real improvement from
+              noise.
+            </li>
+            <li>
+              Learning analytics, connecting to our earlier work on whether
+              students actually retain what they practice.
+            </li>
+          </ul>
+          <p className="pb-8">
+            The goal is the same one we wrote about before: education technology
+            should be measured by how well students learn, not by how many tools
+            we ship.
+          </p>
+          <p className="pb-8 font-semibold">
+            If you are a Mongolian teacher or fluent speaker who would like to
+            help review our explanations, we would love to hear from you.
+          </p>
+        </section>
+      </>
+    ),
+  },
   "rethinking-educational-technology-mongolia": {
-    title: "From Digital Classrooms to Better Learning: Rethinking Educational Technology in Mongolia",
+    title:
+      "From Digital Classrooms to Better Learning: Rethinking Educational Technology in Mongolia",
     date: "7 November, 2026",
     author: "Bytecode Team",
     categories: ["News", "Education", "EdTech", "Data Science"],
     content: (
       <>
         <p className="pb-8">
-          Technology is becoming an increasingly visible part of Mongolia's education system. From national learning platforms such as Medle to AI-powered educational tools, digital transformation is creating new opportunities for students and teachers. Yet an important question remains: Are these technologies actually helping students learn better?
+          Technology is becoming an increasingly visible part of Mongolia's
+          education system. From national learning platforms such as Medle to
+          AI-powered educational tools, digital transformation is creating new
+          opportunities for students and teachers. Yet an important question
+          remains: Are these technologies actually helping students learn
+          better?
         </p>
         <p className="pb-8">
-          For Mongolia, this question goes beyond introducing computers into classrooms or making educational materials available online. It concerns how technology can address differences in learning opportunities, improve teaching practices, and help students retain what they learn.
+          For Mongolia, this question goes beyond introducing computers into
+          classrooms or making educational materials available online. It
+          concerns how technology can address differences in learning
+          opportunities, improve teaching practices, and help students retain
+          what they learn.
         </p>
 
         <section id="challenge-beyond-access" className="pt-6">
@@ -35,16 +207,29 @@ const blogPosts: Record<
             The Challenge Goes Beyond Access
           </h2>
           <p className="pb-8">
-            Mongolia faces a distinctive set of educational challenges. Its widely dispersed population, differences between urban and rural schools, and uneven access to educational resources make delivering consistent learning opportunities particularly difficult.
+            Mongolia faces a distinctive set of educational challenges. Its
+            widely dispersed population, differences between urban and rural
+            schools, and uneven access to educational resources make delivering
+            consistent learning opportunities particularly difficult.
           </p>
           <p className="pb-8">
-            The Ministry of Education's 2026–2028 action plan highlights significant differences in educational outcomes between urban and rural students. It also identifies digital transformation, including AI-assisted teaching and data-driven educational management, as priorities for addressing these challenges.
+            The Ministry of Education's 2026–2028 action plan highlights
+            significant differences in educational outcomes between urban and
+            rural students. It also identifies digital transformation, including
+            AI-assisted teaching and data-driven educational management, as
+            priorities for addressing these challenges.
           </p>
           <p className="pb-8">
-            Simply providing students with access to digital platforms, however, does not guarantee improved academic performance. A student who completes an online lesson may still struggle to apply the concept independently. Similarly, access to educational resources does not necessarily translate into consistent preparation or long-term knowledge retention.
+            Simply providing students with access to digital platforms, however,
+            does not guarantee improved academic performance. A student who
+            completes an online lesson may still struggle to apply the concept
+            independently. Similarly, access to educational resources does not
+            necessarily translate into consistent preparation or long-term
+            knowledge retention.
           </p>
           <p className="pb-8">
-            The challenge is therefore not only to make education digital, but to make digital education effective.
+            The challenge is therefore not only to make education digital, but
+            to make digital education effective.
           </p>
         </section>
 
@@ -53,19 +238,35 @@ const blogPosts: Record<
             Moving Towards Evidence-Based Education
           </h2>
           <p className="pb-8">
-            One promising opportunity lies in combining educational technology with data science.
+            One promising opportunity lies in combining educational technology
+            with data science.
           </p>
           <p className="pb-8">
-            Digital learning environments can help educators understand how students interact with educational materials. By examining patterns in student performance, preparation habits, assessment results, and learning progress, educational platforms can provide insights that are difficult to obtain through traditional classroom assessments alone.
+            Digital learning environments can help educators understand how
+            students interact with educational materials. By examining patterns
+            in student performance, preparation habits, assessment results, and
+            learning progress, educational platforms can provide insights that
+            are difficult to obtain through traditional classroom assessments
+            alone.
           </p>
           <p className="pb-8">
-            For example, learning analytics can help identify which concepts students repeatedly struggle with, how performance changes after additional practice, and whether students retain previously learned material over time.
+            For example, learning analytics can help identify which concepts
+            students repeatedly struggle with, how performance changes after
+            additional practice, and whether students retain previously learned
+            material over time.
           </p>
           <p className="pb-8">
-            These measurements can help educators move beyond simply asking whether students completed their assignments. Instead, they can examine whether students understood the material, improved their performance, and retained the knowledge.
+            These measurements can help educators move beyond simply asking
+            whether students completed their assignments. Instead, they can
+            examine whether students understood the material, improved their
+            performance, and retained the knowledge.
           </p>
           <p className="pb-8">
-            This approach also creates opportunities for more personalized learning. Rather than providing every student with identical exercises, educational systems can use assessment results to identify individual learning needs and recommend appropriate practice materials.
+            This approach also creates opportunities for more personalized
+            learning. Rather than providing every student with identical
+            exercises, educational systems can use assessment results to
+            identify individual learning needs and recommend appropriate
+            practice materials.
           </p>
         </section>
 
@@ -74,16 +275,28 @@ const blogPosts: Record<
             What Mongolia Is Already Exploring
           </h2>
           <p className="pb-8">
-            Mongolia has begun taking steps towards integrating technology into its broader educational infrastructure.
+            Mongolia has begun taking steps towards integrating technology into
+            its broader educational infrastructure.
           </p>
           <p className="pb-8">
-            In July 2026, the World Bank published an overview of Mongolia's approach to scaling artificial intelligence in education. Among the initiatives discussed was the Teacher Virtual Assistant, introduced through the national Medle platform. The tool is designed to assist teachers with lesson planning and differentiated mathematics exercises for Grades 1–5.
+            In July 2026, the World Bank published an overview of Mongolia's
+            approach to scaling artificial intelligence in education. Among the
+            initiatives discussed was the Teacher Virtual Assistant, introduced
+            through the national Medle platform. The tool is designed to assist
+            teachers with lesson planning and differentiated mathematics
+            exercises for Grades 1–5.
           </p>
           <p className="pb-8">
-            The initiative is particularly interesting because it connects AI applications with curriculum-aligned educational content and stronger education data systems.
+            The initiative is particularly interesting because it connects AI
+            applications with curriculum-aligned educational content and
+            stronger education data systems.
           </p>
           <p className="pb-8">
-            However, the effectiveness of these technologies will ultimately depend on their educational outcomes. Their success should be evaluated not only through adoption rates or the number of available resources, but also through measurable improvements in teaching practices and student learning.
+            However, the effectiveness of these technologies will ultimately
+            depend on their educational outcomes. Their success should be
+            evaluated not only through adoption rates or the number of available
+            resources, but also through measurable improvements in teaching
+            practices and student learning.
           </p>
         </section>
 
@@ -92,22 +305,42 @@ const blogPosts: Record<
             The Role of Educational Research
           </h2>
           <p className="pb-8">
-            For EdTech to create meaningful change in Mongolia, technological development must be accompanied by continuous educational research.
+            For EdTech to create meaningful change in Mongolia, technological
+            development must be accompanied by continuous educational research.
           </p>
           <p className="pb-8">
-            This means studying how students learn, identifying barriers to academic progress, and evaluating whether digital interventions produce measurable improvements.
+            This means studying how students learn, identifying barriers to
+            academic progress, and evaluating whether digital interventions
+            produce measurable improvements.
           </p>
           <p className="pb-8">
             Several approaches can contribute to this process:
           </p>
           <ul className="list-disc pl-6 pb-8 space-y-2">
-            <li>Learning analytics: Examining student engagement, preparation patterns, assessment performance, and progress over time.</li>
-            <li>Knowledge retention measurement: Evaluating whether students remember and can apply previously studied concepts after different intervals.</li>
-            <li>Comparative assessments: Comparing learning outcomes before and after introducing new educational tools, while accounting for differences between student groups.</li>
-            <li>Personalized learning analysis: Identifying individual knowledge gaps and examining how targeted learning materials affect subsequent performance.</li>
+            <li>
+              Learning analytics: Examining student engagement, preparation
+              patterns, assessment performance, and progress over time.
+            </li>
+            <li>
+              Knowledge retention measurement: Evaluating whether students
+              remember and can apply previously studied concepts after different
+              intervals.
+            </li>
+            <li>
+              Comparative assessments: Comparing learning outcomes before and
+              after introducing new educational tools, while accounting for
+              differences between student groups.
+            </li>
+            <li>
+              Personalized learning analysis: Identifying individual knowledge
+              gaps and examining how targeted learning materials affect
+              subsequent performance.
+            </li>
           </ul>
           <p className="pb-8">
-            Importantly, these methods should be used responsibly. Student information must be protected, and learning data should support students and educators rather than simply classify or rank learners.
+            Importantly, these methods should be used responsibly. Student
+            information must be protected, and learning data should support
+            students and educators rather than simply classify or rank learners.
           </p>
         </section>
 
@@ -116,19 +349,32 @@ const blogPosts: Record<
             Building a More Equitable Educational Future
           </h2>
           <p className="pb-8">
-            At Bytecode, we believe educational technology should be developed around the actual needs of learners.
+            At Bytecode, we believe educational technology should be developed
+            around the actual needs of learners.
           </p>
           <p className="pb-8">
-            Our work in free digital education reflects an interest in making learning opportunities more accessible to Mongolian students. But accessibility is only one part of the equation. We are also interested in exploring how different data measurement methods can improve students' preparation, strengthen knowledge retention, and help identify areas where additional educational support is needed.
+            Our work in free digital education reflects an interest in making
+            learning opportunities more accessible to Mongolian students. But
+            accessibility is only one part of the equation. We are also
+            interested in exploring how different data measurement methods can
+            improve students' preparation, strengthen knowledge retention, and
+            help identify areas where additional educational support is needed.
           </p>
           <p className="pb-8">
-            We believe that combining educational research, technology, and data science can contribute to a more responsive learning environment, particularly for students who have limited access to supplementary educational resources.
+            We believe that combining educational research, technology, and data
+            science can contribute to a more responsive learning environment,
+            particularly for students who have limited access to supplementary
+            educational resources.
           </p>
           <p className="pb-8">
-            The future of EdTech in Mongolia should not be measured by how many digital platforms we build or how many AI tools we introduce. It should be measured by how effectively these technologies help students understand, apply, and retain knowledge.
+            The future of EdTech in Mongolia should not be measured by how many
+            digital platforms we build or how many AI tools we introduce. It
+            should be measured by how effectively these technologies help
+            students understand, apply, and retain knowledge.
           </p>
           <p className="pb-8 font-semibold">
-            Ultimately, better educational technology should not simply change where students learn. It should change how effectively they learn.
+            Ultimately, better educational technology should not simply change
+            where students learn. It should change how effectively they learn.
           </p>
         </section>
 
@@ -136,14 +382,50 @@ const blogPosts: Record<
           <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
             Research references used
           </h2>
-          <p className="pb-8">
-            The article draws on several relevant sources:
-          </p>
+          <p className="pb-8">The article draws on several relevant sources:</p>
           <ul className="list-disc pl-6 pb-8 space-y-2">
-            <li><a href="https://blogs.worldbank.org/en/education/scaling-ai-in-education-systems--lessons-from-mongolia" target="_blank" rel="noopener noreferrer" className="text-[#1A88F8] hover:underline">World Bank — Scaling AI in Education Systems: Lessons from Mongolia (July 21, 2026)</a></li>
-            <li><a href="https://www.unesco.org/gem-report/en/2026-gem-report-country-case-studies/mongolia" target="_blank" rel="noopener noreferrer" className="text-[#1A88F8] hover:underline">UNESCO — 2026 Global Education Monitoring Report: Mongolia</a></li>
-            <li><a href="https://en.moe.gov.mn/post/174756" target="_blank" rel="noopener noreferrer" className="text-[#1A88F8] hover:underline">Mongolian Ministry of Education — Freeing Every Mongolian Child from the Knowledge and Skills Gap</a></li>
-            <li><a href="https://mongolia.un.org/en/291189-bridging-digital-divide-how-digital-community-information-workers-transforming-education" target="_blank" rel="noopener noreferrer" className="text-[#1A88F8] hover:underline">UNICEF — Bridging the Digital Divide in Mongolia</a></li>
+            <li>
+              <a
+                href="https://blogs.worldbank.org/en/education/scaling-ai-in-education-systems--lessons-from-mongolia"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1A88F8] hover:underline"
+              >
+                World Bank — Scaling AI in Education Systems: Lessons from
+                Mongolia (July 21, 2026)
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://www.unesco.org/gem-report/en/2026-gem-report-country-case-studies/mongolia"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1A88F8] hover:underline"
+              >
+                UNESCO — 2026 Global Education Monitoring Report: Mongolia
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://en.moe.gov.mn/post/174756"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1A88F8] hover:underline"
+              >
+                Mongolian Ministry of Education — Freeing Every Mongolian Child
+                from the Knowledge and Skills Gap
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://mongolia.un.org/en/291189-bridging-digital-divide-how-digital-community-information-workers-transforming-education"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1A88F8] hover:underline"
+              >
+                UNICEF — Bridging the Digital Divide in Mongolia
+              </a>
+            </li>
           </ul>
         </section>
       </>
@@ -1275,147 +1557,151 @@ export default function BlogPostPage() {
         }}
       />
       <main className="min-h-screen bg-white text-neutral-medium font-sans selection:bg-[#D8ECFC] selection:text-[#008cff]">
-      <div className="max-w-[48rem] mx-auto px-4 sm:px-6 pt-20 sm:pt-24 py-12 sm:py-16 md:py-24">
-        {/* Back Link */}
-        <div className="mb-6 sm:mb-8">
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-2 text-[14px] sm:text-[15px] font-medium text-[#848281] hover:text-[#343433] transition-colors group"
-          >
-            <ArrowLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1" />
-            Back to Blog
-          </Link>
-        </div>
-
-        {/* Header Section */}
-        <header className="mb-8 sm:mb-12">
-          <div className="flex flex-wrap items-center gap-2 text-[13px] sm:text-[15px] text-[#848281] mb-4 sm:mb-6">
-            <span>{post.date}</span>
-            <span>by</span>
-            <strong className="font-medium text-[#343433]">
-              {post.author}
-            </strong>
-            <span className="mx-1">/</span>
+        <div className="max-w-[48rem] mx-auto px-4 sm:px-6 pt-20 sm:pt-24 py-12 sm:py-16 md:py-24">
+          {/* Back Link */}
+          <div className="mb-6 sm:mb-8">
             <Link
               href="/blog"
-              className="hover:text-[#343433] transition-colors"
+              className="inline-flex items-center gap-2 text-[14px] sm:text-[15px] font-medium text-[#848281] hover:text-[#343433] transition-colors group"
             >
-              {post.categories.join(", ")}
+              <ArrowLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1" />
+              Back to Blog
             </Link>
           </div>
-          <h1 className="text-[28px] sm:text-[32px] md:text-[44px] font-medium leading-[34px] sm:leading-[38px] md:leading-[48px] tracking-[-1.35px] text-[#343433]">
-            {post.title}
-          </h1>
-        </header>
 
-        {/* Article Body */}
-        <article className="flex flex-col gap-4 sm:gap-6 text-[15px] sm:text-[16px] md:text-[17px] leading-[24px] sm:leading-[25px] md:leading-[26px] tracking-[-0.22px] text-[#494440]">
-          {post.content}
-        </article>
+          {/* Header Section */}
+          <header className="mb-8 sm:mb-12">
+            <div className="flex flex-wrap items-center gap-2 text-[13px] sm:text-[15px] text-[#848281] mb-4 sm:mb-6">
+              <span>{post.date}</span>
+              <span>by</span>
+              <strong className="font-medium text-[#343433]">
+                {post.author}
+              </strong>
+              <span className="mx-1">/</span>
+              <Link
+                href="/blog"
+                className="hover:text-[#343433] transition-colors"
+              >
+                {post.categories.join(", ")}
+              </Link>
+            </div>
+            <h1 className="text-[28px] sm:text-[32px] md:text-[44px] font-medium leading-[34px] sm:leading-[38px] md:leading-[48px] tracking-[-1.35px] text-[#343433]">
+              {post.title}
+            </h1>
+          </header>
 
-        {/* Footer Sharing & Metadata Section */}
-        <div className="mt-12 sm:mt-16 pt-8 sm:pt-12 border-t border-[#f2f0ed] flex flex-col gap-6 sm:gap-8 text-[14px] sm:text-[15px] text-[#848281]">
-          {/* Share Article */}
-          <div>
-            <h4 className="font-medium text-[#343433] mb-3">Share Article</h4>
-            <div className="flex items-center gap-3 sm:gap-4 text-[#494440]">
-              <button
-                onClick={handleFacebookShare}
-                className="p-2 bg-[#FBFAF9] rounded-full hover:bg-[#EAEAEA] transition-colors"
-                aria-label="Share on Facebook"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="w-4 h-4"
+          {/* Article Body */}
+          <article className="flex flex-col gap-4 sm:gap-6 text-[15px] sm:text-[16px] md:text-[17px] leading-[24px] sm:leading-[25px] md:leading-[26px] tracking-[-0.22px] text-[#494440]">
+            {post.content}
+          </article>
+
+          {/* Footer Sharing & Metadata Section */}
+          <div className="mt-12 sm:mt-16 pt-8 sm:pt-12 border-t border-[#f2f0ed] flex flex-col gap-6 sm:gap-8 text-[14px] sm:text-[15px] text-[#848281]">
+            {/* Share Article */}
+            <div>
+              <h4 className="font-medium text-[#343433] mb-3">Share Article</h4>
+              <div className="flex items-center gap-3 sm:gap-4 text-[#494440]">
+                <button
+                  onClick={handleFacebookShare}
+                  className="p-2 bg-[#FBFAF9] rounded-full hover:bg-[#EAEAEA] transition-colors"
+                  aria-label="Share on Facebook"
                 >
-                  <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
-                </svg>
-              </button>
-              <button
-                onClick={handleTwitterShare}
-                className="p-2 bg-[#FBFAF9] rounded-full hover:bg-[#EAEAEA] transition-colors"
-                aria-label="Share on Twitter"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="w-4 h-4"
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="w-4 h-4"
+                  >
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                  </svg>
+                </button>
+                <button
+                  onClick={handleTwitterShare}
+                  className="p-2 bg-[#FBFAF9] rounded-full hover:bg-[#EAEAEA] transition-colors"
+                  aria-label="Share on Twitter"
                 >
-                  <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path>
-                </svg>
-              </button>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="w-4 h-4"
+                  >
+                    <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path>
+                  </svg>
+                </button>
+                <button
+                  onClick={handleEmailShare}
+                  className="p-2 bg-[#FBFAF9] rounded-full hover:bg-[#EAEAEA] transition-colors"
+                  aria-label="Share via email"
+                >
+                  <Mail className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={handleCopyLink}
+                  className="p-2 bg-[#FBFAF9] rounded-full hover:bg-[#EAEAEA] transition-colors"
+                  aria-label="Copy link"
+                >
+                  <Share2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Resources */}
+            <div>
+              <h4 className="font-medium text-[#343433] mb-2">Resources</h4>
               <button
-                onClick={handleEmailShare}
-                className="p-2 bg-[#FBFAF9] rounded-full hover:bg-[#EAEAEA] transition-colors"
-                aria-label="Share via email"
+                onClick={handleCopyText}
+                className="text-[#1A88F8] hover:underline inline-flex items-center gap-1.5 text-sm"
               >
-                <Mail className="w-4 h-4" />
+                <Copy className="w-3.5 h-3.5" /> Copy Text
               </button>
-              <button
-                onClick={handleCopyLink}
-                className="p-2 bg-[#FBFAF9] rounded-full hover:bg-[#EAEAEA] transition-colors"
-                aria-label="Copy link"
-              >
-                <Share2 className="w-4 h-4" />
-              </button>
+            </div>
+
+            {/* About Mori Prep */}
+            <div>
+              <h4 className="font-medium text-[#343433] mb-2">
+                About Mori Prep
+              </h4>
+              <p className="leading-[22px] text-sm sm:text-base">
+                Mori Prep is a non-profit open education initiative by{" "}
+                <a
+                  href="https://bytecode.mn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1A88F8] hover:underline"
+                >
+                  Bytecode
+                </a>{" "}
+                dedicated to making Digital SAT preparation accessible to every
+                student in Mongolia.
+              </p>
+            </div>
+
+            {/* About Bytecode */}
+            <div>
+              <h4 className="font-medium text-[#343433] mb-2">
+                About Bytecode
+              </h4>
+              <p className="leading-[22px] text-sm sm:text-base">
+                Bytecode was founded in 2023 to make learning to code more
+                accessible in Mongolia through open-source education
+                initiatives. Mori Prep extends this mission to university
+                preparation, ensuring financial status never stands between a
+                Mongolian student and world-class higher education.
+              </p>
             </div>
           </div>
 
-          {/* Resources */}
-          <div>
-            <h4 className="font-medium text-[#343433] mb-2">Resources</h4>
-            <button
-              onClick={handleCopyText}
-              className="text-[#1A88F8] hover:underline inline-flex items-center gap-1.5 text-sm"
-            >
-              <Copy className="w-3.5 h-3.5" /> Copy Text
-            </button>
-          </div>
-
-          {/* About Mori Prep */}
-          <div>
-            <h4 className="font-medium text-[#343433] mb-2">About Mori Prep</h4>
-            <p className="leading-[22px] text-sm sm:text-base">
-              Mori Prep is a non-profit open education initiative by{" "}
-              <a
-                href="https://bytecode.mn"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#1A88F8] hover:underline"
-              >
-                Bytecode
-              </a>{" "}
-              dedicated to making Digital SAT preparation accessible to every
-              student in Mongolia.
-            </p>
-          </div>
-
-          {/* About Bytecode */}
-          <div>
-            <h4 className="font-medium text-[#343433] mb-2">About Bytecode</h4>
-            <p className="leading-[22px] text-sm sm:text-base">
-              Bytecode was founded in 2023 to make learning to code more
-              accessible in Mongolia through open-source education initiatives.
-              Mori Prep extends this mission to university preparation, ensuring
-              financial status never stands between a Mongolian student and
-              world-class higher education.
-            </p>
-          </div>
+          {/* Toast Notification */}
+          {showToast && (
+            <div className="fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 bg-black/90 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg z-200">
+              {toastMessage}
+            </div>
+          )}
         </div>
-
-        {/* Toast Notification */}
-        {showToast && (
-          <div className="fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 bg-black/90 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg z-200">
-            {toastMessage}
-          </div>
-        )}
-      </div>
-    </main>
+      </main>
     </>
   );
 }

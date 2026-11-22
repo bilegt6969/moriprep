@@ -1,20 +1,22 @@
 "use client";
 
 import clsx from "clsx";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import {
+  LESSON_SECTIONS,
+  LessonSidebar,
+} from "@/components/lessons/lesson-sidebar";
 import LessonNavbar from "components/Heading/lesson-navbar";
-import { BounceSidebar } from "components/ui/bounce-sidebar";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-    ArrowRightLeft,
-    Check,
-    Copy,
-    CornerUpLeft,
-    Eye,
-    MousePointer2,
-    Sparkles,
-    X,
+  ArrowRightLeft,
+  Check,
+  Copy,
+  Eye,
+  MousePointer2,
+  Sparkles,
+  X,
 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -501,19 +503,11 @@ Do not give me the answers upfront. Guide me to discover the rule myself by remo
 export default function LaunchBlogLayout() {
   const [activeSection, setActiveSection] = useState(0);
 
-  const sections = [
-    { label: "Meet the Sentence", id: "lesson-01" },
-    { label: "Complete vs. Incomplete", id: "lesson-02" },
-    { label: "The Semicolon Wall", id: "lesson-03" },
-    { label: "Period vs. Semicolon", id: "lesson-04" },
-    { label: "Fixing Comma Splices", id: "lesson-05" },
-  ];
-
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 200;
 
-      sections.forEach((section, index) => {
+      LESSON_SECTIONS.forEach((section, index) => {
         const element = document.getElementById(section.id);
         if (element) {
           const top = element.offsetTop;
@@ -525,234 +519,229 @@ export default function LaunchBlogLayout() {
       });
     };
 
+    handleScroll();
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   return (
-    <>
-      <LessonNavbar />
-      <div className="min-h-screen bg-white text-[#0D0D0D] font-sans selection:bg-neutral-200/60 pb-32">
-        {/* Header Section */}
-        <header className="max-w-[1000px] mx-auto px-6 pt-24 text-center">
-          <p className="text-[14px] font-medium text-neutral-500 mb-6 flex items-center justify-center gap-4">
-            <span>August 8, 2026</span>{" "}
-            <span className="text-neutral-300">|</span> <span>Product</span>
-          </p>
-          <h1 className="text-4xl md:text-5xl lg:text-[56px] font-medium tracking-tight mb-6 leading-[1.1] max-w-4xl mx-auto">
-            Interactive Grammar:
-            <br className="hidden md:block" /> It's Something You Can See
-          </h1>
-          <p className="text-[17px] text-neutral-600 max-w-2xl mx-auto leading-relaxed">
-            Rolling out to U.S. students, you can visually break down sentences
-            to master grammar rules, understand clauses, and improve your
-            writing.
-          </p>
-        </header>
+    <SidebarProvider>
+      <LessonSidebar activeSection={activeSection} />
+      <SidebarInset className="bg-[#f5f7fb]">
+        <LessonNavbar />
+        <div className="min-h-screen bg-[#f5f7fb] pb-20 font-sans text-[#0D0D0D] selection:bg-neutral-200/60">
+          <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+            <div className="min-w-0">
+              <header
+                id="lesson-overview"
+                className="mx-auto max-w-[900px] px-1 pb-8 pt-3 sm:pb-10 sm:pt-6"
+              >
+                <p className="mb-4 flex items-center gap-3 text-[12px] font-medium text-neutral-500 sm:text-[13px]">
+                  <span>August 8, 2026</span>
+                  <span className="h-1 w-1 rounded-full bg-neutral-300" />
+                  <span>Product</span>
+                  <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+                    Reading &amp; Writing
+                  </span>
+                </p>
+                <h1 className="mb-4 max-w-3xl text-3xl font-semibold leading-[1.08] tracking-[-0.04em] text-neutral-950 sm:text-4xl md:text-5xl">
+                  Interactive Grammar: It&apos;s Something You Can See
+                </h1>
+                <p className="m-0 max-w-2xl text-[15px] leading-7 text-neutral-600 sm:text-[17px]">
+                  Break down sentences visually to master grammar rules,
+                  understand clauses, and improve your writing.
+                </p>
+              </header>
 
-        {/* Hero Image Block */}
-        <div className="max-w-[1200px] mx-auto px-6 mt-16 mb-20">
-          <div className="w-full aspect-[16/9] md:aspect-[21/9] bg-neutral-100 rounded-[24px] overflow-hidden relative shadow-sm border border-neutral-200/60">
-            <img
-              src="/api/placeholder/1200/500"
-              alt="Interactive Grammar App Preview"
-              className="w-full h-full object-cover"
-            />
+              <div className="mx-auto mb-6 max-w-[900px] px-1 sm:mb-8">
+                <div className="aspect-[16/9] overflow-hidden rounded-3xl border border-neutral-200/80 bg-white shadow-sm md:aspect-[21/9]">
+                  <img
+                    src="/api/placeholder/1200/500"
+                    alt="Interactive Grammar App Preview"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+
+              <main className="mx-auto max-w-[900px] px-1">
+                {/* Article Body with Embedded Components */}
+                <div>
+                  {/* Audio Player Bar */}
+                  <div className="mb-8 flex items-center justify-between rounded-2xl border border-neutral-200/80 bg-white px-4 py-3.5 shadow-sm sm:mb-10 sm:px-5">
+                    <button className="flex items-center gap-4 text-[15px] font-medium text-neutral-900 hover:opacity-70 transition-opacity">
+                      <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center">
+                        <svg
+                          className="w-4 h-4 ml-0.5"
+                          fill="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </div>
+                      Listen to article
+                      <span className="text-neutral-500 font-normal ml-2">
+                        9:43
+                      </span>
+                    </button>
+                    <button className="flex items-center gap-2 text-[14px] font-medium text-neutral-500 hover:text-neutral-900 transition-colors">
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
+                        />
+                      </svg>
+                      Share
+                    </button>
+                  </div>
+
+                  <article className="prose prose-neutral prose-lg max-w-none prose-p:leading-[1.7] prose-p:text-[#333] prose-headings:font-medium prose-headings:tracking-tight">
+                    <p>
+                      Interactive Grammar in ChatGPT is launching to U.S.
+                      students. You can choose to visually dismantle sentences
+                      so ChatGPT can help you understand your grammatical gaps
+                      in context, keep track of tricky SAT rules, and have more
+                      informed, personalized study sessions.
+                    </p>
+
+                    <p>
+                      Every week, millions of students turn to ChatGPT with
+                      grammar and writing questions—from understanding dependent
+                      clauses and preparing for the SAT to making sense of comma
+                      splices. But the context behind those rules is often lost
+                      in text blocks. Grammar isn't something you memorize. It's
+                      something you can see.
+                    </p>
+
+                    <section id="lesson-01" className="scroll-mt-32 pt-10">
+                      <h3 className="text-2xl mb-4">Meet the Sentence</h3>
+                      <p>
+                        A sentence is made of pieces. Tap each piece below to
+                        remove it. You'll notice that some pieces destroy the
+                        sentence when removed, while others just remove details.
+                        The SAT tests whether you can recognize which pieces are
+                        essential and which are extra.
+                      </p>
+                      <SentenceSurgery />
+                    </section>
+
+                    <section id="lesson-02" className="scroll-mt-32 pt-10">
+                      <h3 className="text-2xl mb-4">Complete or Not?</h3>
+                      <p>
+                        If a clause can stand alone, it's an Independent Clause.
+                        If it leaves you hanging, it's a Dependent Clause.
+                      </p>
+                      <StandAloneQuiz />
+                    </section>
+
+                    <section id="lesson-03" className="scroll-mt-32 pt-10">
+                      <h3 className="text-2xl mb-4">The Semicolon</h3>
+                      <p>
+                        Punctuation acts as the architecture of your sentence.
+                        Think of a semicolon as a structural wall. It can only
+                        be placed between two entirely complete thoughts. Try
+                        building the wall below.
+                      </p>
+                      <SemicolonWall />
+                    </section>
+
+                    <section id="lesson-04" className="scroll-mt-32 pt-10">
+                      <h3 className="text-2xl mb-4">Period vs. Semicolon</h3>
+                      <p>
+                        They are structurally identical. If two multiple-choice
+                        answers on the SAT are exactly the same except one uses
+                        a period and one uses a semicolon, neither is the
+                        answer. They create the exact same boundaries.
+                      </p>
+                      <PunctuationToggle />
+                    </section>
+
+                    <section id="lesson-05" className="scroll-mt-32 pt-10">
+                      <h3 className="text-2xl mb-4">Comma + FANBOYS</h3>
+                      <p>
+                        Two complete sentences want to become one. A comma alone
+                        is not strong enough—that creates a comma splice. You
+                        need a comma plus a FANBOYS word (For, And, Nor, But,
+                        Or, Yet, So).
+                      </p>
+                      <FanboysBuilder />
+                    </section>
+
+                    <div className="mt-16 mb-6">
+                      <h3 className="text-2xl mb-6">
+                        What early users are saying
+                      </h3>
+
+                      <div className="flex flex-wrap gap-2 mb-6 overflow-x-auto pb-2 -mx-6 px-6 lg:mx-0 lg:px-0 not-prose">
+                        {[
+                          "SAT Student",
+                          "High School Junior",
+                          "Grammar Geek",
+                          "College Freshman",
+                          "Parent",
+                        ].map((tag, i) => (
+                          <span
+                            key={tag}
+                            className={cn(
+                              "px-4 py-2 rounded-full text-[14px] transition-colors cursor-pointer whitespace-nowrap",
+                              i === 0
+                                ? "bg-neutral-100 text-neutral-900 font-medium"
+                                : "text-neutral-500 hover:text-neutral-900 font-medium border border-transparent hover:border-neutral-200",
+                            )}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="bg-neutral-50 rounded-[24px] p-8 md:p-10 mb-12 border border-neutral-100 not-prose">
+                        <p className="text-[17px] leading-[1.6] text-neutral-800 m-0">
+                          "The visual breakdown of the sentence structure, like
+                          Sentence Surgery, helped me see exactly where my
+                          grammar gaps were. I finally understand dependent
+                          clauses and stop relying on what 'sounds right' on the
+                          SAT."
+                        </p>
+                      </div>
+                    </div>
+
+                    <AIPromptBox />
+                  </article>
+
+                  {/* Footer Tags Box */}
+                  <div className="mt-16 bg-neutral-50 rounded-[24px] p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 border border-neutral-100">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="px-4 py-2 bg-neutral-200/60 hover:bg-neutral-200 rounded-full text-[13px] font-medium text-neutral-700 cursor-pointer transition-colors">
+                        ChatGPT
+                      </span>
+                      <span className="px-4 py-2 bg-neutral-200/60 hover:bg-neutral-200 rounded-full text-[13px] font-medium text-neutral-700 cursor-pointer transition-colors">
+                        2026
+                      </span>
+                      <span className="px-4 py-2 bg-neutral-200/60 hover:bg-neutral-200 rounded-full text-[13px] font-medium text-neutral-700 cursor-pointer transition-colors">
+                        Grammar Lesson
+                      </span>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <p className="text-[13px] text-neutral-500 mb-1">
+                        Author
+                      </p>
+                      <p className="text-[14px] font-medium text-neutral-900">
+                        OpenAI
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </main>
+            </div>
           </div>
         </div>
-
-        {/* Main Content & Sidebar */}
-        <main className="max-w-[1000px] mx-auto px-6 flex flex-col lg:flex-row gap-16 lg:gap-24 relative">
-          {/* Sticky Sidebar Nav */}
-          <aside className="hidden lg:block w-[220px] shrink-0">
-            <div className="sticky top-24">
-              <Link
-                href="/resources"
-                className="flex items-center gap-2 text-neutral-400 hover:text-neutral-900 transition-colors text-[13px] mb-10 font-medium"
-              >
-                <CornerUpLeft className="w-4 h-4" /> Back to Curriculum
-              </Link>
-
-              <BounceSidebar
-                value={activeSection}
-                items={[
-                  { label: "Meet the Sentence", href: "#lesson-01" },
-                  { label: "Complete vs. Incomplete", href: "#lesson-02" },
-                  { label: "The Semicolon Wall", href: "#lesson-03" },
-                  { label: "Period vs. Semicolon", href: "#lesson-04" },
-                  { label: "Fixing Comma Splices", href: "#lesson-05" },
-                ]}
-                dotColor="#0084FF"
-              />
-            </div>
-          </aside>
-
-          {/* Article Body with Embedded Components */}
-          <div className="flex-1 max-w-[640px]">
-            {/* Audio Player Bar */}
-            <div className="flex items-center justify-between border-b border-neutral-200 pb-6 mb-10">
-              <button className="flex items-center gap-4 text-[15px] font-medium text-neutral-900 hover:opacity-70 transition-opacity">
-                <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center">
-                  <svg
-                    className="w-4 h-4 ml-0.5"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </div>
-                Listen to article
-                <span className="text-neutral-500 font-normal ml-2">9:43</span>
-              </button>
-              <button className="flex items-center gap-2 text-[14px] font-medium text-neutral-500 hover:text-neutral-900 transition-colors">
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
-                  />
-                </svg>
-                Share
-              </button>
-            </div>
-
-            <article className="prose prose-neutral prose-lg max-w-none prose-p:leading-[1.7] prose-p:text-[#333] prose-headings:font-medium prose-headings:tracking-tight">
-              <p>
-                Interactive Grammar in ChatGPT is launching to U.S. students.
-                You can choose to visually dismantle sentences so ChatGPT can
-                help you understand your grammatical gaps in context, keep track
-                of tricky SAT rules, and have more informed, personalized study
-                sessions.
-              </p>
-
-              <p>
-                Every week, millions of students turn to ChatGPT with grammar
-                and writing questions—from understanding dependent clauses and
-                preparing for the SAT to making sense of comma splices. But the
-                context behind those rules is often lost in text blocks. Grammar
-                isn't something you memorize. It's something you can see.
-              </p>
-
-              <section id="lesson-01" className="scroll-mt-32 pt-10">
-                <h3 className="text-2xl mb-4">Meet the Sentence</h3>
-                <p>
-                  A sentence is made of pieces. Tap each piece below to remove
-                  it. You'll notice that some pieces destroy the sentence when
-                  removed, while others just remove details. The SAT tests
-                  whether you can recognize which pieces are essential and which
-                  are extra.
-                </p>
-                <SentenceSurgery />
-              </section>
-
-              <section id="lesson-02" className="scroll-mt-32 pt-10">
-                <h3 className="text-2xl mb-4">Complete or Not?</h3>
-                <p>
-                  If a clause can stand alone, it's an Independent Clause. If it
-                  leaves you hanging, it's a Dependent Clause.
-                </p>
-                <StandAloneQuiz />
-              </section>
-
-              <section id="lesson-03" className="scroll-mt-32 pt-10">
-                <h3 className="text-2xl mb-4">The Semicolon</h3>
-                <p>
-                  Punctuation acts as the architecture of your sentence. Think
-                  of a semicolon as a structural wall. It can only be placed
-                  between two entirely complete thoughts. Try building the wall
-                  below.
-                </p>
-                <SemicolonWall />
-              </section>
-
-              <section id="lesson-04" className="scroll-mt-32 pt-10">
-                <h3 className="text-2xl mb-4">Period vs. Semicolon</h3>
-                <p>
-                  They are structurally identical. If two multiple-choice
-                  answers on the SAT are exactly the same except one uses a
-                  period and one uses a semicolon, neither is the answer. They
-                  create the exact same boundaries.
-                </p>
-                <PunctuationToggle />
-              </section>
-
-              <section id="lesson-05" className="scroll-mt-32 pt-10">
-                <h3 className="text-2xl mb-4">Comma + FANBOYS</h3>
-                <p>
-                  Two complete sentences want to become one. A comma alone is
-                  not strong enough—that creates a comma splice. You need a
-                  comma plus a FANBOYS word (For, And, Nor, But, Or, Yet, So).
-                </p>
-                <FanboysBuilder />
-              </section>
-
-              <div className="mt-16 mb-6">
-                <h3 className="text-2xl mb-6">What early users are saying</h3>
-
-                <div className="flex flex-wrap gap-2 mb-6 overflow-x-auto pb-2 -mx-6 px-6 lg:mx-0 lg:px-0 not-prose">
-                  {[
-                    "SAT Student",
-                    "High School Junior",
-                    "Grammar Geek",
-                    "College Freshman",
-                    "Parent",
-                  ].map((tag, i) => (
-                    <span
-                      key={tag}
-                      className={cn(
-                        "px-4 py-2 rounded-full text-[14px] transition-colors cursor-pointer whitespace-nowrap",
-                        i === 0
-                          ? "bg-neutral-100 text-neutral-900 font-medium"
-                          : "text-neutral-500 hover:text-neutral-900 font-medium border border-transparent hover:border-neutral-200",
-                      )}
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="bg-neutral-50 rounded-[24px] p-8 md:p-10 mb-12 border border-neutral-100 not-prose">
-                  <p className="text-[17px] leading-[1.6] text-neutral-800 m-0">
-                    "The visual breakdown of the sentence structure, like
-                    Sentence Surgery, helped me see exactly where my grammar
-                    gaps were. I finally understand dependent clauses and stop
-                    relying on what 'sounds right' on the SAT."
-                  </p>
-                </div>
-              </div>
-
-              <AIPromptBox />
-            </article>
-
-            {/* Footer Tags Box */}
-            <div className="mt-16 bg-neutral-50 rounded-[24px] p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 border border-neutral-100">
-              <div className="flex flex-wrap gap-2">
-                <span className="px-4 py-2 bg-neutral-200/60 hover:bg-neutral-200 rounded-full text-[13px] font-medium text-neutral-700 cursor-pointer transition-colors">
-                  ChatGPT
-                </span>
-                <span className="px-4 py-2 bg-neutral-200/60 hover:bg-neutral-200 rounded-full text-[13px] font-medium text-neutral-700 cursor-pointer transition-colors">
-                  2026
-                </span>
-                <span className="px-4 py-2 bg-neutral-200/60 hover:bg-neutral-200 rounded-full text-[13px] font-medium text-neutral-700 cursor-pointer transition-colors">
-                  Grammar Lesson
-                </span>
-              </div>
-              <div className="text-left sm:text-right">
-                <p className="text-[13px] text-neutral-500 mb-1">Author</p>
-                <p className="text-[14px] font-medium text-neutral-900">
-                  OpenAI
-                </p>
-              </div>
-            </div>
-          </div>
-        </main>
-      </div>
-    </>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

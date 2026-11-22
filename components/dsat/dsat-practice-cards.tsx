@@ -386,12 +386,12 @@ export function DSATPracticeCards() {
 
   return (
     <>
-      <section className="mx-auto w-full max-w-6xl px-2 py-4 font-sans antialiased sm:px-6 lg:px-10 h-full overflow-auto md:overflow-hidden">
+      <section className="mx-auto w-full max-w-6xl px-2 py-4 font-sans antialiased sm:px-6 lg:px-10">
         <motion.div
           variants={container}
           initial={reduce || !mounted ? false : "hidden"}
           animate={mounted ? "show" : false}
-          className="flex flex-col h-full"
+          className="flex flex-col"
         >
           {/* Header */}
           <motion.header variants={item} className="mb-6 md:mb-8">
@@ -408,7 +408,7 @@ export function DSATPracticeCards() {
           </motion.header>
 
           {/* Cards */}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
             <PracticeCard
               accent={C.green}
               icon={<BookOpen className="h-5 w-5" />}

@@ -49,7 +49,10 @@ export default function BlogLayout({
         categories={[
           { label: "Overview", href: "/overview" },
           { label: "Practice", href: "/question-rush" },
-          { label: "Lessons", href: "/resources" },
+          {
+            label: "Lessons",
+            href: "https://lessons.moriprep.xyz/lessons",
+          },
           { label: "Analytics", href: "/analytics" },
         ]}
         showBanner={false}

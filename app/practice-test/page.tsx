@@ -233,7 +233,7 @@ function SkeletonHeader() {
 
 function SkeletonLoader() {
   return (
-    <div className="flex flex-col h-screen max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden">
+    <div className="flex flex-col h-dvh max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden">
       <SkeletonHeader />
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         <div className="w-full md:w-1/2 overflow-hidden bg-white dark:bg-gray-900 md:border-r md:border-gray-200 dark:border-gray-700">
@@ -1578,7 +1578,7 @@ export default function PracticeTestPage() {
   return (
     <>
       {currentQuestion && (
-        <div className="flex flex-col min-h-screen md:h-screen max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden selection:bg-cyan-200 relative">
+        <div className="flex flex-col min-h-dvh md:h-dvh max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden selection:bg-cyan-200 relative">
           {highlightMenu.visible && (
             <div
               className="dsat-highlight-toolbar fixed z-100 flex items-center gap-3 px-4 py-2 bg-white dark:bg-gray-800 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.15)] border border-gray-100 dark:border-gray-700 max-w-[90vw]"

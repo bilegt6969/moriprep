@@ -159,14 +159,22 @@ function GooMorphMori() {
           aria-hidden="true"
           style={currentWord === "морь" ? cyrillicFontSize : undefined}
         >
-          <span className="hero-goo-word-text">{currentWord}</span>
+          <span
+            className={`hero-goo-word-text${currentWord === "морь" ? " hero-goo-word-text-cyrillic" : ""}`}
+          >
+            {currentWord}
+          </span>
         </span>
         <span
           className={`hero-goo-word hero-goo-word-next${nextWord === "морь" ? " hero-goo-word-cyrillic" : ""}`}
           aria-hidden="true"
           style={nextWord === "морь" ? cyrillicFontSize : undefined}
         >
-          <span className="hero-goo-word-text">{nextWord}</span>
+          <span
+            className={`hero-goo-word-text${nextWord === "морь" ? " hero-goo-word-text-cyrillic" : ""}`}
+          >
+            {nextWord}
+          </span>
         </span>
         <span
           ref={wordMeasureRef}
@@ -174,7 +182,9 @@ function GooMorphMori() {
           aria-hidden="true"
         >
           <span className="hero-goo-word-text">mori</span>
-          <span className="hero-goo-word-text">морь</span>
+          <span className="hero-goo-word-text hero-goo-word-text-cyrillic">
+            морь
+          </span>
         </span>
       </span>
     </>

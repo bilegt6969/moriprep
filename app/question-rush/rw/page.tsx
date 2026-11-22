@@ -178,7 +178,7 @@ function SkeletonFooter() {
 
 function SkeletonLoader() {
   return (
-    <div className="flex flex-col h-screen max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-hidden">
+    <div className="flex flex-col h-dvh max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-hidden">
       <SkeletonHeader />
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         <div className="w-full md:w-1/2 overflow-hidden bg-white dark:bg-gray-900 md:border-r md:border-gray-200 dark:border-gray-700">
@@ -1797,7 +1797,7 @@ function RWPracticePageContent() {
 
   if (isSessionComplete) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F5F7] px-6 text-center">
+      <main className="flex min-h-dvh items-center justify-center bg-[#F5F5F7] px-6 text-center">
         <div className="max-w-lg rounded-3xl bg-white p-10 shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#86868b]">
             {warmupMode ? "Five-minute warmup" : "Practice session"}
@@ -1836,7 +1836,7 @@ function RWPracticePageContent() {
   return (
     <>
       {selectedQuestion ? (
-        <div className="flex flex-col min-h-screen md:h-screen max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden selection:bg-cyan-200 relative">
+        <div className="flex flex-col min-h-dvh md:h-dvh max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden selection:bg-cyan-200 relative">
           {/* Highlighter Tool Popover */}
           {highlightMenu.visible && (
             <div
@@ -2315,7 +2315,7 @@ function RWPracticePageContent() {
                   exit={{ scale: 0.92, opacity: 0, y: 20 }}
                   transition={{ type: "spring", damping: 25, stiffness: 300 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-white/95 backdrop-blur-xl rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col border border-white/20"
+                  className="bg-white/95 backdrop-blur-xl rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] w-full max-w-3xl max-h-[85dvh] overflow-hidden flex flex-col border border-white/20"
                 >
                   {/* Header */}
                   <div className="flex items-center justify-between px-6 py-4 bg-white/50 border-b border-gray-100/60">
@@ -2628,7 +2628,7 @@ function RWPracticePageContent() {
       ) : (
         /* Show configuration message only if no specific question was requested */
         !questionIdParam && (
-          <div className="flex flex-col h-screen bg-white font-sans text-gray-900 items-center justify-center">
+          <div className="flex flex-col h-dvh bg-white font-sans text-gray-900 items-center justify-center">
             <div className="text-center">
               <h2 className="text-2xl font-semibold mb-4">
                 {warmupMode
@@ -2852,7 +2852,7 @@ export default function RWPracticePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
+        <div className="min-h-dvh bg-[#F5F5F7] flex items-center justify-center">
           Loading...
         </div>
       }

@@ -70,7 +70,10 @@ export default function HomePage() {
         siteName="Mori Prep"
         categories={[
           { label: "Practice", href: "/question-rush" },
-          { label: "Lessons", href: "/resources" },
+          {
+            label: "Lessons",
+            href: "https://lessons.moriprep.xyz/lessons",
+          },
           { label: "History", href: "/history" },
           { label: "Leaderboard", href: "/leaderboard" },
         ]}
