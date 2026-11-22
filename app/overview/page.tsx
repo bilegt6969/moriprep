@@ -248,16 +248,19 @@ function CountUp({
   value,
   suffix = "",
   className,
+  grouping = true,
 }: {
   value: number;
   suffix?: string;
   className?: string;
+  grouping?: boolean;
 }) {
   const reduce = useReducedMotion();
   const mv = useMotionValue(0);
   const text = useTransform(
     mv,
-    (v) => `${Math.round(v).toLocaleString()}${suffix}`,
+    (v) =>
+      `${Math.round(v).toLocaleString(undefined, { useGrouping: grouping })}${suffix}`,
   );
 
   useEffect(() => {
@@ -1344,7 +1347,7 @@ export default function HomePage() {
                       {hideScore ? (
                         "••••"
                       ) : numericScore !== null ? (
-                        <CountUp value={numericScore} />
+                        <CountUp value={numericScore} grouping={false} />
                       ) : (
                         currentScore
                       )}

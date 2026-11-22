@@ -677,20 +677,28 @@ function MathPracticeContent() {
   };
 
   // Handle answer highlight (RW-style)
-  const handleAnswerHighlight = (key: string) => {
-    if (
-      showExplanation ||
-      wrongAnswers.has(key) ||
-      selectedAnswer === currentQuestion?.correct_answer
-    ) {
-      return;
-    }
-    if (selectedAnswer) {
-      setSelectedAnswer(null);
-      setIsCorrect(null);
-    }
-    setHighlightedAnswer(key);
-  };
+  const handleAnswerHighlight = useCallback(
+    (key: string) => {
+      if (
+        showExplanation ||
+        wrongAnswers.has(key) ||
+        selectedAnswer === currentQuestion?.correct_answer
+      ) {
+        return;
+      }
+      if (selectedAnswer) {
+        setSelectedAnswer(null);
+        setIsCorrect(null);
+      }
+      setHighlightedAnswer(key);
+    },
+    [
+      showExplanation,
+      wrongAnswers,
+      selectedAnswer,
+      currentQuestion?.correct_answer,
+    ],
+  );
 
   // Handle answer submit (RW-style)
   const handleAnswerSubmit = () => {
@@ -853,7 +861,7 @@ function MathPracticeContent() {
       if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
         const letter = String.fromCharCode(64 + parseInt(e.key));
         if (!showExplanation) {
-          handleAnswerSelect(letter);
+          handleAnswerHighlight(letter);
         }
       }
 
@@ -879,6 +887,7 @@ function MathPracticeContent() {
     questionsData.length,
     showKeyboardShortcuts,
     showQuestionList,
+    handleAnswerHighlight,
   ]);
 
   const answeredCount = answeredQuestions.size;
