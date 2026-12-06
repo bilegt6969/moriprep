@@ -1,4 +1,5 @@
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
+import { computeStreak } from "@/lib/streak";
 import { allSkills, domainSkills } from "@/lib/dsat/domain-skills";
 import { db } from "@/lib/firebase";
 import {
@@ -378,41 +379,17 @@ export async function GET(request: NextRequest) {
       skillsByDomain[domain].sort((a, b) => b.total - a.total);
     });
 
-    // Calculate practice streak
-    const calculatePracticeStreak = () => {
-      if (userProgress.length === 0) return 0;
-
-      const dates = userProgress
-        .map((p: any) =>
-          p.lastAttemptedAt ? new Date(p.lastAttemptedAt).toDateString() : null,
-        )
-        .filter((d) => d !== null)
-        .reverse();
-
-      const uniqueDates = [...new Set(dates)];
-      let streak = 0;
-      let currentDate = new Date();
-
-      for (const date of uniqueDates) {
-        const answerDate = new Date(date);
-        const diffDays = Math.floor(
-          (currentDate.getTime() - answerDate.getTime()) /
-            (1000 * 60 * 60 * 24),
-        );
-
-        if (diffDays === streak) {
-          streak++;
-          currentDate = new Date(answerDate);
-        } else if (diffDays === streak + 1) {
-          streak++;
-          currentDate = new Date(answerDate);
-        } else {
-          break;
-        }
-      }
-
-      return streak;
-    };
+    // Practice streak: distinct days with any attempt, independent of the
+    // order Firestore returns documents in.
+    const calculatePracticeStreak = () =>
+      computeStreak(
+        userProgress.flatMap((p: any) => [
+          p.lastAttemptedAt,
+          ...(Array.isArray(p.attempts)
+            ? p.attempts.map((attempt: any) => attempt?.attemptedAt)
+            : []),
+        ]),
+      );
 
     // Calculate weekly questions
     const getWeeklyQuestions = () => {

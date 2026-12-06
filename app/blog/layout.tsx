@@ -6,8 +6,8 @@ import { Footer } from "../components/Footer";
 
 export const metadata: Metadata = {
   title: "Blog - Mori Prep | Education News & Updates",
-  description: "Latest news and updates from Mori Prep by Bilegt Amartuvshin and Gundsambuu Ganzil. Learn about Digital SAT preparation, education technology, and our mission to make education accessible in Mongolia.",
-  keywords: ["Mori Prep blog", "Bilegt Amartuvshin", "Gundsambuu Ganzil", "Digital SAT", "education technology", "Mongolia education", "SAT prep"],
+  description: "Latest news and updates from Mori Prep by Bilegt Amartuvshin and Gundsambuu Ganzil. Learn about Digital SAT and IELTS preparation, university entrance exams, education technology, and our mission to make education accessible in Mongolia.",
+  keywords: ["Mori Prep blog", "Bilegt Amartuvshin", "Gundsambuu Ganzil", "Digital SAT", "IELTS", "Mongolia entrance exam", "education technology", "Mongolia education", "SAT prep"],
   authors: [{ name: "Bilegt Amartuvshin" }, { name: "Gundsambuu Ganzil" }],
   openGraph: {
     title: "Blog - Mori Prep",
@@ -51,7 +51,7 @@ export default function BlogLayout({
           { label: "Practice", href: "/question-rush" },
           {
             label: "Lessons",
-            href: "https://lessons.moriprep.xyz/lessons",
+            href: "/lessons",
           },
           { label: "Analytics", href: "/analytics" },
         ]}

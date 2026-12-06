@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  authErrorMessage,
+  isDismissedPopup,
+  isPopupBlocked,
+  nextPath,
+} from "@/lib/auth/messages";
 import { auth, googleProvider } from "@/lib/firebase";
 import { hasCompletedOnboarding } from "@/lib/onboarding";
 import { OnboardingFlow } from "components/auth/onboarding-flow";
@@ -7,8 +13,10 @@ import LiteNavbar from "components/LiteNavbar";
 import type { Auth, GoogleAuthProvider } from "firebase/auth";
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
 } from "firebase/auth";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -24,6 +32,15 @@ function SignUpContent() {
   const [checkingAuth, setCheckingAuth] = useState(true);
   const router = useRouter();
 
+  // Surface errors from a Google redirect (used when the popup is blocked)
+  useEffect(() => {
+    if (!auth) return;
+    getRedirectResult(auth as Auth).catch((err) => {
+      console.error("Redirect result error:", err);
+      setError(authErrorMessage(err, "Couldn't finish signing you up."));
+    });
+  }, []);
+
   // Restore session on load and route accordingly
   useEffect(() => {
     if (!auth) {
@@ -36,7 +53,7 @@ function SignUpContent() {
         return;
       }
       if (await hasCompletedOnboarding(user)) {
-        router.replace("/overview");
+        router.replace(nextPath());
       } else {
         setShowOnboarding(true);
         setCheckingAuth(false);
@@ -51,14 +68,11 @@ function SignUpContent() {
     setError("");
     try {
       if (!auth) throw new Error("Auth not initialized");
-      await createUserWithEmailAndPassword(auth as Auth, email, password);
-      // onAuthStateChanged handles routing
+      await createUserWithEmailAndPassword(auth as Auth, email.trim(), password);
+      // onAuthStateChanged routes from here; keep the spinner until it does.
     } catch (err) {
       console.error("Email sign-up error:", err);
-      setError(
-        err instanceof Error ? err.message : "Failed to create an account.",
-      );
-    } finally {
+      setError(authErrorMessage(err, "Couldn't create your account."));
       setLoading(false);
     }
   };
@@ -68,28 +82,35 @@ function SignUpContent() {
     setError("");
     try {
       if (!auth || !googleProvider) throw new Error("Auth not initialized");
-      const cred = await signInWithPopup(
-        auth as Auth,
-        googleProvider as GoogleAuthProvider,
-      );
-      // Returning Google users who already finished onboarding skip it
-      if (await hasCompletedOnboarding(cred.user)) {
-        router.replace("/overview");
-      } else {
-        setShowOnboarding(true);
-      }
+      await signInWithPopup(auth as Auth, googleProvider as GoogleAuthProvider);
+      // onAuthStateChanged routes from here (returning users skip onboarding).
     } catch (err) {
+      if (isDismissedPopup(err)) {
+        setLoading(false);
+        return;
+      }
       console.error("Google sign-up error:", err);
-      setError(
-        err instanceof Error ? err.message : "Failed to sign up with Google.",
-      );
-    } finally {
+      if (isPopupBlocked(err) && auth && googleProvider) {
+        try {
+          await signInWithRedirect(
+            auth as Auth,
+            googleProvider as GoogleAuthProvider,
+          );
+          return; // page is navigating away
+        } catch (redirectErr) {
+          setError(
+            authErrorMessage(redirectErr, "Couldn't sign up with Google."),
+          );
+        }
+      } else {
+        setError(authErrorMessage(err, "Couldn't sign up with Google."));
+      }
       setLoading(false);
     }
   };
 
   const handleOnboardingComplete = () => {
-    router.push("/overview");
+    router.push(nextPath());
   };
 
   // Avoid flashing the signup form while the session is being restored
@@ -137,7 +158,7 @@ function SignUpContent() {
           Create an account
         </h1>
         <p className="mt-2 text-sm text-neutral-500">
-          Sign up to start checking out faster.
+          Free forever. Setting up takes about a minute.
         </p>
 
         {error && (
@@ -185,7 +206,12 @@ function SignUpContent() {
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 shadow-sm transition-all placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               placeholder="••••••••"
+              aria-describedby="password-hint"
+              autoComplete="new-password"
             />
+            <p id="password-hint" className="text-xs text-neutral-500">
+              At least 6 characters.
+            </p>
           </div>
 
           <button

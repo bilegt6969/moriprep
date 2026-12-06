@@ -29,6 +29,15 @@ const fadeInUp = {
 
 const blogPosts = [
   {
+    id: "beyond-the-sat-accessible-university-preparation",
+    title:
+      "Beyond the SAT: Making IELTS and Mongolia's Entrance Exam Preparation Accessible to Everyone",
+    excerpt:
+      "Mori Prep is expanding beyond the Digital SAT to bring IELTS and Mongolia's national university entrance exam preparation into one accessible platform.",
+    date: "27 November, 2026",
+    categories: ["News", "Education"],
+  },
+  {
     id: "building-an-ai-tutor-for-digital-sat",
     title:
       "Building an AI Tutor for the Digital SAT: What We’re Learning at Mori Prep",
@@ -75,6 +84,28 @@ const blogPosts = [
 
 const filters = ["All", "News", "Education", "Data Science", "EdTech", "AI"];
 
+// One accent per category, from the app palette.
+const CATEGORY_COLOR: Record<string, string> = {
+  News: "#3784f4",
+  Education: "#2fbf71",
+  "Data Science": "#8b5cf6",
+  EdTech: "#14b8c4",
+  AI: "#ff6a1f",
+};
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+// "27 November, 2026" -> "2026-11-27" (schema.org wants ISO 8601 dates).
+function toIsoDate(date: string) {
+  const m = /^(\d{1,2}) (\w+), (\d{4})$/.exec(date.trim());
+  const month = m ? MONTHS.indexOf(m[2]) : -1;
+  if (!m || month < 0) return undefined;
+  return `${m[3]}-${String(month + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+
 export default function BlogPage() {
   const [activeFilter, setActiveFilter] = useState("All");
 
@@ -111,7 +142,7 @@ export default function BlogPage() {
               "@type": "BlogPosting",
               headline: post.title,
               description: post.excerpt,
-              datePublished: post.date,
+              datePublished: toIsoDate(post.date),
               url: `https://moriprep.xyz/blog/${post.id}`,
               author: {
                 "@type": "Organization",
@@ -124,34 +155,47 @@ export default function BlogPage() {
       <main className="min-h-screen bg-white text-[#343433] font-sans selection:bg-[#D8ECFC] selection:text-[#008cff]">
         <div className="max-w-[67rem] mx-auto px-4 sm:px-6 pt-20 sm:pt-24">
           {/* Header Section */}
-          <div className="flex flex-col md:flex-row md:items-start justify-between py-12 sm:py-16 md:py-20 gap-6">
-            <div className="flex flex-col gap-4 sm:gap-5">
-              <h1 className="text-[32px] sm:text-[40px] md:text-[44px] font-medium leading-[38px] sm:leading-[44px] md:leading-[48px] tracking-[-1.35px] text-[#343433]">
+          <div className="flex flex-col gap-6 pb-6 pt-12 sm:pt-16 md:flex-row md:items-end md:justify-between md:pt-20">
+            <div className="flex flex-col">
+              <p className="mb-3 text-[14px] font-semibold tracking-[-0.005em] text-[#3784f4]">
                 Blog
+              </p>
+              <h1 className="text-[clamp(2.375rem,1.6rem+3.2vw,4rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#121212]">
+                Notes from Mori Prep.
               </h1>
-              <p className="text-[14px] sm:text-[15px] leading-[20px] sm:leading-[22px] tracking-[-0.13px] text-[#848281]">
-                The latest news from bytecode | mori Prep Family
+              <p className="mt-4 max-w-[30rem] text-[17px] leading-[1.5] tracking-[-0.012em] text-[#6e6e76]">
+                News, research and the thinking behind free test prep, from the Bytecode team.
               </p>
             </div>
 
-            <div className="pt-2">
-              <ul className="flex flex-wrap gap-2 m-0 p-0 list-none">
-                {filters.map((filter) => (
-                  <li key={filter} className="inline-block">
+            <ul
+              className="m-0 flex list-none flex-wrap gap-2 p-0 md:max-w-[46%] md:justify-end"
+              aria-label="Filter posts by category"
+            >
+              {filters.map((filter) => {
+                const on = activeFilter === filter;
+                const color = CATEGORY_COLOR[filter];
+                return (
+                  <li key={filter}>
                     <button
+                      type="button"
                       onClick={() => setActiveFilter(filter)}
-                      className={`relative inline-block overflow-hidden px-3 py-[0.45rem] rounded-[2rem] text-[14px] sm:text-[15px] font-medium select-none cursor-pointer transition-all duration-200 ${
-                        activeFilter === filter
-                          ? "bg-[#EAEAEA] text-[#343433]"
-                          : "bg-[#FBFAF9] text-[#848281] hover:bg-[#EAEAEA]"
+                      aria-pressed={on}
+                      className={`inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold outline-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#3784f4] ${
+                        on
+                          ? "bg-[#121212] text-white"
+                          : "bg-[#f5f5f7] text-[#6e6e76] hover:bg-[#ececef] hover:text-[#121212]"
                       }`}
                     >
+                      {color && (
+                        <span className="h-2 w-2 rounded-full" style={{ background: color }} aria-hidden="true" />
+                      )}
                       {filter}
                     </button>
                   </li>
-                ))}
-              </ul>
-            </div>
+                );
+              })}
+            </ul>
           </div>
 
           {/* Blog List Section */}
@@ -165,7 +209,7 @@ export default function BlogPage() {
               <motion.div key={post.id} variants={fadeInUp}>
                 <Link
                   href={`/blog/${post.id}`}
-                  className="grid grid-cols-1 md:grid-cols-[0.85fr_1.75fr_2.5fr] gap-6 sm:gap-8 py-8 sm:py-12 md:pt-[6rem] md:pb-[4.5rem] border-b border-[#f2f0ed] relative hover:opacity-75 transition-opacity duration-200"
+                  className="group relative grid grid-cols-1 gap-4 border-b border-[#ececef] py-8 outline-none transition-colors duration-200 focus-visible:bg-[#f5f5f7] sm:gap-8 sm:py-12 md:grid-cols-[0.85fr_1.75fr_2.5fr] md:py-14"
                 >
                   {/* Column 1: Date */}
                   <p className="text-[14px] sm:text-[15px] font-normal leading-[20px] sm:leading-[22px] tracking-[-0.13px] text-[#848281]">
@@ -178,12 +222,17 @@ export default function BlogPage() {
 
                   {/* Column 2: Title & Category */}
                   <div className="flex flex-col justify-start items-start gap-3 sm:gap-[14px] w-full">
-                    <h5 className="text-[20px] sm:text-[23px] font-medium leading-[24px] sm:leading-[25px] tracking-[-0.44px] text-[#343433]">
+                    <h2 className="text-[20px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#121212] transition-colors duration-200 group-hover:text-[#3784f4] sm:text-[23px]">
                       {post.title}
-                    </h5>
-                    <p className="text-[14px] sm:text-[15px] font-normal leading-[20px] sm:leading-[22px] tracking-[-0.13px] text-[#848281] hidden md:block">
-                      {post.categories.join(", ")}
-                    </p>
+                    </h2>
+                    <ul className="hidden flex-wrap gap-x-3 gap-y-1 md:flex">
+                      {post.categories.map((c) => (
+                        <li key={c} className="flex items-center gap-1.5 text-[14px] text-[#6e6e76]">
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: CATEGORY_COLOR[c] ?? "#a1a1a8" }} />
+                          {c}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
                   {/* Column 3: Excerpt */}

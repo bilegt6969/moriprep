@@ -11,6 +11,9 @@ const pageVariants = {
   animate: {
     opacity: 1,
     transform: "translateY(0)",
+    // A leftover identity transform still traps `position: fixed` children
+    // (modals, sheets) inside this wrapper, so drop it once the page settles.
+    transitionEnd: { transform: "none" },
   },
   exit: {
     opacity: 0,

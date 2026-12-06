@@ -32,16 +32,27 @@ import type { User } from "firebase/auth";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import {
   BarChart3,
+  BookA,
   BookOpen,
   ChevronDown,
   ChevronsUpDown,
+  ClipboardCheck,
+  FolderDown,
+  Globe2,
+  GraduationCap,
   HelpCircle,
   History,
+  House,
   LogOut,
+  Newspaper,
   Settings,
   Trophy,
+  Users,
   X,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
+import { computeStreak } from "@/lib/streak";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -72,135 +83,36 @@ const fadeMask = (stops: string): React.CSSProperties => ({
   WebkitMaskImage: `linear-gradient(to bottom, ${stops})`,
 });
 
-// Uniform Custom Icons (Forced to 16px size and 1.5 stroke to match exactly)
-const HomeIcon = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 18 18"
-    fill="none"
-    color="currentColor"
-    className={className}
-  >
-    <path
-      d="M5.812 12.188H12.188M2.813 7.706C2.813 7.079 2.813 6.766 2.891 6.476C2.961 6.219 3.076 5.976 3.231 5.76C3.405 5.515 3.648 5.317 4.133 4.92L6.72 2.803C7.532 2.138 7.939 1.806 8.39 1.679C8.789 1.567 9.211 1.567 9.61 1.679C10.061 1.806 10.467 2.139 11.282 2.803L13.867 4.92C14.352 5.317 14.595 5.515 14.769 5.76C14.924 5.977 15.039 6.219 15.109 6.476C15.188 6.766 15.188 7.079 15.188 7.706V11.588C15.188 12.848 15.188 13.478 14.942 13.959C14.726 14.382 14.382 14.726 13.959 14.942C13.478 15.188 12.848 15.188 11.588 15.188H6.413C5.153 15.188 4.523 15.188 4.041 14.942C3.618 14.726 3.274 14.382 3.058 13.959C2.813 13.478 2.813 12.848 2.813 11.588V7.706Z"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    />
-  </svg>
-);
+// Monochrome line icons. The sidebar stays quiet; color lives in the pages.
+const glyph = (Icon: LucideIcon) => {
+  function NavGlyph({ className = "" }: { className?: string }) {
+    return (
+      <Icon
+        aria-hidden="true"
+        className={`!size-[17px] shrink-0 ${className}`}
+        strokeWidth={1.8}
+      />
+    );
+  }
+  return NavGlyph;
+};
 
-const TestIcon = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 18 18"
-    fill="none"
-    color="currentColor"
-    className={className}
-  >
-    <path
-      d="M5.062 7.875C6.616 7.875 7.875 6.616 7.875 5.062C7.875 3.509 6.616 2.25 5.062 2.25C3.509 2.25 2.25 3.509 2.25 5.062C2.25 6.616 3.509 7.875 5.062 7.875Z"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-    <path
-      d="M5.062 15.75C6.616 15.75 7.875 14.491 7.875 12.937C7.875 11.384 6.616 10.125 5.062 10.125C3.509 10.125 2.25 11.384 2.25 12.937C2.25 14.491 3.509 15.75 5.062 15.75Z"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-    <path
-      d="M12.937 7.875C14.491 7.875 15.75 6.616 15.75 5.062C15.75 3.509 14.491 2.25 12.937 2.25C11.384 2.25 10.125 3.509 10.125 5.062C10.125 6.616 11.384 7.875 12.937 7.875Z"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-    <path
-      d="M12.937 15.75C14.491 15.75 15.75 14.491 15.75 12.937C15.75 11.384 14.491 10.125 12.937 10.125C11.384 10.125 10.125 11.384 10.125 12.937C10.125 14.491 11.384 15.75 12.937 15.75Z"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-  </svg>
-);
-
-const DashboardIcon = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 18 18"
-    fill="none"
-    color="currentColor"
-    className={className}
-  >
-    <rect
-      x="2"
-      y="2"
-      width="6"
-      height="6"
-      rx="1.5"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-    <rect
-      x="10"
-      y="2"
-      width="6"
-      height="6"
-      rx="1.5"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-    <rect
-      x="2"
-      y="10"
-      width="6"
-      height="6"
-      rx="1.5"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-    <rect
-      x="10"
-      y="10"
-      width="6"
-      height="6"
-      rx="1.5"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-  </svg>
-);
-
-const CommunityIcon = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 18 18"
-    fill="none"
-    color="currentColor"
-    className={className}
-  >
-    <path
-      d="M9 9C11.209 9 13 7.209 13 5C13 2.791 11.209 1 9 1C6.791 1 5 2.791 5 5C5 7.209 6.791 9 9 9Z"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-    <path
-      d="M17 17C17 14.239 13.418 12 9 12C4.582 12 1 14.239 1 17"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const ResourcesIcon = ({ className }: { className?: string }) => (
-  <svg
-    viewBox="0 0 18 18"
-    fill="none"
-    color="currentColor"
-    className={className}
-  >
-    <path
-      d="M2.999 6V4.499C2.999 3.671 3.671 3 4.499 3H10.499C11.328 3 11.999 3.671 11.999 4.499M2.999 6H6.131C6.529 6 6.91 6.158 7.192 6.439L8.563 7.81C8.844 8.091 9.226 8.25 9.624 8.25H11.999M2.999 6C2.587 6 2.252 6.334 2.252 6.747V13.5C2.252 14.328 2.924 15 3.752 15H14.252C15.081 15 15.752 14.328 15.752 13.5V9.002C15.752 8.587 15.415 8.25 14.999 8.25M11.999 4.499V8.25M11.999 4.499H13.499C14.328 4.499 14.999 5.171 14.999 6V8.25M11.999 8.25H14.999"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+const G = {
+  overview: glyph(House),
+  rush: glyph(Zap),
+  test: glyph(ClipboardCheck),
+  ielts: glyph(Globe2),
+  lessons: glyph(GraduationCap),
+  vocab: glyph(BookA),
+  resources: glyph(FolderDown),
+  blog: glyph(Newspaper),
+  history: glyph(History),
+  leaderboard: glyph(Trophy),
+  analytics: glyph(BarChart3),
+  community: glyph(Users),
+  help: glyph(HelpCircle),
+  account: glyph(Settings),
+};
 
 type NavItem =
   | {
@@ -231,9 +143,10 @@ const navGroups: NavGroup[] = [
   {
     label: null,
     items: [
-      { label: "Overview", href: "/overview", icon: HomeIcon },
-      { label: "Question Rush", href: "/question-rush", icon: TestIcon },
-      { label: "Practice Test", href: "/practice-test", icon: BookOpen },
+      { label: "Overview", href: "/overview", icon: G.overview },
+      { label: "Question Rush", href: "/question-rush", icon: G.rush },
+      { label: "Practice Test", href: "/practice-test", icon: G.test },
+      { label: "IELTS", href: "/ielts", icon: G.ielts, comingSoon: true },
     ],
   },
   {
@@ -241,25 +154,25 @@ const navGroups: NavGroup[] = [
     items: [
       {
         label: "Lessons",
-        href: "https://lessons.moriprep.xyz/lessons",
-        icon: BookOpen,
+        href: "/lessons",
+        icon: G.lessons,
       },
       {
         label: "Vocabulary",
         href: "/vocabulary",
-        icon: BookOpen,
+        icon: G.vocab,
         badge: "Beta",
       },
-      { label: "Resources", href: "/resources", icon: ResourcesIcon },
-      { label: "Blog", href: "/blog", icon: BookOpen },
+      { label: "Resources", href: "/resources", icon: G.resources },
+      { label: "Blog", href: "/blog", icon: G.blog },
     ],
   },
   {
     label: "progress",
     items: [
-      { label: "History", href: "/history", icon: History },
-      { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
-      { label: "Analytics", href: "/analytics", icon: BarChart3 },
+      { label: "History", href: "/history", icon: G.history },
+      { label: "Leaderboard", href: "/leaderboard", icon: G.leaderboard },
+      { label: "Analytics", href: "/analytics", icon: G.analytics },
     ],
   },
   {
@@ -268,25 +181,26 @@ const navGroups: NavGroup[] = [
       {
         label: "Community",
         href: "/community",
-        icon: CommunityIcon,
+        icon: G.community,
         comingSoon: true,
       },
-      { label: "Help", href: "/support", icon: HelpCircle },
+      { label: "Help", href: "/support", icon: G.help },
     ],
   },
 ];
 
 const navigationItems: NavItem[] = navGroups.flatMap((group) => group.items);
 const settingsItems: NavItem[] = [
-  { label: "Account", href: "/account", icon: Settings },
+  { label: "Account", href: "/account", icon: G.account },
 ];
 
 // True Apple Styling Rules: Absolutely no borders, flat rounded shapes, uniform sizing
 const NAV_ITEM_BASE =
   "flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-[13.5px] outline-none transition-colors duration-200 md:h-[34px]";
-const NAV_ITEM_ACTIVE = "bg-black/[0.05] text-[#1D1D1F] font-semibold";
+// No bg here: AnimatedSidebarMenuButton draws the one sliding active pill.
+const NAV_ITEM_ACTIVE = "text-[#121212] font-semibold";
 const NAV_ITEM_INACTIVE =
-  "text-[#545459] font-medium hover:text-[#1D1D1F] hover:bg-black/[0.03]";
+  "text-[#4a4a50] font-medium hover:text-[#121212] hover:bg-black/[0.035]";
 
 const NAV_GROUP_LABEL =
   "text-[12px] font-medium text-[#545459] uppercase px-3 mt-4 mb-1 tracking-wide whitespace-nowrap";
@@ -366,44 +280,24 @@ function AppNavbarContent({
   const reduceMotion = useReducedMotion() ?? false;
   const [streak, setStreak] = useState(0);
 
-  // Fetch Streak (Unchanged logic)
+  // Streak from the same source as the Overview page (every saved answer),
+  // computed from distinct days so Firestore's unordered results can't skew it.
   useEffect(() => {
-    if (!firebaseAuth || !db || !user) return;
+    if (!firebaseAuth || !db || !user) {
+      setStreak(0);
+      return;
+    }
     const q = query(
-      collection(db, "userProgress"),
+      collection(db, "userAnswers"),
       where("userId", "==", user.uid),
     );
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const answers = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      if (answers.length === 0) return setStreak(0);
-      const dates = answers
-        .map((p: any) =>
-          p.lastAttemptedAt ? new Date(p.lastAttemptedAt).toDateString() : null,
-        )
-        .filter((d) => d !== null)
-        .reverse();
-      const uniqueDates = [...new Set(dates)];
-      let calculatedStreak = 0;
-      let currentDate = new Date();
-      for (const date of uniqueDates) {
-        const answerDate = new Date(date);
-        const diffDays = Math.floor(
-          (currentDate.getTime() - answerDate.getTime()) /
-            (1000 * 60 * 60 * 24),
-        );
-        if (
-          diffDays === calculatedStreak ||
-          diffDays === calculatedStreak + 1
-        ) {
-          calculatedStreak++;
-          currentDate = new Date(answerDate);
-        } else break;
-      }
-      setStreak(calculatedStreak);
-    });
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        setStreak(computeStreak(snapshot.docs.map((d) => d.data().timestamp)));
+      },
+      (error) => console.error("Could not load streak:", error),
+    );
     return () => unsubscribe();
   }, [user]);
 
@@ -549,7 +443,7 @@ function AppNavbarContent({
                                 className="w-56 rounded-2xl border border-black/[0.06] bg-white/95 p-2 shadow-xl backdrop-blur-xl"
                               >
                                 <DropdownMenuLabel className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-[#86868B]">
-                                  Lessons
+                                  {item.label}
                                 </DropdownMenuLabel>
                                 {item.subItems.map((subItem) => (
                                   <DropdownMenuItem
@@ -571,7 +465,7 @@ function AppNavbarContent({
                                         {subItem.label}
                                       </span>
                                       {subItem.badge && (
-                                        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                                        <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[10px] font-semibold text-[#6e6e76]">
                                           {subItem.badge}
                                         </span>
                                       )}
@@ -631,7 +525,7 @@ function AppNavbarContent({
                                       ariaLabel={`${subItem.label}${subItem.badge ? `, ${subItem.badge}` : ""}`}
                                       badge={
                                         subItem.badge ? (
-                                          <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-blue-700">
+                                          <span className="ml-2 rounded-full bg-black/[0.05] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#6e6e76]">
                                             {subItem.badge}
                                           </span>
                                         ) : undefined
@@ -670,13 +564,13 @@ function AppNavbarContent({
                             <div className="flex items-center justify-between w-full">
                               {item.label}
                               {"badge" in item && item.badge && (
-                                <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-blue-700">
+                                <span className="ml-2 rounded-full bg-black/[0.05] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#6e6e76]">
                                   {item.badge}
                                 </span>
                               )}
                               {isComingSoon && (
-                                <span className="text-[10px] font-medium text-[#86868B]">
-                                  Coming soon
+                                <span className="ml-2 text-[10px] font-medium text-[#86868B]">
+                                  Soon
                                 </span>
                               )}
                             </div>
@@ -797,24 +691,34 @@ function AppNavbarContent({
           </div>
           <div className="flex-1" />
 
-          {/* Simple bright pill for the streak */}
-          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#FF9500] px-3 py-1.5 text-white">
-            <svg
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="size-4"
-              aria-hidden="true"
+          {/* Streak pill: links to the overview; guests get a sign-in pill instead */}
+          {user ? (
+            <Link
+              href="/overview"
+              aria-label={`${streak} day practice streak`}
+              title={`${streak} day streak`}
+              className="flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-white transition-transform duration-150 active:scale-[0.97]"
+              style={{
+                background: streak > 0 ? "#ff6a1f" : "#c7c7cc",
+              }}
             >
-              <path
-                fillRule="evenodd"
-                d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.177A7.547 7.547 0 0 1 6.648 6.874a.75.75 0 0 0-1.152.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1.1a5.99 5.99 0 0 1 1.925-3.545 3.75 3.75 0 0 1 3.255 3.717Z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <span className="text-[13px] font-bold tracking-tight">
-              {streak}
-            </span>
-          </div>
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="size-4"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.177A7.547 7.547 0 0 1 6.648 6.874a.75.75 0 0 0-1.152.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1.1a5.99 5.99 0 0 1 1.925-3.545 3.75 3.75 0 0 1 3.255 3.717Z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              <span className="text-[13px] font-bold tabular-nums tracking-tight">
+                {streak}
+              </span>
+            </Link>
+          ) : null}
         </header>
       </AnimatedSidebarInset>
     </>
@@ -863,61 +767,60 @@ function ProfileMenu({
     );
   }
 
-  const initial = (user.email?.[0] ?? "U").toUpperCase();
+  const initial = (
+    user.displayName?.[0] ??
+    user.email?.[0] ??
+    "U"
+  ).toUpperCase();
 
   return (
-    <Link
-      href="/account"
-      className="flex w-full items-center gap-3 px-1 transition-colors hover:bg-black/[0.03] rounded-[10px]"
-    >
-      {user.photoURL ? (
-        <img
-          src={user.photoURL}
-          alt="Profile"
-          className="size-9 shrink-0 rounded-full object-cover"
-        />
-      ) : (
-        <div className="grid size-9 shrink-0 place-items-center rounded-full bg-[#1D1D1F] text-white text-[13px] font-semibold">
-          {initial}
-        </div>
-      )}
+    <div className="flex w-full items-center gap-1">
+      <Link
+        href="/account"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] px-1 py-1 transition-colors hover:bg-black/[0.03]"
+      >
+        {user.photoURL ? (
+          <img
+            src={user.photoURL}
+            alt=""
+            className="size-9 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <div className="grid size-9 shrink-0 place-items-center rounded-full bg-[#121212] text-[13px] font-semibold text-white">
+            {initial}
+          </div>
+        )}
 
-      <motion.div
-        initial={false}
-        animate={{ opacity: collapsed ? 0 : 1, x: collapsed ? -6 : 0 }}
-        transition={
-          collapsed
-            ? { duration: 0.12, ease: "easeOut" }
-            : { duration: 0.25, delay: 0.15, ease: "easeOut" }
-        }
-        aria-hidden={collapsed}
-        className="min-w-0 flex-1 -space-y-0.5"
-      >
-        <span className="block truncate text-[13.5px] font-semibold text-[#1D1D1F]">
-          {user.displayName || "User"}
-        </span>
-        <span className="block truncate text-[12px] font-medium text-[#545459]">
-          {user.email || "user@moriprep.xyz"}
-        </span>
-      </motion.div>
-      <motion.button
-        initial={false}
-        animate={{ opacity: collapsed ? 0 : 1 }}
-        transition={
-          collapsed
-            ? { duration: 0.12, ease: "easeOut" }
-            : { duration: 0.25, delay: 0.15, ease: "easeOut" }
-        }
-        aria-hidden={collapsed}
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          onSignOut();
-        }}
-        className="p-1.5 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0 outline-none"
-      >
-        <LogOut className="size-4" strokeWidth={2} />
-      </motion.button>
-    </Link>
+        <motion.div
+          initial={false}
+          animate={{ opacity: collapsed ? 0 : 1, x: collapsed ? -6 : 0 }}
+          transition={
+            collapsed
+              ? { duration: 0.12, ease: "easeOut" }
+              : { duration: 0.25, delay: 0.15, ease: "easeOut" }
+          }
+          aria-hidden={collapsed}
+          className="min-w-0 flex-1 -space-y-0.5"
+        >
+          <span className="block truncate text-[13.5px] font-semibold text-[#121212]">
+            {user.displayName || "Student"}
+          </span>
+          <span className="block truncate text-[12px] font-medium text-[#6e6e76]">
+            {user.email || "Account settings"}
+          </span>
+        </motion.div>
+      </Link>
+      {!collapsed && (
+        <button
+          type="button"
+          onClick={onSignOut}
+          aria-label="Sign out"
+          title="Sign out"
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-[#6e6e76] outline-none transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-red-300 active:scale-[0.95]"
+        >
+          <LogOut className="size-4" strokeWidth={2} />
+        </button>
+      )}
+    </div>
   );
 }

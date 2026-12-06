@@ -446,9 +446,13 @@ function MathPracticeContent() {
   );
 
   // Get filters from URL
-  const domainParam = searchParams.get("domain");
-  const skillParam = searchParams.get("skill");
-  const difficultyParam = searchParams.get("difficulty");
+  // The setup popup and the Question Rush hub send the plural names
+  // (domains/skills/difficulties); older links use the singular ones.
+  const domainParam =
+    searchParams.get("domains") ?? searchParams.get("domain");
+  const skillParam = searchParams.get("skills") ?? searchParams.get("skill");
+  const difficultyParam =
+    searchParams.get("difficulties") ?? searchParams.get("difficulty");
 
   // Initialize skills based on selected domains
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
@@ -492,15 +496,33 @@ function MathPracticeContent() {
       setIsQuestionLoading(true);
       const params = new URLSearchParams();
       if (domainParam) params.append("domain", domainParam);
-      if (skillParam) params.append("skill", skillParam);
+      if (skillParam) {
+        // Skill names can contain commas ("Ratios, rates, ..."), so match the
+        // joined list against the known skills and send each one exactly.
+        const padded = `,${skillParam},`;
+        const exact = Object.values(mathDomainSkills)
+          .flat()
+          .filter((skill) => padded.includes(`,${skill},`));
+        if (exact.length > 0) {
+          exact.forEach((skill) => params.append("skill[]", skill));
+        } else {
+          params.append("skill", skillParam);
+        }
+      }
       if (difficultyParam) params.append("difficulty", difficultyParam);
       params.append("test", "Math");
 
       const response = await fetch(`/api/questions?${params.toString()}`);
       if (!response.ok) throw new Error("Failed to fetch questions");
       const data = await response.json();
-      setQuestionsData(Array.isArray(data) ? data : []);
-      setCurrentQuestionIndex(0);
+      const list = Array.isArray(data) ? data : [];
+      setQuestionsData(list);
+      // Deep links (question bank, history) open on the requested question.
+      const targetId = searchParams.get("question_id");
+      const targetIndex = targetId
+        ? list.findIndex((q: { question_id?: string }) => q.question_id === targetId)
+        : -1;
+      setCurrentQuestionIndex(targetIndex >= 0 ? targetIndex : 0);
     } catch (error) {
       console.error("Error fetching questions:", error);
     } finally {

@@ -21,23 +21,22 @@ export function selectMixedPracticeQuestions(
   readingAndWriting: DSATQuestion[],
   math: SATMathQuestion[],
   random: () => number = Math.random,
+  perSection: number = QUESTIONS_PER_SECTION,
 ): MixedPracticeQuestion[] {
   if (
-    readingAndWriting.length < QUESTIONS_PER_SECTION ||
-    math.length < QUESTIONS_PER_SECTION
+    perSection < 1 ||
+    readingAndWriting.length < perSection ||
+    math.length < perSection
   ) {
     throw new Error("Not enough questions available for a mixed practice session.");
   }
 
-  const rwQuestions = shuffled(readingAndWriting, random).slice(
-    0,
-    QUESTIONS_PER_SECTION,
-  );
-  const mathQuestions = shuffled(math, random).slice(0, QUESTIONS_PER_SECTION);
+  const rwQuestions = shuffled(readingAndWriting, random).slice(0, perSection);
+  const mathQuestions = shuffled(math, random).slice(0, perSection);
   const rwFirst = random() < 0.5;
   const mixed: MixedPracticeQuestion[] = [];
 
-  for (let index = 0; index < QUESTIONS_PER_SECTION; index += 1) {
+  for (let index = 0; index < perSection; index += 1) {
     if (rwFirst) {
       mixed.push(
         { section: "Reading & Writing", question: rwQuestions[index] },

@@ -1,8 +1,7 @@
 "use client";
 
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { isDue, isNew, type SrsCard } from "@/lib/vocabulary-srs";
-import { motion, type Variants } from "framer-motion";
+import { HUES, MpIcon, MpPage, MpSection, MpStat, Rise, type Hue } from "components/mp/kit";
 import {
   ArrowRight,
   BookOpen,
@@ -23,6 +22,7 @@ import {
 } from "./data";
 
 const DECK_ICONS = [FileText, BookOpen, Sparkles, Layers3, Clock3];
+const DECK_HUES: Hue[] = ["pink", "purple", "blue", "teal", "orange"];
 const ACTIVE_DECKS_STORAGE_KEY = "activeVocabDecks";
 
 function getStudyCounts(
@@ -42,141 +42,94 @@ function getStudyCounts(
   );
 }
 
-const ease = [0.22, 1, 0.36, 1] as const;
-const spring = {
-  type: "spring",
-  stiffness: 320,
-  damping: 30,
-  mass: 0.8,
-} as const;
-
-const container: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
-};
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 20, filter: "blur(8px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.9, ease },
-  },
-};
-
 function DeckCard({
   deck,
-  icon: Icon,
+  icon,
+  hue,
   newCount,
   dueCount,
   isActive,
   onToggle,
-  reduce,
 }: {
   deck: VocabularyDeck;
   icon: (typeof DECK_ICONS)[number];
+  hue: Hue;
   newCount: number;
   dueCount: number;
   isActive: boolean;
   onToggle: () => void;
-  reduce: boolean;
 }) {
+  const h = HUES[hue];
+  const total = deck.cards.length;
+  const learned = Math.max(0, total - newCount);
   return (
-    <motion.article
-      variants={item}
-      whileHover={reduce ? undefined : { y: -3 }}
-      transition={spring}
-      className="relative flex h-full flex-col overflow-hidden rounded-[24px] border border-black/[0.04] bg-white p-5 text-[#1d1d1f] shadow-[0_8px_28px_-24px_rgba(0,0,0,0.28)] md:p-6"
-    >
+    <Rise as="article" className="mp-card flex h-full flex-col">
       <div className="flex items-start justify-between gap-4">
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f5f5f7] text-[#1d1d1f]">
-          <Icon className="h-[18px] w-[18px]" strokeWidth={1.7} />
-        </span>
+        <MpIcon icon={icon} hue={hue} size={40} />
         <button
           type="button"
           onClick={onToggle}
           aria-label={`${isActive ? "Remove" : "Add"} ${deck.name} ${isActive ? "from" : "to"} active decks`}
           aria-pressed={isActive}
-          className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/40 ${
+          className="mp-press flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
+          style={
             isActive
-              ? "bg-[#1d1d1f] text-white"
-              : "bg-white text-[#86868b] hover:bg-black/[0.06]"
-          }`}
+              ? { background: h.c, color: "#fff" }
+              : { background: "#fff", color: "var(--mp-muted)", boxShadow: "0 0 0 1px var(--mp-line)" }
+          }
         >
-          {isActive ? (
-            <Check className="h-4 w-4" strokeWidth={2} />
-          ) : (
-            <Plus className="h-4 w-4" strokeWidth={2} />
-          )}
+          {isActive ? <Check className="h-3.5 w-3.5" strokeWidth={2.6} /> : <Plus className="h-3.5 w-3.5" strokeWidth={2.6} />}
+          {isActive ? "Active" : "Add"}
         </button>
       </div>
 
-      <h2 className="mt-5 text-[21px] font-semibold leading-tight tracking-[-0.03em] md:text-[23px]">
-        {deck.name}
-      </h2>
-      <p className="mt-2 min-h-10 text-[13px] leading-relaxed text-[#86868b]">
-        {deck.description}
-      </p>
+      <h2 className="mt-6 text-[22px] font-semibold leading-tight tracking-[-0.03em]">{deck.name}</h2>
+      <p className="mt-1.5 min-h-10 text-[14px] leading-snug text-[var(--mp-muted)]">{deck.description}</p>
 
-      <div className="mt-5 space-y-3 rounded-2xl bg-[#f7f7f8] p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#86868b]">
-          A taste of this deck
-        </p>
-        <dl className="space-y-2.5">
-          {deck.cards.slice(0, 2).map((term) => (
-            <div key={term.id}>
-              <dt className="text-[13px] font-semibold text-[#1d1d1f]">
-                {term.word}
-              </dt>
-              <dd className="mt-0.5 text-xs leading-relaxed text-[#737373]">
-                {term.definition}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {deck.cards.length > 2 && (
-          <p className="border-t border-black/[0.06] pt-2.5 text-[11px] font-medium text-[#86868b]">
-            + {deck.cards.length - 2} words to explore
-          </p>
-        )}
-      </div>
+      <dl className="mp-inset mt-5 space-y-3 p-4">
+        {deck.cards.slice(0, 2).map((term) => (
+          <div key={term.id}>
+            <dt className="text-[14px] font-semibold" style={{ color: h.d }}>
+              {term.word}
+            </dt>
+            <dd className="mt-0.5 text-[13px] leading-snug text-[var(--mp-muted)]">{term.definition}</dd>
+          </div>
+        ))}
+      </dl>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-black/[0.06] pt-4 text-xs text-[#737373]">
-        <span className="inline-flex items-center gap-1.5">
-          <Layers3 className="h-3.5 w-3.5 text-[#999]" />
-          <strong className="font-semibold text-[#333]">
-            {deck.cards.length}
-          </strong>{" "}
-          cards
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-[#999]" />
-          <strong className="font-semibold text-[#333]">{newCount}</strong> new
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Clock3 className="h-3.5 w-3.5 text-[#999]" />
-          <strong className="font-semibold text-[#333]">{dueCount}</strong> due
-        </span>
+      <div className="mt-5">
+        <div className="mb-2 flex items-center justify-between text-[13px]">
+          <span className="text-[var(--mp-muted)]">
+            <span className="font-semibold text-[var(--mp-ink)]">{learned}</span> of {total} started
+          </span>
+          <span className="flex items-center gap-3 text-[var(--mp-muted)]">
+            <span className="inline-flex items-center gap-1">
+              <Sparkles className="h-3.5 w-3.5" style={{ color: h.c }} /> {newCount} new
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Clock3 className="h-3.5 w-3.5" style={{ color: HUES.orange.c }} /> {dueCount} due
+            </span>
+          </span>
+        </div>
+        <div className="mp-track !h-1.5">
+          <span style={{ width: `${total ? (learned / total) * 100 : 0}%`, background: h.c }} />
+        </div>
       </div>
 
       <div className="mt-auto pt-6">
-        <div className="relative inline-block w-full p-1.5">
-          <Link
-            href={`/vocabulary/study?deck=${deck.id}`}
-            className="relative z-10 flex h-11 items-center justify-between rounded-xl bg-[#1d1d1f] px-4 text-[14px] font-medium tracking-[-0.01em] text-white transition-colors hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/50"
-          >
-            Study these words
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+        <Link
+          href={`/vocabulary/study?deck=${deck.id}`}
+          className="mp-btn mp-btn--ink mp-press w-full justify-between"
+        >
+          {dueCount > 0 ? `Review ${dueCount} due` : newCount === total ? "Start this deck" : "Keep studying"}
+          <ArrowRight className="h-4 w-4" />
+        </Link>
       </div>
-    </motion.article>
+    </Rise>
   );
 }
 
 export default function VocabularyPage() {
-  const reduce = useReducedMotion();
   const [mounted, setMounted] = useState(false);
   const [activeDecks, setActiveDecks] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<VocabularyProgress>({});
@@ -247,118 +200,69 @@ export default function VocabularyPage() {
     { newCount: 0, dueCount: 0 },
   );
 
-  return (
-    <main className="min-h-full bg-white font-sans antialiased selection:bg-gray-200 selection:text-black">
-      <motion.div
-        variants={container}
-        initial={reduce || !mounted ? false : "hidden"}
-        animate={mounted ? "show" : false}
-        className="mx-auto w-full max-w-6xl px-3 pb-12 pt-5 sm:px-5 md:px-8 md:pt-8"
-      >
-        {storageError && (
-          <p
-            role="alert"
-            className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900"
-          >
-            Saved progress could not be loaded or updated: {storageError}
-          </p>
-        )}
-        <motion.header variants={item} className="mb-7 md:mb-9">
-          <p className="mb-3 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#86868b]">
-            <BookOpen className="h-3.5 w-3.5" />
-            SAT word bank
-          </p>
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="max-w-3xl text-[36px] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f] md:text-[52px]">
-                Make every word stick.
-              </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#737373] md:text-base">
-                Pick a month, review a few words, and let spaced repetition
-                handle what comes next.
-              </p>
-            </div>
-            <p className="shrink-0 rounded-full border border-black/[0.06] bg-white px-3.5 py-2 text-xs font-medium text-[#686868]">
-              5 monthly decks · {totalCards} SAT words
-            </p>
-          </div>
-        </motion.header>
-
-        <div className="mb-5 grid grid-cols-3 gap-2.5 sm:gap-3">
-          <motion.div
-            variants={item}
-            className="relative overflow-hidden rounded-2xl bg-[#1d1d1f] p-4 text-white sm:rounded-[22px] sm:p-5"
-          >
-            <div className="pointer-events-none absolute -right-8 -top-12 h-32 w-32 rounded-full bg-[#0080FF]/25 blur-3xl" />
-            <div className="relative z-10">
-              <p className="text-[11px] font-medium text-white/60 sm:text-xs">
-                Active
-              </p>
-              <p className="mt-2 text-[30px] font-semibold leading-none tracking-[-0.045em] tabular-nums sm:text-[36px]">
-                {activeDecks.size}
-              </p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            variants={item}
-            className="relative overflow-hidden rounded-2xl border border-black/[0.04] bg-white p-4 text-[#1d1d1f] sm:rounded-[22px] sm:p-5"
-          >
-            <div>
-              <p className="text-[11px] font-medium text-[#86868b] sm:text-xs">
-                Study decks
-              </p>
-              <p className="mt-2 text-[30px] font-semibold leading-none tracking-[-0.045em] tabular-nums sm:text-[36px]">
-                {VOCABULARY_DECKS.length}
-              </p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            variants={item}
-            className="relative overflow-hidden rounded-2xl border border-black/[0.04] bg-white p-4 text-[#1d1d1f] sm:rounded-[22px] sm:p-5"
-          >
-            <div>
-              <p className="text-[11px] font-medium text-[#86868b] sm:text-xs">
-                Total cards
-              </p>
-              <p className="mt-2 text-[30px] font-semibold leading-none tracking-[-0.045em] tabular-nums sm:text-[36px]">
-                {totalCards.toLocaleString()}
-              </p>
-            </div>
-          </motion.div>
+  if (!mounted) {
+    return (
+      <div className="mx-auto w-full max-w-[1120px] pt-6" aria-busy="true">
+        <div className="h-14 w-full max-w-md animate-pulse rounded-2xl bg-[#f5f5f7]" />
+        <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-96 animate-pulse rounded-[28px] bg-[#f5f5f7]" />
+          ))}
         </div>
+      </div>
+    );
+  }
 
-        <motion.section variants={item}>
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2 px-1">
-            <div>
-              <h2 className="text-lg font-semibold tracking-[-0.025em] text-[#1d1d1f]">
-                Your decks
-              </h2>
-              <p className="mt-1 text-xs text-[#86868b]">
-                {totalStudyCounts.dueCount} due · {totalStudyCounts.newCount}{" "}
-                new words ready
-              </p>
-            </div>
-            <p className="text-xs font-medium text-[#86868b]">
-              Select a deck to begin
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
-            {VOCABULARY_DECKS.map((deck, index) => (
-              <DeckCard
-                key={deck.id}
-                deck={deck}
-                icon={DECK_ICONS[index] ?? BookOpen}
-                {...getStudyCounts(deck, progress[deck.id] ?? [])}
-                isActive={activeDecks.has(deck.id)}
-                onToggle={() => toggleDeck(deck.id)}
-                reduce={reduce}
-              />
-            ))}
-          </div>
-        </motion.section>
-      </motion.div>
-    </main>
+  return (
+    <MpPage>
+      {storageError && (
+        <p role="alert" className="mb-5 rounded-2xl px-4 py-3 text-sm" style={{ background: HUES.yellow.t, color: HUES.yellow.d }}>
+          Saved progress could not be loaded or updated: {storageError}
+        </p>
+      )}
+      <Rise as="header" className="mb-10 flex items-end justify-between gap-6 md:mb-14">
+        <div className="min-w-0 max-w-[42rem]">
+          <p className="mp-eyebrow mb-3 flex items-center gap-2" style={{ color: HUES.pink.c }}>
+            Vocabulary
+            <span className="mp-chip !h-[22px] !px-2 !text-[11px]" style={{ background: HUES.pink.t }}>
+              Beta
+            </span>
+          </p>
+          <h1 className="mp-display">Make every word stick.</h1>
+          <p className="mp-lede mt-4 max-w-[32rem]">
+            Pick a deck, review a few words a day, and let spaced repetition decide what comes back
+            and when.
+          </p>
+        </div>
+        <img
+          src="/character/tutor.png"
+          alt=""
+          className="pointer-events-none hidden w-[200px] shrink-0 select-none object-contain lg:block"
+        />
+      </Rise>
+
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <MpStat label="Due now" value={totalStudyCounts.dueCount} hue="orange" icon={Clock3} foot="Words ready to review" />
+        <MpStat label="New" value={totalStudyCounts.newCount} hue="pink" icon={Sparkles} foot="Not studied yet" />
+        <MpStat label="Active decks" value={activeDecks.size} hue="purple" icon={Layers3} foot={`of ${VOCABULARY_DECKS.length} decks`} />
+        <MpStat label="Words" value={totalCards.toLocaleString()} hue="blue" icon={BookOpen} foot="Across every deck" />
+      </div>
+
+      <MpSection title="Your decks." sub="Add the ones you're working on. Each deck saves its own progress.">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {VOCABULARY_DECKS.map((deck, index) => (
+            <DeckCard
+              key={deck.id}
+              deck={deck}
+              icon={DECK_ICONS[index] ?? BookOpen}
+              hue={DECK_HUES[index % DECK_HUES.length]}
+              {...getStudyCounts(deck, progress[deck.id] ?? [])}
+              isActive={activeDecks.has(deck.id)}
+              onToggle={() => toggleDeck(deck.id)}
+            />
+          ))}
+        </div>
+      </MpSection>
+    </MpPage>
   );
 }

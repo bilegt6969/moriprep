@@ -14,6 +14,7 @@ import {
     type Variants,
 } from "framer-motion";
 import Link from "next/link";
+import { HUES } from "components/mp/kit";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -124,19 +125,21 @@ function useAnalytics() {
 // =========================================================
 // Design tokens + motion system (shared with dashboard)
 // =========================================================
+// Same palette as the rest of the app (components/mp/kit).
 const C = {
-  ink: "#1d1d1f",
-  muted: "#86868b",
-  blue: "#0080FF",
-  green: "#10B981",
-  orange: "#F97316",
-  red: "#EF4444",
+  ink: "#121212",
+  muted: "#6e6e76",
+  blue: HUES.blue.c,
+  green: HUES.green.c,
+  orange: HUES.orange.c,
+  yellow: HUES.yellow.c,
+  red: "#ef4444",
 };
 
 const accuracyColor = (a: number) =>
-  a >= 80 ? C.green : a >= 60 ? C.orange : C.red;
+  a >= 80 ? C.green : a >= 60 ? C.yellow : C.orange;
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const ease = [0.23, 1, 0.32, 1] as const;
 const spring = {
   type: "spring",
   stiffness: 320,
@@ -150,13 +153,8 @@ const container: Variants = {
 };
 
 const item: Variants = {
-  hidden: { opacity: 0, y: 20, filter: "blur(8px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.9, ease },
-  },
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease } },
 };
 
 const swap = {
@@ -270,7 +268,7 @@ const Card = ({
   <motion.div
     variants={item}
     className={`relative overflow-hidden rounded-[28px] p-6 md:p-7 ${
-      dark ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7] text-[#1d1d1f]"
+      dark ? "bg-[#121212] text-white" : "bg-[#f5f5f7] text-[#121212]"
     } ${className}`}
   >
     {children}
@@ -295,8 +293,8 @@ const Label = ({
 
 const SectionHeader = ({ title, hint }: { title: string; hint?: string }) => (
   <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-    <h2 className="text-[22px] font-medium tracking-[-0.02em]">{title}</h2>
-    {hint && <p className="text-[14px] text-[#86868b]">{hint}</p>}
+    <h2 className="mp-h3 !text-[20px]">{title}</h2>
+    {hint && <p className="text-[14px] text-[var(--mp-muted)]">{hint}</p>}
   </div>
 );
 
@@ -364,7 +362,7 @@ function Segmented<T extends string>({
             type="button"
             onClick={() => onChange(o.value)}
             aria-pressed={active}
-            className={`relative h-9 rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/40 ${
+            className={`relative h-9 rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4]/40 ${
               active ? "text-[#1d1d1f]" : "text-[#86868b] hover:text-[#1d1d1f]"
             }`}
           >
@@ -409,29 +407,6 @@ const IconButton = ({
   >
     {children}
   </motion.button>
-);
-
-const DarkPill = ({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) => (
-  <motion.div
-    whileHover={{ scale: 1.025 }}
-    whileTap={{ scale: 0.97 }}
-    transition={spring}
-    className="relative inline-block p-1.5"
-  >
-    <div className="pointer-events-none absolute inset-0 rounded-full border border-gray-400/40" />
-    <Link
-      href={href}
-      className="relative z-10 flex h-12 items-center justify-center gap-3 rounded-[32px] border border-white/10 bg-[#171717]/80 px-6 text-[16px] font-medium leading-none tracking-[-0.01em] text-white backdrop-blur-[10px] transition-colors duration-150 hover:bg-[#171717] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/50"
-    >
-      {children}
-    </Link>
-  </motion.div>
 );
 
 const Collapse = ({
@@ -590,7 +565,7 @@ export default function AnalyticsPage() {
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             transition={spring}
-            className="h-11 rounded-full bg-[#1d1d1f] px-6 text-[14px] font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/50"
+            className="h-11 rounded-full bg-[#1d1d1f] px-6 text-[14px] font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4]/50"
           >
             Try again
           </motion.button>
@@ -609,24 +584,22 @@ export default function AnalyticsPage() {
     activeFocusPoint !== null ? focusTimeData[activeFocusPoint] : undefined;
 
   return (
-    <main className="min-h-screen bg-white font-sans antialiased selection:bg-gray-200 selection:text-black">
+    <main className="mp min-h-full font-sans antialiased">
       <motion.div
         variants={container}
         initial={reduce ? false : "hidden"}
         animate="show"
-        className="mx-auto w-full max-w-5xl px-2 pb-24 pt-4 md:px-6 md:pt-8 lg:px-10"
+        className="mx-auto w-full max-w-[1120px] pb-20 pt-2 md:pt-6"
       >
         {/* ---------- Header ---------- */}
         <motion.header variants={item} className="mb-10 md:mb-12">
-          <h1 className="max-w-3xl text-[42px] font-medium leading-[1.05] tracking-[-0.035em] text-[#1d1d1f] md:text-[64px]">
-            Welcome back, {userName}.
-          </h1>
-          <p
-            className="mt-4 max-w-xl font-eb-garamond text-lg text-[#86868b] md:text-xl"
-            style={{ letterSpacing: "-0.01em" }}
-          >
-            You&apos;ve answered {analyticsData.totalQuestions.toLocaleString()}{" "}
-            questions so far.
+          <p className="mp-eyebrow mb-3" style={{ color: HUES.orange.c }}>
+            Analytics
+          </p>
+          <h1 className="mp-display">How you&apos;re doing, {userName}.</h1>
+          <p className="mp-lede mt-4 max-w-[34rem]">
+            {analyticsData.totalQuestions.toLocaleString()} questions answered so far. Here&apos;s
+            where your points come from, and where the next ones are hiding.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
@@ -640,28 +613,39 @@ export default function AnalyticsPage() {
                 { value: "rw", label: "Reading & Writing" },
               ]}
             />
-            <div className="-mr-1.5">
-              <DarkPill href="/question-rush">New session</DarkPill>
-            </div>
+            <Link href="/question-rush" className="mp-btn mp-btn--ink mp-press">
+              New session
+            </Link>
           </div>
         </motion.header>
 
         {/* ---------- Stat tiles ---------- */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          <Card dark className="col-span-2 md:col-span-1">
-            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#0080FF]/25 blur-3xl" />
-            <div className="relative z-10 flex h-full min-h-[148px] flex-col justify-between">
+          <Card className="col-span-2 md:col-span-1">
+            <div className="flex h-full min-h-[148px] flex-col justify-between">
               <div className="flex items-start justify-between">
-                <Label dark>Total accuracy</Label>
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="flex h-7 w-7 items-center justify-center rounded-[9px] text-white"
+                    style={{ backgroundColor: C.green }}
+                  >
+                    <TargetIcon />
+                  </span>
+                  <p className="text-[14px] font-semibold" style={{ color: C.green }}>
+                    Accuracy
+                  </p>
+                </div>
                 <IconButton
-                  dark
                   label={hideScore ? "Show stats" : "Hide stats"}
                   onClick={() => setHideScore((v) => !v)}
                 >
                   {hideScore ? <EyeIcon /> : <EyeOffIcon />}
                 </IconButton>
               </div>
-              <div className="text-[56px] font-medium leading-none tracking-[-0.045em]">
+              <div
+                className="text-[52px] font-semibold leading-none tracking-[-0.05em] tabular-nums"
+                style={{ color: hideScore ? undefined : accuracyColor(analyticsData.accuracy) }}
+              >
                 {hideScore ? (
                   "••••"
                 ) : (
@@ -674,7 +658,7 @@ export default function AnalyticsPage() {
           <Card>
             <div className="flex h-full min-h-[148px] flex-col justify-between">
               <Label>Questions answered</Label>
-              <div className="text-[44px] font-medium leading-none tracking-[-0.04em]">
+              <div className="text-[44px] font-semibold leading-none tracking-[-0.05em] tabular-nums">
                 {hideScore ? (
                   "••••"
                 ) : (
@@ -688,7 +672,7 @@ export default function AnalyticsPage() {
             <div className="flex h-full min-h-[148px] flex-col justify-between">
               <div className="flex items-center gap-2.5">
                 <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-white"
+                  className="flex h-7 w-7 items-center justify-center rounded-[9px] text-white"
                   style={{ backgroundColor: C.orange }}
                 >
                   <FlameIcon />
@@ -698,7 +682,7 @@ export default function AnalyticsPage() {
               <div className="flex items-baseline gap-2">
                 <CountUp
                   value={analyticsData.streak}
-                  className="text-[44px] font-medium leading-none tracking-[-0.04em]"
+                  className="text-[44px] font-semibold leading-none tracking-[-0.05em] tabular-nums"
                 />
                 <span className="text-[15px] text-[#86868b]">
                   {analyticsData.streak === 1 ? "day" : "days"}
@@ -711,7 +695,7 @@ export default function AnalyticsPage() {
             <div className="flex h-full min-h-[148px] flex-col justify-between">
               <div className="flex items-center gap-2.5">
                 <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-white"
+                  className="flex h-7 w-7 items-center justify-center rounded-[9px] text-white"
                   style={{ backgroundColor: C.blue }}
                 >
                   <TargetIcon />
@@ -722,7 +706,7 @@ export default function AnalyticsPage() {
                 <div className="mb-3 flex items-baseline gap-1.5">
                   <CountUp
                     value={analyticsData.weeklyQuestions}
-                    className="text-[44px] font-medium leading-none tracking-[-0.04em]"
+                    className="text-[44px] font-semibold leading-none tracking-[-0.05em] tabular-nums"
                   />
                   <span className="text-[15px] text-[#86868b]">
                     / {weeklyGoal}
@@ -968,7 +952,7 @@ export default function AnalyticsPage() {
                             [domain]: !open,
                           }))
                         }
-                        className="flex w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left transition-colors hover:text-[#747484] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/40"
+                        className="flex w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left transition-colors hover:text-[#747484] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4]/40"
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-[16px] font-medium tracking-[-0.01em]">

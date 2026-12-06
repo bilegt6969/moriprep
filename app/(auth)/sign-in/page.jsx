@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  authErrorMessage,
+  isDismissedPopup,
+  isPopupBlocked,
+  nextPath,
+} from "@/lib/auth/messages";
 import { auth, googleProvider } from "@/lib/firebase";
 import { hasCompletedOnboarding } from "@/lib/onboarding";
 import { OnboardingFlow } from "components/auth/onboarding-flow";
@@ -50,16 +56,13 @@ function SignInContent({
       if (!typedAuth) {
         throw new Error("Firebase authentication is not available");
       }
-      await signInWithEmailAndPassword(typedAuth, email, password);
-      // onAuthStateChanged handles routing
+      await signInWithEmailAndPassword(typedAuth, email.trim(), password);
+      // onAuthStateChanged routes from here; keep the spinner until it does.
     } catch (err) {
       console.error("Email sign-in error:", err);
       setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to sign in. Please check your credentials.",
+        authErrorMessage(err, "Couldn't sign you in. Please try again."),
       );
-    } finally {
       setLoading(false);
     }
   };
@@ -72,30 +75,26 @@ function SignInContent({
         throw new Error("Firebase authentication is not available");
       }
       await signInWithPopup(typedAuth, googleProvider);
-      // onAuthStateChanged handles routing
+      // onAuthStateChanged routes from here; keep the spinner until it does.
     } catch (err) {
+      if (isDismissedPopup(err)) {
+        setLoading(false);
+        return;
+      }
       console.error("Google sign-in error:", err);
-      // If popup is blocked, try redirect instead
-      if (err.code === "auth/popup-blocked") {
+      // If the popup is blocked, fall back to a full-page redirect
+      if (isPopupBlocked(err)) {
         try {
           await signInWithRedirect(typedAuth, googleProvider);
           return; // page is navigating away
         } catch (redirectErr) {
           setError(
-            redirectErr instanceof Error
-              ? redirectErr.message
-              : "Failed to sign in with Google.",
+            authErrorMessage(redirectErr, "Couldn't sign in with Google."),
           );
         }
-      } else if (
-        err.code !== "auth/popup-closed-by-user" &&
-        err.code !== "auth/cancelled-popup-request"
-      ) {
-        setError(
-          err instanceof Error ? err.message : "Failed to sign in with Google.",
-        );
+      } else {
+        setError(authErrorMessage(err, "Couldn't sign in with Google."));
       }
-    } finally {
       setLoading(false);
     }
   };
@@ -162,8 +161,10 @@ function SignInContent({
           <button
             type="button"
             onClick={() => {
-              setShowReset(true);
               setResetEmail(email);
+              setResetSent(false);
+              setResetError("");
+              setShowReset(true);
             }}
             className="text-xs text-neutral-500 hover:text-neutral-900 transition-colors self-end"
           >
@@ -267,9 +268,7 @@ export default function SignInPage() {
     if (!typedAuth) return;
     getRedirectResult(typedAuth).catch((err) => {
       console.error("Redirect result error:", err);
-      setError(
-        err instanceof Error ? err.message : "Failed to complete sign in.",
-      );
+      setError(authErrorMessage(err, "Couldn't finish signing you in."));
     });
   }, []);
 
@@ -285,7 +284,7 @@ export default function SignInPage() {
         return;
       }
       if (await hasCompletedOnboarding(user)) {
-        router.replace("/overview");
+        router.replace(nextPath());
       } else {
         setShowOnboarding(true);
         setCheckingAuth(false);
@@ -301,18 +300,32 @@ export default function SignInPage() {
       if (!typedAuth) {
         throw new Error("Firebase authentication is not available");
       }
-      await sendPasswordResetEmail(typedAuth, resetEmail);
+      await sendPasswordResetEmail(typedAuth, resetEmail.trim());
       setResetSent(true);
     } catch (err) {
       console.error("Password reset error:", err);
-      setResetError(
-        err instanceof Error ? err.message : "Failed to send reset email.",
-      );
+      setResetError(authErrorMessage(err, "Couldn't send the reset email."));
     }
   };
 
+  const closeReset = () => {
+    setShowReset(false);
+    setResetSent(false);
+    setResetError("");
+  };
+
+  // Escape closes the reset dialog
+  useEffect(() => {
+    if (!showReset) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") closeReset();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showReset]);
+
   const handleOnboardingComplete = () => {
-    router.push("/overview");
+    router.push(nextPath());
   };
 
   // Avoid flashing the signup form while the session is being restored
@@ -376,16 +389,22 @@ export default function SignInPage() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4"
-          onClick={() => setShowReset(false)}
+          onClick={closeReset}
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-title"
             className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6"
           >
-            <h2 className="text-xl font-semibold text-neutral-900 mb-2">
+            <h2
+              id="reset-title"
+              className="text-xl font-semibold text-neutral-900 mb-2"
+            >
               Reset your password
             </h2>
             <p className="text-sm text-neutral-500 mb-6">
@@ -400,8 +419,17 @@ export default function SignInPage() {
                 className="bg-green-50 border border-green-100 rounded-lg p-4 mb-4"
               >
                 <p className="text-sm text-green-700">
-                  Password reset email sent! Check your inbox.
+                  If an account uses {resetEmail.trim()}, a reset link is on
+                  its way. Check your inbox and spam folder.
                 </p>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={closeReset}
+                  className="mt-4 w-full rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-neutral-800 active:scale-[0.98]"
+                >
+                  Done
+                </button>
               </motion.div>
             ) : (
               <form
@@ -439,11 +467,7 @@ export default function SignInPage() {
                 <div className="flex gap-3 mt-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setShowReset(false);
-                      setResetSent(false);
-                      setResetError("");
-                    }}
+                    onClick={closeReset}
                     className="flex-1 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-sm font-medium text-neutral-900 transition-all hover:bg-neutral-50 active:scale-[0.98]"
                   >
                     Cancel

@@ -80,4 +80,18 @@ describe("selectMixedPracticeQuestions", () => {
       ),
     ).toThrow("Not enough questions available");
   });
+
+  it("supports a custom number per section", () => {
+    const selected = selectMixedPracticeQuestions(
+      Array.from({ length: 8 }, (_, index) => makeRwQuestion(index)),
+      Array.from({ length: 8 }, (_, index) => makeMathQuestion(index)),
+      () => 0.3,
+      5,
+    );
+    expect(selected).toHaveLength(10);
+    expect(selected.filter((item) => item.section === "Math")).toHaveLength(5);
+    expect(() =>
+      selectMixedPracticeQuestions([makeRwQuestion(1)], [makeMathQuestion(1)], Math.random, 0),
+    ).toThrow();
+  });
 });

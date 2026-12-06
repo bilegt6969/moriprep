@@ -364,6 +364,30 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(skills);
     }
 
+    // breakdown=true returns question counts per domain, skill and difficulty
+    // in one response, for the Question Rush skill tree.
+    if (searchParams.get("breakdown") === "true") {
+      const domains: Record<
+        string,
+        { total: number; skills: Record<string, number> }
+      > = {};
+      const difficulties: Record<string, number> = {};
+      for (const q of questionsData as any[]) {
+        const d = q.domain || "Other";
+        const s = q.skill || "Other";
+        domains[d] ??= { total: 0, skills: {} };
+        domains[d].total += 1;
+        domains[d].skills[s] = (domains[d].skills[s] ?? 0) + 1;
+        if (q.difficulty) {
+          difficulties[q.difficulty] = (difficulties[q.difficulty] ?? 0) + 1;
+        }
+      }
+      return NextResponse.json(
+        { total: questionsData.length, domains, difficulties },
+        { headers: { "Cache-Control": "public, max-age=300" } },
+      );
+    }
+
     let filtered = questionsData;
 
     // Log initial counts for debugging
@@ -458,6 +482,21 @@ export async function GET(request: NextRequest) {
 
     // Note: attempt_filter and status_filter are handled client-side
     // since we don't have Firebase Admin SDK credentials configured
+
+    // sample=N returns N random questions from the filtered set, so clients
+    // like the Daily Mix don't download the whole bank to pick a handful.
+    const sample = Number(searchParams.get("sample"));
+    if (Number.isInteger(sample) && sample > 0) {
+      const pool = [...filtered];
+      const take = Math.min(sample, 100, pool.length);
+      for (let i = 0; i < take; i += 1) {
+        const j = i + Math.floor(Math.random() * (pool.length - i));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return NextResponse.json(pool.slice(0, take), {
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
 
     // If count_only is true, return just the count
     if (count_only === "true") {

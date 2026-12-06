@@ -33,8 +33,6 @@ type SidebarVariant = "sidebar" | "floating" | "inset";
 type SidebarCollapsible = "offcanvas" | "icon" | "none";
 
 const MOBILE_QUERY = "(max-width: 767px)";
-const SIDEBAR_KEYBOARD_SHORTCUT = "b";
-
 const PANEL_TRANSITION = {
   duration: 0.36,
   ease: EASE_DRAWER,
@@ -249,21 +247,6 @@ export function AnimatedSidebarProvider({
     if (isMobile) setOpenMobile(!mobileOpen);
     else setOpen(!desktopOpen);
   }, [desktopOpen, isMobile, mobileOpen, setOpen, setOpenMobile]);
-
-  useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
-      ) {
-        event.preventDefault();
-        toggleSidebar();
-      }
-    };
-
-    window.addEventListener("keydown", handleShortcut);
-    return () => window.removeEventListener("keydown", handleShortcut);
-  }, [toggleSidebar]);
 
   return (
     <AnimatedSidebarContext.Provider

@@ -23,8 +23,7 @@ export function BodyWrapper({ children }: { children: ReactNode }) {
     !pathname?.startsWith("/blog") &&
     !pathname?.startsWith("/info") &&
     pathname !== "/contact" &&
-    pathname !== "/lessons" &&
-    !pathname?.match(/^\/resources\/[^/]+$/);
+    !pathname?.match(/^\/lessons\/[^/]+$/);
 
   return (
     <>

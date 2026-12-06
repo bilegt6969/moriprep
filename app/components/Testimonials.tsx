@@ -32,7 +32,7 @@ const BlogCoverImage: FC<{ src: string; alt: string }> = ({ src, alt }) => {
   const [isError, setIsError] = useState(false);
 
   return (
-    <div className="relative flex items-center justify-center overflow-hidden bg-[#FBFAF9] rounded-xl mb-[5px] z-10 aspect-[2160/1140]">
+    <div className="relative z-10 flex aspect-[2160/1140] items-center justify-center overflow-hidden rounded-[1.25rem] bg-[#f6f5f3]">
       {!isLoaded && !isError && (
         <div
           className="absolute inset-0 z-0 animate-pulse bg-gray-200"
@@ -94,40 +94,38 @@ const BlogCoverImage: FC<{ src: string; alt: string }> = ({ src, alt }) => {
 export default function LatestFromMoriPrep() {
   return (
     // Outer section with the specific padding and max-width logic from the CSS
-    <section>
-      <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-10 pt-[7.75rem] border-t-2 border-[#f2f0ed]">
-        {/* Heading with precise typography values */}
-        <h1 className="font-medium text-[44px] leading-[48px] tracking-[-1.35px] text-[#121212] m-0">
-          The latest from Bytecode & Mori Prep
-        </h1>
+    <section className="lp-container">
+      <div className="lp-section lp-hairline">
+        <h2 className="lp-title m-0 max-w-xl">
+          The latest from Bytecode &amp; Mori&nbsp;Prep
+        </h2>
 
-        {/* Grid Container */}
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-[36px] pt-[2.75rem] pb-[76px] relative list-none">
+        <ul className="relative mt-10 grid list-none grid-cols-1 gap-x-8 gap-y-12 md:mt-12 md:grid-cols-2">
           {BLOG_POSTS.map((post) => (
             <li key={post.slug}>
               <Link
                 href={`/blog/${post.slug}`}
-                className="block w-full group pb-9"
+                className="lp-press group block w-full rounded-[1.25rem]"
               >
                 <div className="flex flex-col gap-5">
                   {/* Image Container & Date */}
-                  <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-4">
                     <BlogCoverImage src={post.image} alt={post.title} />
 
-                    <div className="flex items-center gap-[10px] w-full text-[#888888]">
-                      <p className="text-[15px] m-0">Published {post.date}</p>
-                    </div>
+                    <p className="m-0 text-[0.875rem] tabular-nums text-[#8a8580]">
+                      {post.date}
+                    </p>
                   </div>
 
                   {/* Text Content Container */}
                   <div className="flex flex-col gap-3">
-                    <h5 className="text-[20px] font-medium leading-snug text-[#121212] m-0">
+                    <h3 className="lp-h3 m-0 text-[1.25rem] transition-colors group-hover:text-[#0a7cff]">
                       {post.title}
-                    </h5>
+                    </h3>
 
                     {/* Excerpt with 3-line clamp */}
                     <div className="overflow-hidden">
-                      <p className="text-[16px] leading-relaxed text-[#474645] m-0 line-clamp-3">
+                      <p className="lp-body m-0 line-clamp-3">
                         {post.excerpt}
                       </p>
                     </div>

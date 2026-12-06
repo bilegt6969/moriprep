@@ -1,0 +1,290 @@
+/*
+ * Lesson "game layer": chunky 3D buttons, path nodes and feedback motion.
+ * Press = the button sinks into its own shadow, like a physical key.
+ */
+@layer components {
+  .duo {
+    --duo-green: #2fbf71;
+    --duo-green-d: #1f9a57;
+    --duo-orange: #ff6a1f;
+    --duo-orange-d: #d4520f;
+    --duo-gold: #ffb21e;
+    --duo-gold-d: #d98e00;
+    --duo-line: #e5e5ea;
+    --duo-line-d: #d1d1d6;
+  }
+
+  /* Chunky button ------------------------------------------------------- */
+  .duo-btn {
+    --c: var(--duo-green);
+    --d: var(--duo-green-d);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 50px;
+    padding: 0 24px;
+    border-radius: 16px;
+    background: var(--c);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    box-shadow: 0 4px 0 var(--d);
+    transform: translateY(0);
+    transition:
+      transform 90ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 90ms cubic-bezier(0.23, 1, 0.32, 1),
+      filter 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    outline: none;
+  }
+  .duo-btn:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--d);
+  }
+  .duo-btn:focus-visible {
+    box-shadow:
+      0 4px 0 var(--d),
+      0 0 0 3px #fff,
+      0 0 0 5px var(--mp-blue, #3784f4);
+  }
+  .duo-btn:disabled {
+    --c: #e5e5ea;
+    --d: #d1d1d6;
+    color: #a1a1a6;
+    cursor: not-allowed;
+  }
+  .duo-btn--white {
+    --c: #fff;
+    --d: var(--duo-line-d);
+    color: var(--mp-ink, #121212);
+    box-shadow:
+      0 4px 0 var(--d),
+      inset 0 0 0 2px var(--duo-line);
+  }
+  .duo-btn--white:active:not(:disabled) {
+    box-shadow:
+      0 0 0 var(--d),
+      inset 0 0 0 2px var(--duo-line);
+  }
+  .duo-btn--gold {
+    --c: var(--duo-gold);
+    --d: var(--duo-gold-d);
+  }
+  .duo-btn--sm {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 13.5px;
+    border-radius: 13px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .duo-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+  }
+
+  /* Choice tile: white key with a thicker bottom edge -------------------- */
+  .duo-tile {
+    position: relative;
+    border-radius: 16px;
+    background: #fff;
+    border: 2px solid var(--duo-line);
+    box-shadow: 0 3px 0 var(--duo-line);
+    color: var(--mp-ink, #121212);
+    font-weight: 600;
+    transition:
+      transform 90ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 90ms cubic-bezier(0.23, 1, 0.32, 1),
+      border-color 150ms ease,
+      background-color 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+  .duo-tile:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--duo-line);
+  }
+  .duo-tile:focus-visible {
+    border-color: var(--mp-blue, #3784f4);
+  }
+  .duo-tile[data-state="picked"] {
+    border-color: #84b6fb;
+    box-shadow: 0 3px 0 #84b6fb;
+    background: #eef5ff;
+    color: #1d5fc7;
+  }
+  .duo-tile[data-state="right"] {
+    border-color: var(--duo-green);
+    box-shadow: 0 3px 0 var(--duo-green);
+    background: #e6f8ee;
+    color: #17864b;
+  }
+  .duo-tile[data-state="wrong"] {
+    border-color: var(--duo-orange);
+    box-shadow: 0 3px 0 var(--duo-orange);
+    background: #fff0e6;
+    color: #c2410c;
+  }
+  .duo-tile[data-state="off"] {
+    opacity: 0.45;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .duo-tile:hover:not(:disabled):not([data-state]) {
+      background: #fafafa;
+    }
+  }
+
+  /* Path node ------------------------------------------------------------- */
+  .duo-node {
+    --c: #e5e5ea;
+    --d: #c7c7cc;
+    --fg: #a1a1a6;
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--c);
+    color: var(--fg);
+    box-shadow: 0 5px 0 var(--d);
+    transition:
+      transform 90ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 90ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 300ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .duo-node[data-state="current"] {
+    --c: var(--duo-green);
+    --d: var(--duo-green-d);
+    --fg: #fff;
+  }
+  .duo-node[data-state="done"] {
+    --c: var(--duo-gold);
+    --d: var(--duo-gold-d);
+    --fg: #fff;
+  }
+  .duo-node[data-state="trophy"] {
+    --c: var(--duo-gold);
+    --d: var(--duo-gold-d);
+    --fg: #fff;
+  }
+  button:active > .duo-node,
+  a:active > .duo-node {
+    transform: translateY(5px);
+    box-shadow: 0 0 0 var(--d);
+  }
+  /* Halo on the node you're on. */
+  .duo-node[data-state="current"]::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: inherit;
+    border: 3px solid var(--duo-green);
+    opacity: 0.35;
+    animation: duo-halo 1.8s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+  }
+
+  /* Feedback motion ---------------------------------------------------- */
+  .duo-shake {
+    animation: duo-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+  .duo-pop {
+    animation: duo-pop 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .duo-bob {
+    animation: duo-bob 2.4s ease-in-out infinite;
+  }
+
+  /* Progress bar with the glossy highlight stripe. */
+  .duo-bar {
+    position: relative;
+    height: 16px;
+    border-radius: 999px;
+    background: #e5e5ea;
+    overflow: hidden;
+  }
+  .duo-bar > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: var(--duo-green);
+    transition: width 600ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .duo-bar > span::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+}
+
+@keyframes duo-shake {
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+  20%,
+  80% {
+    transform: translateX(3px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-6px);
+  }
+  40%,
+  60% {
+    transform: translateX(6px);
+  }
+}
+@keyframes duo-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes duo-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes duo-halo {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duo-shake,
+  .duo-pop,
+  .duo-bob,
+  .duo-node[data-state="current"]::after {
+    animation: none;
+  }
+  .duo-bar > span {
+    transition: none;
+  }
+}

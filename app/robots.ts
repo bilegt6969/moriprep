@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/account", "/settings", "/dashboard", "/admin", "/verify"],
+        disallow: ["/account", "/settings", "/dashboard", "/admin", "/verify", "/replica"],
       },
     ],
     sitemap: "https://moriprep.xyz/sitemap.xml",

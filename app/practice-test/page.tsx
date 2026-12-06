@@ -3,7 +3,6 @@
 import DesmosCalculator from "@/components/dsat/DesmosCalculator";
 import PreviousAttempts from "@/components/dsat/PreviousAttempts";
 import TestResults from "@/components/dsat/TestResults";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { auth } from "@/lib/firebase";
 import {
   isAnswerCorrect,
@@ -15,13 +14,7 @@ import {
 } from "@/lib/test-attempts";
 import { DSATQuestion } from "@/types/dsat";
 import { onAuthStateChanged } from "firebase/auth";
-import {
-  AnimatePresence,
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  type Variants,
-} from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
@@ -48,6 +41,9 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { HUES, MpIcon, MpPage, MpSection, Rise, type Hue } from "components/mp/kit";
+import { Globe2, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -80,16 +76,18 @@ const PRACTICE_TESTS = [
     questions: 98,
     iconName: "FileText",
     accent: "#0080FF",
+    hue: "purple",
   },
   {
     id: "august-sat",
-    name: "August 2026",
+    name: "August 2026 SAT",
     description: "Reading & Writing practice test from August 2026",
     sections: ["Reading & Writing"],
     duration: "3h 58m",
     questions: AUGUST_TEST_QUESTION_COUNT,
     iconName: "FileText",
     accent: "#10B981",
+    hue: "green",
   },
   {
     id: "march-sat",
@@ -100,6 +98,7 @@ const PRACTICE_TESTS = [
     questions: 98,
     iconName: "FileText",
     accent: "#10B981",
+    hue: "blue",
     comingSoon: true,
   },
   {
@@ -112,37 +111,14 @@ const PRACTICE_TESTS = [
     questions: "Variable",
     iconName: "Play",
     accent: "#F966AC",
+    hue: "pink",
     comingSoon: true,
   },
 ];
 
-// --- Motion system (same easing + spring as the dashboard) ---
-const selectionEase = [0.22, 1, 0.36, 1] as const;
-const selectionSpring = {
-  type: "spring",
-  stiffness: 320,
-  damping: 30,
-  mass: 0.8,
-} as const;
-
-const selectionContainer: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
-};
-
-const selectionItem: Variants = {
-  hidden: { opacity: 0, y: 20, filter: "blur(8px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.9, ease: selectionEase },
-  },
-};
-
 // Section pill dot colors: Reading & Writing = green, Math = blue
 const sectionDot = (section: string) =>
-  /math/i.test(section) ? "#0080FF" : "#10B981";
+  /math/i.test(section) ? HUES.blue.c : HUES.green.c;
 
 type PracticeTestItem = (typeof PRACTICE_TESTS)[number];
 type SectionName = "Reading and Writing" | "Math";
@@ -267,179 +243,122 @@ function PracticeTestCard({
   test: PracticeTestItem;
   onStart: () => void;
 }) {
-  const reduce = useReducedMotion();
-  const available = !test.comingSoon;
-  const Icon = test.iconName === "FileText" ? FileText : Play;
-
-  const mx = useMotionValue(-300);
-  const my = useMotionValue(-300);
-  const spotlight = useMotionTemplate`radial-gradient(380px circle at ${mx}px ${my}px, ${test.accent}22, transparent 70%)`;
-
+  const hue = (test.hue ?? "blue") as Hue;
+  const h = HUES[hue];
   return (
-    <motion.article
-      variants={selectionItem}
-      whileHover={available && !reduce ? { y: -4 } : undefined}
-      transition={selectionSpring}
-      onMouseMove={(e) => {
-        if (!available || reduce) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        mx.set(e.clientX - r.left);
-        my.set(e.clientY - r.top);
-      }}
-      className={`group relative flex flex-col overflow-hidden rounded-[28px] bg-[#f5f5f7] p-6 text-[#1d1d1f] transition-shadow duration-500 md:p-7 ${
-        available ? "hover:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.18)]" : ""
-      }`}
-    >
-      {available && (
-        <motion.div
-          aria-hidden="true"
-          style={{ background: spotlight }}
-          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-        />
-      )}
-
-      <div className="relative z-10 flex flex-1 flex-col">
-        <span
-          className="mb-6 flex h-11 w-11 items-center justify-center rounded-full text-white"
-          style={{ backgroundColor: available ? test.accent : "#c7c7cc" }}
-        >
-          <Icon className="h-5 w-5" />
+    <Rise as="article" className="mp-card flex flex-col">
+      <div className="flex items-start justify-between gap-3">
+        <MpIcon icon={FileText} hue={hue} size={44} />
+        <span className="mp-chip bg-white !text-[12px] text-[var(--mp-muted)] shadow-[0_0_0_1px_var(--mp-line)]">
+          <Clock className="h-3.5 w-3.5" style={{ color: h.c }} />
+          {test.duration}
         </span>
+      </div>
+      <h3 className="mt-7 text-[26px] font-semibold leading-tight tracking-[-0.035em]">{test.name}</h3>
+      <p className="mt-2 max-w-[38ch] text-[15px] leading-snug text-[var(--mp-muted)]">{test.description}</p>
 
-        <h3
-          className={`mb-2 text-[24px] font-medium tracking-[-0.025em] ${
-            available ? "" : "text-[#6e6e73]"
-          }`}
-        >
-          {test.name}
-        </h3>
-        <p
-          className="mb-5 text-[15px] leading-[1.55] text-[#494440]"
-          style={{ letterSpacing: "-0.01em" }}
-        >
-          {test.description}
-        </p>
-
-        <ul className="mb-6 flex flex-wrap gap-2">
-          {test.sections.map((section) => (
-            <li
-              key={section}
-              className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,0.05)]"
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{
-                  backgroundColor: available ? sectionDot(section) : "#c7c7cc",
-                }}
-              />
-              {section}
-            </li>
-          ))}
-        </ul>
-
-        <div className="mb-7 grid grid-cols-2 rounded-2xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_8px_20px_-8px_rgba(0,0,0,0.06)]">
-          <div className="px-5 py-4">
-            <p className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-[#86868b]">
-              <Clock size={13} strokeWidth={2.25} />
-              Duration
-            </p>
-            <p className="text-[20px] font-medium tracking-[-0.02em] tabular-nums">
-              {test.duration}
-            </p>
-          </div>
-          <div className="border-l-2 border-[#f2f0ed] px-5 py-4">
-            <p className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-[#86868b]">
-              <FileText size={13} strokeWidth={2.25} />
-              Questions
-            </p>
-            <p className="text-[20px] font-medium tracking-[-0.02em] tabular-nums">
-              {test.questions}
-            </p>
-          </div>
+      <div className="mp-inset mt-6 grid grid-cols-2 divide-x divide-[var(--mp-line)]">
+        <div className="px-5 py-4">
+          <p className="text-[12.5px] font-medium text-[var(--mp-muted)]">Questions</p>
+          <p className="mt-0.5 text-[22px] font-semibold tracking-[-0.03em] tabular-nums">{test.questions}</p>
         </div>
-
-        <div className="mt-auto">
-          {available ? (
-            <motion.div
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
-              transition={selectionSpring}
-              className="relative -mx-1.5 block p-1.5"
-            >
-              <div className="pointer-events-none absolute inset-0 rounded-full border border-gray-400/40" />
-              <button
-                type="button"
-                onClick={onStart}
-                className="group/btn relative z-10 flex h-12 w-full items-center justify-between rounded-[32px] border border-white/10 bg-[#171717]/80 pl-6 pr-2.5 text-[16px] font-medium leading-none tracking-[-0.01em] text-white backdrop-blur-[10px] transition-colors duration-150 hover:bg-[#171717] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/50"
-              >
-                Start test
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 group-hover/btn:translate-x-0.5">
-                  <ArrowRight className="h-4 w-4" />
-                </span>
-              </button>
-            </motion.div>
-          ) : (
-            <button
-              type="button"
-              disabled
-              className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-full bg-black/[0.05] text-[15px] font-medium text-[#86868b]"
-            >
-              Coming soon
-            </button>
-          )}
+        <div className="px-5 py-4">
+          <p className="text-[12.5px] font-medium text-[var(--mp-muted)]">Sections</p>
+          <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13.5px] font-semibold">
+            {test.sections.map((section) => (
+              <span key={section} className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full" style={{ background: sectionDot(section) }} />
+                {/math/i.test(section) ? "Math" : "R&W"}
+              </span>
+            ))}
+          </p>
         </div>
       </div>
-    </motion.article>
+
+      <div className="mt-auto pt-7">
+        <button type="button" onClick={onStart} className="mp-btn mp-btn--ink mp-press w-full justify-between !pr-2">
+          Start test
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-white/15">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </button>
+      </div>
+    </Rise>
   );
 }
 
 function PracticeTestSelection() {
   const router = useRouter();
-  const reduce = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const available = PRACTICE_TESTS.filter((t) => !t.comingSoon);
+  const soon = PRACTICE_TESTS.filter((t) => t.comingSoon);
 
   return (
-    <main className="min-h-screen bg-white px-2 py-4 font-sans antialiased selection:bg-gray-200 selection:text-black md:px-6 lg:px-10 overflow-auto">
-      <motion.div
-        variants={selectionContainer}
-        initial={reduce || !mounted ? false : "hidden"}
-        animate={mounted ? "show" : false}
-        className="mx-auto w-full max-w-6xl flex flex-col pb-16"
-      >
-        <motion.header
-          variants={selectionItem}
-          className="mb-6 md:mb-8 shrink-0"
-        >
-          <h1 className="max-w-3xl text-[38px] font-medium leading-[1.05] tracking-[-0.035em] text-[#1d1d1f] md:text-[48px]">
-            Practice tests
-          </h1>
-          <p
-            className="mt-3 max-w-xl text-base text-[#86868b] md:text-lg"
-            style={{ letterSpacing: "-0.01em" }}
-          >
-            Select a practice test to begin your SAT preparation.
+    <MpPage>
+      <Rise as="header" className="mb-10 flex items-end justify-between gap-6 md:mb-14">
+        <div className="min-w-0 max-w-[42rem]">
+          <p className="mp-eyebrow mb-3" style={{ color: HUES.purple.c }}>
+            Practice Test
           </p>
-        </motion.header>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
-          {PRACTICE_TESTS.map((test) => (
-            <PracticeTestCard
-              key={test.id}
-              test={test}
-              onStart={() => router.push(`/practice-test?test=${test.id}`)}
-            />
-          ))}
+          <h1 className="mp-display">Test day, before test day.</h1>
+          <p className="mp-lede mt-4 max-w-[34rem]">
+            Full-length, timed practice that feels like the real thing: two adaptive modules per
+            section, the Desmos calculator, and a scaled score at the end.
+          </p>
         </div>
+        <img
+          src="/character/yoga-horse.png"
+          alt=""
+          className="pointer-events-none hidden w-[170px] shrink-0 select-none object-contain lg:block"
+        />
+      </Rise>
 
-        <motion.div variants={selectionItem}>
-          <PreviousAttempts />
-        </motion.div>
-      </motion.div>
-    </main>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {available.map((test) => (
+          <PracticeTestCard
+            key={test.id}
+            test={test}
+            onStart={() => router.push(`/practice-test?test=${test.id}`)}
+          />
+        ))}
+      </div>
+
+      <MpSection title="On the way." sub="New tests land here as soon as they're ready.">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {soon.map((test) => (
+            <div key={test.id} className="mp-card flex items-start gap-4">
+              <MpIcon icon={test.iconName === "Play" ? Sparkles : FileText} hue={(test.hue ?? "blue") as Hue} size={36} soft />
+              <div className="min-w-0">
+                <p className="mp-h3">{test.name}</p>
+                <p className="mt-1 text-[13.5px] leading-snug text-[var(--mp-muted)]">{test.description}</p>
+                <span className="mt-3 inline-block rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--mp-muted)]">
+                  Coming soon
+                </span>
+              </div>
+            </div>
+          ))}
+          <Link
+            href="/ielts"
+            className="mp-card mp-press group flex items-start gap-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-teal)]"
+          >
+            <MpIcon icon={Globe2} hue="teal" size={36} />
+            <div className="min-w-0">
+              <p className="mp-h3">IELTS Academic</p>
+              <p className="mt-1 text-[13.5px] leading-snug text-[var(--mp-muted)]">
+                Reading, Listening and Writing practice, marked the moment you submit. Speaking is next.
+              </p>
+              <span className="mt-3 inline-flex items-center gap-1 text-[13.5px] font-semibold" style={{ color: HUES.teal.d }}>
+                Open IELTS
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </span>
+            </div>
+          </Link>
+        </div>
+      </MpSection>
+
+      <Rise className="mt-12 md:mt-16">
+        <PreviousAttempts />
+      </Rise>
+    </MpPage>
   );
 }
 
@@ -1999,7 +1918,7 @@ export default function PracticeTestPage() {
                                     <div
                                       key={key}
                                       onClick={() => handleAnswerHighlight(key)}
-                                      className={`group relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition-all min-w-0 ${isCorrectAnswerLocked ? "cursor-default" : "cursor-pointer"} ${borderClass} ${bgClass}`}
+                                      className={`group relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition-[border-color,background-color,box-shadow] duration-160 min-w-0 ${isCorrectAnswerLocked ? "cursor-default" : "cursor-pointer"} ${borderClass} ${bgClass}`}
                                     >
                                       <div
                                         className={`flex items-center justify-center w-7 h-7 rounded-full shrink-0 text-sm font-bold font-sans ${
@@ -2352,7 +2271,7 @@ export default function PracticeTestPage() {
                                     <div
                                       key={key}
                                       onClick={() => handleAnswerHighlight(key)}
-                                      className={`group relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition-all ${borderClass} ${bgClass} min-w-0 ${isCorrectAnswerLocked ? "cursor-default" : "cursor-pointer"}`}
+                                      className={`group relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition-[border-color,background-color,box-shadow] duration-160 ${borderClass} ${bgClass} min-w-0 ${isCorrectAnswerLocked ? "cursor-default" : "cursor-pointer"}`}
                                     >
                                       <div
                                         className={`flex items-center justify-center w-7 h-7 rounded-full shrink-0 text-sm font-bold font-sans transition-colors ${
@@ -2477,7 +2396,7 @@ export default function PracticeTestPage() {
               {questionAttempts.length > 0 && (
                 <button
                   onClick={() => setShowHistory(!showHistory)}
-                  className="p-2.5 bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-gray-700 rounded-full text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50/80 dark:hover:bg-gray-700 transition-all active:scale-95 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+                  className="p-2.5 bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-gray-700 rounded-full text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50/80 dark:hover:bg-gray-700 transition-[border-color,background-color,color,box-shadow,transform] duration-160 active:scale-95 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
                 >
                   <History size={16} strokeWidth={2} />
                 </button>

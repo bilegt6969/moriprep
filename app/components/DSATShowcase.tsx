@@ -1,7 +1,7 @@
 "use client";
 
-import Navbar from "components/Heading/Navbar";
 import Image, { ImageProps } from "next/image";
+import Link from "next/link";
 import { FC, ReactNode, useState } from "react";
 
 // --- Custom Image with Skeleton ---
@@ -91,30 +91,26 @@ const CheckIcon: FC<{ className?: string }> = ({
     viewBox="0 0 18 14"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className={`mt-[6px] min-w-[18px] ${className}`}
+    className={`mt-[0.4rem] min-w-[18px] ${className}`}
     aria-hidden="true"
   >
     <path
       d="M1 6.76191L6.33333 12L17 1"
       stroke="currentColor"
       strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
   </svg>
 );
 
-const PlayIcon: FC = () => (
-  <svg
-    width="26"
-    height="28"
-    viewBox="0 0 26 28"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className="absolute z-10 drop-shadow-md"
-    aria-hidden="true"
-  >
+const ArrowIcon: FC = () => (
+  <svg width="16" height="14" viewBox="0 0 18 15" fill="none" aria-hidden="true">
     <path
-      d="M4 5.29857L4 18.7014C4 21.0333 6.54391 22.4736 8.54349 21.2739L19.7125 14.5725C21.6546 13.4073 21.6546 10.5927 19.7125 9.42752L8.54349 2.72609C6.54392 1.52635 4 2.96669 4 5.29857Z"
-      fill="white"
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M9.94417 0.373474L17.2534 7.49997L9.94417 14.6265L8.7225 13.3735L13.8492 8.37497H0L0 6.62497L13.8492 6.62497L8.7225 1.62647L9.94417 0.373474Z"
+      fill="currentColor"
     />
   </svg>
 );
@@ -122,15 +118,19 @@ const PlayIcon: FC = () => (
 // --- Interface Definitions ---
 
 interface ShowcaseProps {
-  badge: string;
+  badge?: string;
   badgeColorClass: string;
   title: ReactNode;
   description: string;
   bulletPoints: string[];
-  demoTitle: string;
+  /** Deprecated: the demo button had no video behind it. Kept for callers. */
+  demoTitle?: string;
   demoSubtitle?: string;
-  demoThumbnailSrc: string;
+  demoThumbnailSrc?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
   videoSrc?: string;
+  imageAlt?: string;
   imageSrc: string;
   reversed?: boolean;
   hideTopBorder?: boolean; // <--- ADDED PROP
@@ -187,107 +187,74 @@ const VideoWithSkeleton: FC<{ src: string; poster: string }> = ({
 // --- Reusable Showcase Section Component ---
 
 export const FeatureShowcase: FC<ShowcaseProps> = ({
-  badge,
   badgeColorClass,
   title,
   description,
   bulletPoints,
-  demoTitle,
-  demoSubtitle = "Watch the demo",
-  demoThumbnailSrc,
+  ctaLabel,
+  ctaHref,
   videoSrc = "",
   imageSrc,
+  imageAlt = "App interface preview",
   reversed = false,
-  hideTopBorder = false, // <--- DESTRUCTURED WITH DEFAULT
+  hideTopBorder = false,
 }) => {
   return (
-    <section className="w-full overflow-hidden bg-white">
-      {/* Conditionally applied border below based on `hideTopBorder` */}
-      <div
-        className={`mx-auto grid max-w-6xl grid-cols-1 items-center gap-y-16 px-4 py-12 pt-12 md:grid-cols-2 md:gap-x-[5.75rem] md:px-6 lg:px-10 ${
-          hideTopBorder ? "" : "border-t-2 border-[#f2f0ed]"
-        }`}
-      >
-        {/* Text Content Column */}
+    <section className="w-full bg-white">
+      <div className="lp-container">
         <div
-          className={`flex flex-col gap-4 ${reversed ? "md:order-2" : "md:order-1"}`}
+          className={`lp-section grid grid-cols-1 items-center gap-y-12 md:grid-cols-2 md:gap-x-16 lg:gap-x-24 ${
+            hideTopBorder ? "" : "lp-hairline"
+          }`}
         >
-          <p
-            className={`text-[14px] font-semibold leading-[20px] tracking-[-0.09px] ${badgeColorClass}`}
+          {/* Copy */}
+          <div
+            className={`flex flex-col ${reversed ? "md:order-2" : "md:order-1"}`}
           >
-            {badge}
-          </p>
+            <h2 className="lp-title">{title}</h2>
+            <p className="lp-lede mt-5">{description}</p>
 
-          <div className="flex flex-col gap-[20px]">
-            <h2 className="text-[36px] font-medium leading-[1.1] tracking-[-1.35px] text-[#121212] md:text-[44px] md:leading-[48px]">
-              {title}
-            </h2>
-            <p className="text-[17px] leading-[27px] tracking-[-0.3px] text-[#494440] md:text-[19px]">
-              {description}
-            </p>
+            <ul className={`mt-7 flex flex-col gap-3.5 ${badgeColorClass}`}>
+              {bulletPoints.map((point) => (
+                <li key={point} className="flex items-start gap-3.5">
+                  <CheckIcon />
+                  <span className="text-[1.0625rem] font-medium leading-[1.5] tracking-[-0.01em] text-[#121212]">
+                    {point}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            {ctaHref && ctaLabel && (
+              <Link href={ctaHref} className={`lp-link mt-6 ${badgeColorClass}`}>
+                {ctaLabel}
+                <ArrowIcon />
+              </Link>
+            )}
           </div>
 
-          <ul
-            className={`m-0 flex flex-col gap-4 py-2 text-[#494440] ${badgeColorClass}`}
-          >
-            {bulletPoints.map((point, idx) => (
-              <li
-                key={idx}
-                className="flex items-start gap-[0.9375rem] whitespace-nowrap"
-              >
-                <CheckIcon />
-                <span className="text-[17px] font-medium leading-[26px] tracking-[-0.22px] text-[#121212]">
-                  {point}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          {/* Watch Demo Button */}
-          <button
-            type="button"
-            className="-ml-3 mt-2 flex w-fit items-center gap-3 rounded-xl p-3 text-left transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200"
-          >
-            <div className="relative flex items-center justify-center">
-              <PlayIcon />
-              <div className="relative h-[44px] w-[78px] overflow-hidden rounded-md bg-gray-100">
-                <ImageWithSkeleton
-                  src={demoThumbnailSrc}
-                  alt={`${demoTitle} thumbnail`}
-                  fill
-                  sizes="78px"
-                  className="object-cover"
-                  skeletonClassName="rounded-md"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-[3px]">
-              <h3 className="text-[15px] font-semibold tracking-[-0.09px] text-[#121212]">
-                {demoTitle}
-              </h3>
-              <span className="text-[14px] text-[#494440]/50">
-                {demoSubtitle}
-              </span>
-            </div>
-          </button>
-        </div>
-
-        {/* Media / Gray Padded Container */}
-        <div
-          className={`flex items-center justify-center ${reversed ? "md:order-1" : "md:order-2"}`}
-        >
-          <div className="relative flex w-full max-w-[700px] items-center justify-center">
-            <div className="relative w-full rounded-[24px] bg-[#fafafa] p-2 sm:p-3 lg:p-4">
-              <div className="relative w-full overflow-hidden rounded-[12px] bg-white">
+          {/* Media */}
+          <div className={reversed ? "md:order-1" : "md:order-2"}>
+            <div className="relative mx-auto w-full max-w-[40rem] rounded-[1.5rem] bg-[#f6f5f3] p-2 sm:p-3">
+              <div className="relative w-full overflow-hidden rounded-[1rem] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.12)]">
+                <div
+                  aria-hidden="true"
+                  className="flex h-7 items-center gap-1.5 border-b border-[#f1efec] px-3"
+                >
+                  <span className="h-2 w-2 rounded-full bg-[#ff5f57]" />
+                  <span className="h-2 w-2 rounded-full bg-[#febc2e]" />
+                  <span className="h-2 w-2 rounded-full bg-[#28c840]" />
+                  <span className="mx-auto h-3.5 w-36 max-w-[40%] rounded-full bg-[#f6f5f3]" />
+                </div>
                 {videoSrc ? (
                   <VideoWithSkeleton src={videoSrc} poster={imageSrc} />
                 ) : (
                   <ImageWithSkeleton
                     src={imageSrc}
-                    alt="App interface preview"
+                    alt={imageAlt}
                     width={1200}
                     height={800}
+                    sizes="(min-width: 768px) 50vw, 100vw"
                     wrapperClassName="w-full"
                     className="h-auto w-full object-cover"
                     skeletonClassName="aspect-[4/3] w-full"
@@ -306,8 +273,7 @@ export const FeatureShowcase: FC<ShowcaseProps> = ({
 
 export function DSATShowcase() {
   return (
-    <main className="flex min-h-screen flex-col bg-white">
-      <Navbar siteName="mori Prep" categories={[]} showBanner={true} />
+    <div className="flex flex-col bg-white">
       {/* Question Bank Practice Section */}
       <FeatureShowcase
         hideTopBorder={true} // <--- REMOVES BORDER FOR THIS SECTION ONLY
@@ -325,9 +291,10 @@ export function DSATShowcase() {
           "Instant Explanations",
           "Bluebook-Style UI",
         ]}
-        demoTitle="Question Bank Demo"
-        demoThumbnailSrc="/assets/image.png"
+        ctaLabel="Open the question bank"
+        ctaHref="/question-rush"
         imageSrc="/assets/image.png"
+        imageAlt="Math question bank filtered by Algebra topics"
         reversed={false}
       />
 
@@ -347,12 +314,13 @@ export function DSATShowcase() {
           "Weak Spot Identification",
           "Real-Time Pacing Metrics",
         ]}
-        demoTitle="Analytics Overview"
-        demoThumbnailSrc="/assets/image copy.png"
+        ctaLabel="See your analytics"
+        ctaHref="/analytics"
         imageSrc="/assets/image copy.png"
+        imageAlt="Analytics dashboard with daily accuracy and pacing"
         reversed={true}
       />
-    </main>
+    </div>
   );
 }
 

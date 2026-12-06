@@ -8,16 +8,17 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import Script from "next/script";
 import CTA from "./components/CTA";
-import { DSATShowcase } from "./components/DSATShowcase";
-import DetailsSection from "./components/DetailsSection";
 import { Explore } from "./components/Explore";
 import { Faq } from "./components/Faq";
-import FeaturesSection from "./components/Features";
 import { Footer } from "./components/Footer";
 import { Hero } from "./components/Hero";
-import SecurityFeatureSection from "./components/Security";
-import { SendReceiveSwap } from "./components/SendReceiveSwap";
 import LatestFromFamily from "./components/Testimonials";
+import { Details } from "./components/landing/Details";
+import { Inside, OnTrack } from "./components/landing/Habits";
+import { Showcases } from "./components/landing/Showcases";
+import { SocialComments } from "./components/landing/SocialComments";
+import { Trio } from "./components/landing/Trio";
+import { ZeroCost } from "./components/landing/ZeroCost";
 
 export default function HomePage() {
   const router = useRouter();
@@ -72,22 +73,24 @@ export default function HomePage() {
           { label: "Practice", href: "/question-rush" },
           {
             label: "Lessons",
-            href: "https://lessons.moriprep.xyz/lessons",
+            href: "/lessons",
           },
           { label: "History", href: "/history" },
           { label: "Leaderboard", href: "/leaderboard" },
         ]}
         showBanner={false}
       />
-      <main className="min-h-screen">
+      <main className="lp min-h-screen bg-white">
         <Hero />
         <Explore />
-        <SendReceiveSwap />
-        <FeaturesSection />
-        <DSATShowcase />
-        <SecurityFeatureSection />
+        <Trio />
+        <Showcases />
+        <OnTrack />
+        <Inside />
+        <ZeroCost />
         {/* <Onboarding /> */}
-        <DetailsSection />
+        <Details />
+        <SocialComments />
         <LatestFromFamily />
         <Faq />
         <CTA />

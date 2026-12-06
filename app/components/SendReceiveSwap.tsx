@@ -3,6 +3,7 @@
 import {
   animate,
   motion,
+  useInView,
   useMotionValue,
   useReducedMotion,
 } from "framer-motion";
@@ -13,20 +14,16 @@ const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.2,
-    },
+    transition: { staggerChildren: 0.07 },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: {
-      duration: 0.6,
-    },
+    transition: { type: "spring" as const, bounce: 0, duration: 0.7 },
   },
 };
 
@@ -39,11 +36,12 @@ const headingWords = [
   "place.",
 ];
 
-function ReadAlongHeading() {
+export function ReadAlongHeading() {
   const [activeWord, setActiveWord] = useState(0);
   const [layoutVersion, setLayoutVersion] = useState(0);
   const reduceMotion = useReducedMotion();
   const containerRef = useRef<HTMLSpanElement>(null);
+  const inView = useInView(containerRef, { margin: "-15% 0px" });
   const wordRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const previousLineTop = useRef<number | null>(null);
   const x = useMotionValue(0);
@@ -51,21 +49,28 @@ function ReadAlongHeading() {
   const width = useMotionValue(0);
   const height = useMotionValue(0);
   const opacity = useMotionValue(0);
+  const scale = useMotionValue(1);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
     const word = wordRefs.current[activeWord];
     if (!container || !word) return;
 
+    // Size the pill to the glyphs, not the line box: cap height plus the
+    // descender, centred on the ink. The line box (and the old 1.3em pill)
+    // runs into the line above and below.
     const containerRect = container.getBoundingClientRect();
     const wordRect = word.getBoundingClientRect();
     const fontSize = Number.parseFloat(getComputedStyle(word).fontSize);
-    const padding = fontSize * 0.16;
-    const targetX = wordRect.left - containerRect.left - padding;
+    const padX = fontSize * 0.12;
+    const targetHeight = fontSize * 1.02;
+    const targetX = wordRect.left - containerRect.left - padX;
     const targetY =
-      wordRect.top - containerRect.top + (wordRect.height - fontSize * 1.3) / 2;
-    const targetWidth = wordRect.width + padding * 2;
-    const targetHeight = fontSize * 1.3;
+      wordRect.top -
+      containerRect.top +
+      (wordRect.height - targetHeight) / 2 +
+      fontSize * 0.05;
+    const targetWidth = wordRect.width + padX * 2;
     const lineChanged =
       previousLineTop.current !== null &&
       Math.abs(previousLineTop.current - wordRect.top) > 2;
@@ -80,35 +85,47 @@ function ReadAlongHeading() {
       return;
     }
 
+    // Wrapping to the next line: don't sweep diagonally across the heading.
+    // Shrink away, jump, and grow back in from the new word.
     if (lineChanged) {
-      opacity.set(0);
-      x.set(targetX);
-      y.set(targetY);
-      width.set(targetWidth);
-      height.set(targetHeight);
-      const fadeIn = animate(opacity, 1, { duration: 0.16, delay: 0.04 });
-      return () => fadeIn.stop();
+      const out = animate(scale, 0.6, { duration: 0.12, ease: [0.4, 0, 1, 1] });
+      const fade = animate(opacity, 0, { duration: 0.12 });
+      let grow: ReturnType<typeof animate>[] = [];
+      const jump = window.setTimeout(() => {
+        x.set(targetX);
+        y.set(targetY);
+        width.set(targetWidth);
+        height.set(targetHeight);
+        grow = [
+          animate(scale, 1, { type: "spring", duration: 0.35, bounce: 0.15 }),
+          animate(opacity, 1, { duration: 0.14 }),
+        ];
+      }, 120);
+      return () => {
+        window.clearTimeout(jump);
+        [out, fade, ...grow].forEach((a) => a.stop());
+      };
     }
 
+    // Same line: glide. Width trails slightly so the pill stretches toward
+    // the next word instead of sliding as a rigid block.
+    const glide = { type: "spring" as const, duration: 0.42, bounce: 0.12 };
     const animations = [
-      animate(x, targetX, { type: "spring", stiffness: 400, damping: 40 }),
-      animate(y, targetY, { type: "spring", stiffness: 400, damping: 40 }),
-      animate(width, targetWidth, {
-        type: "spring",
-        stiffness: 400,
-        damping: 40,
-      }),
+      animate(x, targetX, glide),
+      animate(y, targetY, glide),
+      animate(width, targetWidth, { ...glide, duration: 0.5 }),
+      animate(height, targetHeight, glide),
     ];
     return () => animations.forEach((animation) => animation.stop());
-  }, [activeWord, height, layoutVersion, opacity, reduceMotion, width, x, y]);
+  }, [activeWord, height, layoutVersion, opacity, reduceMotion, scale, width, x, y]);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !inView) return;
 
     const delay =
       activeWord === headingWords.length - 1
-        ? 2000
-        : 300 + headingWords[activeWord].length * 40;
+        ? 2200
+        : 420 + headingWords[activeWord].length * 45;
     const timeout = window.setTimeout(() => {
       setActiveWord((current) =>
         current === headingWords.length - 1 ? 0 : current + 1,
@@ -116,7 +133,7 @@ function ReadAlongHeading() {
     }, delay);
 
     return () => window.clearTimeout(timeout);
-  }, [activeWord, reduceMotion]);
+  }, [activeWord, inView, reduceMotion]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -133,8 +150,8 @@ function ReadAlongHeading() {
     <span ref={containerRef} className="relative block">
       <motion.span
         aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-0 z-0 rounded-[0.34em] bg-[#4882ff]"
-        style={{ x, y, width, height, opacity }}
+        className="pointer-events-none absolute left-0 top-0 z-0 rounded-[0.2em] bg-[#0a7cff] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_20px_-10px_rgba(10,124,255,0.7)]"
+        style={{ x, y, width, height, opacity, scale }}
       />
       {headingWords.map((word, index) => (
         <span key={word}>
@@ -146,12 +163,12 @@ function ReadAlongHeading() {
             type="button"
             aria-label={`Read from ${word.replace(/[.,]/g, "")}`}
             onClick={() => setActiveWord(index)}
-            className={`relative z-10 inline appearance-none bg-transparent p-0 text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] ${
+            className={`relative z-10 inline appearance-none bg-transparent p-0 text-inherit transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] ${
               index < activeWord
                 ? "text-[#343433]"
                 : index === activeWord
                   ? "text-white"
-                  : "text-[#a5a5a5]"
+                  : "text-[#b4b2af]"
             }`}
             style={
               index < headingWords.length - 1
@@ -234,32 +251,30 @@ const MockupImage: FC<{ src: string; alt: string }> = ({ src, alt }) => {
 
 export function SendReceiveSwap() {
   return (
-    <section>
-      <div className="mx-auto max-w-6xl px-4 md:px-6 lg:px-10 pt-[6.375rem] pb-[6rem] border-t-2 border-[#f2f0ed]">
+    <section className="lp-container">
+      <div className="lp-section lp-hairline">
         {/* Section Header */}
-        <motion.h1
-          className="font-sans text-[44px] font-medium leading-[48px] tracking-[-1.35px] text-[#000000]"
+        <h2
+          className="lp-title"
           aria-label="Practice, learn, review. All in one place."
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
         >
           <ReadAlongHeading />
-        </motion.h1>
+        </h2>
 
-        {/* 3-Column Grid */}
+        {/* Mobile: swipeable row with snap. Desktop: 3-column grid. */}
         <motion.div
-          className="mt-[3.1875rem] grid grid-cols-1 gap-8 md:grid-cols-3"
+          className="-mx-[clamp(1.25rem,4vw,2.5rem)] mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain scroll-px-[clamp(1.25rem,4vw,2.5rem)] px-[clamp(1.25rem,4vw,2.5rem)] pb-2 [scrollbar-width:none] md:mx-0 md:mt-12 md:grid md:snap-none md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
           variants={containerVariants}
           initial="hidden"
-          animate="visible"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-80px" }}
         >
           {/* Practice Column - Blue */}
           <motion.div
-            className="flex flex-col items-stretch justify-center gap-5 text-[#018DFF]"
+            className="flex w-[78%] shrink-0 snap-start flex-col items-stretch justify-center gap-4 sm:w-[46%] md:w-auto text-[#018DFF]"
             variants={itemVariants}
           >
-            <div className="mx-auto w-full overflow-hidden rounded-xl bg-[#FBFAF9] px-4 pt-4">
+            <div className="mx-auto w-full overflow-hidden rounded-[1.25rem] bg-[#f6f5f3] px-4 pt-4">
               <MockupImage
                 src="/assets/practice.png"
                 alt="Practice phone mockup"
@@ -291,16 +306,16 @@ export function SendReceiveSwap() {
                   />
                 </svg>
               </div>
-              <p className="font-sans text-base font-medium">Practice</p>
+              <p className="text-[0.9375rem] font-medium tracking-[-0.01em]">Practice</p>
             </div>
           </motion.div>
 
           {/* Resources Column - Green */}
           <motion.div
-            className="flex flex-col items-stretch justify-center gap-5 text-[#34C759]"
+            className="flex w-[78%] shrink-0 snap-start flex-col items-stretch justify-center gap-4 sm:w-[46%] md:w-auto text-[#34C759]"
             variants={itemVariants}
           >
-            <div className="mx-auto w-full overflow-hidden rounded-xl bg-[#FBFAF9] px-4 pt-4">
+            <div className="mx-auto w-full overflow-hidden rounded-[1.25rem] bg-[#f6f5f3] px-4 pt-4">
               <MockupImage
                 src="/assets/resources.png"
                 alt="Resources phone mockup"
@@ -325,16 +340,16 @@ export function SendReceiveSwap() {
                   />
                 </svg>
               </div>
-              <p className="font-sans text-base font-medium">Resources</p>
+              <p className="text-[0.9375rem] font-medium tracking-[-0.01em]">Resources</p>
             </div>
           </motion.div>
 
           {/* Analytics Column - Gray */}
           <motion.div
-            className="flex flex-col items-stretch justify-center gap-5 text-[#747484]"
+            className="flex w-[78%] shrink-0 snap-start flex-col items-stretch justify-center gap-4 sm:w-[46%] md:w-auto text-[#747484]"
             variants={itemVariants}
           >
-            <div className="mx-auto w-full overflow-hidden rounded-xl bg-[#FBFAF9] px-4 pt-4">
+            <div className="mx-auto w-full overflow-hidden rounded-[1.25rem] bg-[#f6f5f3] px-4 pt-4">
               <MockupImage
                 src="/assets/domains.png"
                 alt="Domains phone mockup"
@@ -358,7 +373,7 @@ export function SendReceiveSwap() {
                   />
                 </svg>
               </div>
-              <p className="font-sans text-base font-medium">Analytics</p>
+              <p className="text-[0.9375rem] font-medium tracking-[-0.01em]">Analytics</p>
             </div>
           </motion.div>
         </motion.div>

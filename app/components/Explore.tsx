@@ -2,6 +2,7 @@
 
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { ArrowDownToLine, DollarSign, Flame, Repeat2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import BackupButton from "../../components/BackupButton";
 
@@ -26,15 +27,14 @@ const containerVariants = {
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 16 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.5 },
+    transition: { type: "spring" as const, bounce: 0, duration: 0.6 },
   },
 };
 
-const headingStyle = { color: COLORS.heading, letterSpacing: "-0.02em" };
 const bodyStyle = { letterSpacing: "-0.01em" };
 
 function CardFooter({
@@ -46,13 +46,8 @@ function CardFooter({
 }) {
   return (
     <div>
-      <h3 className="text-xl font-medium" style={headingStyle}>
-        {title}
-      </h3>
-      <p
-        className="mt-1.5 text-[15px] leading-snug text-gray-600"
-        style={bodyStyle}
-      >
+      <h3 className="lp-h3">{title}</h3>
+      <p className="lp-body mt-1.5">
         {description}
       </p>
     </div>
@@ -65,6 +60,7 @@ function CardFooter({
 const FEATURES_DATA = [
   {
     id: "practice",
+    href: "/question-rush",
     title: "Practice Bank",
     description: "Official College Board DSAT questions by domain.",
     color: COLORS.blue,
@@ -87,6 +83,7 @@ const FEATURES_DATA = [
   },
   {
     id: "review",
+    href: "/history",
     title: "Smart Review",
     description: "Target missed questions with adaptive review loops.",
     color: COLORS.gray,
@@ -95,6 +92,7 @@ const FEATURES_DATA = [
   },
   {
     id: "resources",
+    href: "/resources",
     title: "Free Resources",
     description: "Download prep books, cheat sheets, and strategy guides.",
     color: COLORS.green,
@@ -103,6 +101,7 @@ const FEATURES_DATA = [
   },
   {
     id: "open",
+    href: "/faq",
     title: "100% Open",
     badge: "Free",
     description: "Zero paywalls or subscriptions—powered by Bytecode.",
@@ -112,35 +111,36 @@ const FEATURES_DATA = [
   },
 ];
 
+const MotionLink = motion.create(Link);
+
 function AnimatedFeaturesCard() {
   return (
     <div className="flex flex-col gap-2">
       {FEATURES_DATA.map((feature, index) => (
-        <motion.div
+        <MotionLink
           key={feature.id}
-          initial={{ opacity: 0, x: -15 }}
-          animate={{ opacity: 1, x: 0 }}
+          href={feature.href}
+          initial={{ opacity: 0, x: -12 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
           transition={{
-            duration: 0.4,
-            delay: index * 0.1 + 0.2,
-            ease: "easeOut",
+            type: "spring",
+            bounce: 0,
+            duration: 0.5,
+            delay: [0, 0.05, 0.12, 0.16][index] ?? 0,
           }}
           whileHover="hover"
           whileTap="tap"
-          className="group flex cursor-pointer items-start gap-3 rounded-2xl bg-[#111111] p-3.5 transition-colors hover:bg-[#1a1a1a]"
+          className="lp-press group flex items-start gap-3 rounded-2xl bg-[#111111] p-3.5 transition-colors hover:bg-[#1c1c1c]"
         >
           <motion.div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
             style={{ backgroundColor: feature.color }}
             variants={{
               hover: feature.hoverAnim,
-              tap: { scale: 0.9 },
+              tap: { scale: 0.92 },
             }}
-            transition={{
-              type: "spring",
-              stiffness: 400,
-              damping: 15,
-            }}
+            transition={{ type: "spring", bounce: 0.25, duration: 0.4 }}
           >
             {feature.icon}
           </motion.div>
@@ -166,7 +166,7 @@ function AnimatedFeaturesCard() {
               {feature.description}
             </p>
           </div>
-        </motion.div>
+        </MotionLink>
       ))}
     </div>
   );
@@ -452,16 +452,17 @@ function AnimatedFunCard() {
             transition: { type: "spring", stiffness: 400, damping: 10 },
           }}
           whileTap={{ scale: 0.9, cursor: "grabbing" }}
-          initial={{ opacity: 0, scale: 0, x: -10 }}
-          animate={{ opacity: 1, scale: 1, x: 0 }}
+          initial={{ opacity: 0, scale: 0.85, x: -8 }}
+          whileInView={{ opacity: 1, scale: 1, x: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
           transition={{
             type: "spring",
-            stiffness: 500,
-            damping: 20,
-            delay: index * 0.05 + 0.3,
+            bounce: 0.2,
+            duration: 0.5,
+            delay: index * 0.04,
           }}
           // Notice we removed the "hidden md:flex" and "md:hidden" logic entirely
-          className="relative flex h-14 w-14 shrink-0 select-none cursor-grab items-center justify-center rounded-full text-2xl shadow-sm ring-4 ring-[#fafafa]"
+          className="relative flex h-14 w-14 shrink-0 select-none cursor-grab items-center justify-center rounded-full text-2xl shadow-sm ring-4 ring-[#f6f5f3] touch-none"
           style={{
             backgroundColor: bubble.color,
             marginLeft: index === 0 ? 0 : -16,
@@ -477,26 +478,25 @@ function AnimatedFunCard() {
 
 export function Explore() {
   return (
-    <section className="px-4 py-16 md:px-6 lg:px-10">
-      <div className="mx-auto max-w-6xl">
-        <motion.h1
-          className="mb-8 text-center text-[2.5rem] font-medium leading-[1.05] tracking-tighter md:text-[3.25rem]"
-          style={headingStyle}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          DSAT prep made easier
-        </motion.h1>
+    <section className="lp-section pt-[clamp(3rem,6vw,5rem)]">
+      <div className="lp-container">
+        <div className="mx-auto mb-10 flex max-w-2xl flex-col items-center text-center md:mb-14">
+          <h2 className="lp-title">DSAT prep made easier</h2>
+          <p className="lp-lede mt-4">
+            Everything a Digital SAT student needs, on one calm page. Nothing
+            to unlock, nothing to pay for.
+          </p>
+        </div>
 
         <motion.div
-          className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3"
           variants={containerVariants}
           initial="hidden"
-          animate="visible"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-80px" }}
         >
           <motion.div
-            className="flex flex-col justify-between gap-6 overflow-hidden rounded-3xl bg-[#fafafa] p-5 md:row-span-2 md:p-6"
+            className="flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] bg-[#f6f5f3] p-4 sm:col-span-2 md:p-5 lg:col-span-1 lg:row-span-2"
             variants={itemVariants}
           >
             <AnimatedFeaturesCard />
@@ -507,7 +507,7 @@ export function Explore() {
           </motion.div>
 
           <motion.div
-            className="flex flex-col justify-between gap-5 rounded-3xl bg-[#fafafa] p-5 md:p-6"
+            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f6f5f3] p-4 md:p-5"
             variants={itemVariants}
           >
             <div className="flex h-28 items-center justify-center rounded-2xl bg-[#eaf8ee]">
@@ -520,7 +520,7 @@ export function Explore() {
           </motion.div>
 
           <motion.div
-            className="flex flex-col justify-between gap-5 rounded-3xl bg-[#fafafa] p-5 md:p-6"
+            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f6f5f3] p-4 md:p-5"
             variants={itemVariants}
           >
             <AnimatedTimelineCard />
@@ -531,7 +531,7 @@ export function Explore() {
           </motion.div>
 
           <motion.div
-            className="flex flex-col justify-between gap-5 rounded-3xl bg-[#fafafa] p-5 md:p-6"
+            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f6f5f3] p-4 md:p-5"
             variants={itemVariants}
           >
             <AnimatedSessionsCard />
@@ -542,13 +542,13 @@ export function Explore() {
           </motion.div>
 
           <motion.div
-            className="flex flex-col justify-between gap-5 rounded-3xl bg-[#fafafa] p-5 md:p-6"
+            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f6f5f3] p-4 md:p-5"
             variants={itemVariants}
           >
             <AnimatedFunCard />
             <CardFooter
               title="Fun"
-              description="bytecode family takes fun seriously. Delightful interactions with every tap."
+              description="The Bytecode family takes fun seriously. Drag the bubbles around."
             />
           </motion.div>
         </motion.div>

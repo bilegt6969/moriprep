@@ -814,3 +814,216 @@ body:has(.hide-footer-on-success) > :last-child {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Landing page system (app/page.tsx)
+   One container, one section rhythm, one type scale.
+   Sans (Geist) carries headlines with Apple-tight tracking; EB Garamond is
+   the voice of every lede. Spacing in rem so it scales with user text size.
+   ========================================================================== */
+.lp {
+  --lp-ink: #121212;
+  --lp-ink-soft: #343433;
+  --lp-body: #57534e;
+  --lp-muted: #8a8580;
+  --lp-hairline: #efece8;
+  --lp-surface: #fbfaf9;
+  --lp-blue: #0a7cff;
+  --lp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --lp-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  overflow-x: clip;
+}
+
+.lp ::selection {
+  background: rgba(10, 124, 255, 0.16);
+  color: var(--lp-ink);
+}
+
+.lp :is(a, button):focus-visible {
+  outline: 2px solid var(--lp-blue);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+.lp-container {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.lp-section {
+  padding-block: clamp(4.5rem, 9vw, 7.5rem);
+}
+
+.lp-hairline {
+  border-top: 1px solid var(--lp-hairline);
+}
+
+/* Display — hero only. Tight leading + negative tracking as size grows. */
+.lp-display {
+  font-size: clamp(2.5rem, 1.6rem + 4.2vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+  color: var(--lp-ink);
+  text-wrap: balance;
+}
+
+/* Section title — every section uses this exact step. */
+.lp-title {
+  font-size: clamp(2rem, 1.35rem + 2.6vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+  color: var(--lp-ink);
+  text-wrap: balance;
+}
+
+/* Lede — EB Garamond, the warm counterweight to the sans headlines. */
+.lp-lede {
+  font-family: var(--font-eb-garamond);
+  font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+  line-height: 1.42;
+  letter-spacing: -0.005em;
+  color: var(--lp-body);
+  text-wrap: pretty;
+  max-width: 34rem;
+}
+
+/* Card title / small heading. */
+.lp-h3 {
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 500;
+  color: var(--lp-ink);
+}
+
+.lp-body {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
+  color: var(--lp-body);
+  text-wrap: pretty;
+}
+
+/* Press feedback — instant on pointer-down, quick release. */
+.lp-press {
+  transition: transform 160ms var(--lp-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.lp-press:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+/* Primary pill button */
+.lp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  height: 3rem;
+  padding-inline: 1.5rem;
+  border-radius: 999px;
+  background: #171717;
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 8px 24px -8px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 160ms var(--lp-ease-out),
+    background-color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.lp-button:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-button:hover {
+    background: #000;
+  }
+}
+
+/* Text link with arrow that nudges forward on hover */
+.lp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--lp-blue);
+  -webkit-tap-highlight-color: transparent;
+}
+.lp-link svg {
+  transition: transform 200ms var(--lp-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-link:hover svg {
+    transform: translateX(3px);
+  }
+}
+.lp-link:active {
+  opacity: 0.7;
+}
+
+/* Hover-only effects never stick on touch */
+@media (hover: hover) and (pointer: fine) {
+  .lp-hover-lift {
+    transition: transform 240ms var(--lp-ease-out);
+  }
+  .lp-hover-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-press:active,
+  .lp-button:active {
+    transform: none;
+  }
+  .lp-link svg,
+  .lp-hover-lift {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Seamless logo marquee: two identical groups, track moves exactly -50%. */
+@keyframes lp-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.lp-marquee {
+  display: flex;
+  width: max-content;
+  animation: lp-marquee 60s linear infinite;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lp-marquee:hover {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-marquee {
+    animation: none;
+  }
+}
+
+/* Receipt paper: torn zig-zag bottom edge. Geometry, not decoration. */
+.lp-receipt {
+  --zig: 9px;
+  padding-bottom: calc(var(--zig) + 1.75rem);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--zig)) 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--zig)) 100%;
+  border-radius: 0.75rem 0.75rem 0 0;
+}

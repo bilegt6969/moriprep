@@ -16,14 +16,14 @@ const containerVariants = {
   },
 };
 
+// Critically damped spring: settles without overshoot (Apple default).
 const itemVariants = {
-  hidden: { opacity: 0, y: 32 },
+  hidden: { opacity: 0, y: 16, filter: "blur(6px)" },
   visible: {
     opacity: 1,
     y: 0,
-    transition: {
-      duration: 0.6,
-    },
+    filter: "blur(0px)",
+    transition: { type: "spring" as const, bounce: 0, duration: 0.7 },
   },
 };
 
@@ -35,15 +35,6 @@ const textVariants = {
     filter: "blur(0px)",
     transition: { type: "spring" as const, stiffness: 80, damping: 20 },
   },
-};
-
-const headingStyle = {
-  color: "#343433",
-  letterSpacing: "-0.02em",
-};
-
-const bodyStyle = {
-  letterSpacing: "-0.01em",
 };
 
 const schools = [
@@ -234,35 +225,7 @@ function MagneticStartButton() {
             : "transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1)",
         }}
       >
-        <div
-          className="absolute inset-0 rounded-full"
-          aria-hidden="true"
-          style={{
-            border: "1px solid rgba(156, 163, 175, 0.4)",
-            zIndex: -1,
-          }}
-        />
-        <motion.a
-          href="/question-rush"
-          className="relative z-10 flex h-12 items-center justify-center rounded-full px-6 text-[17px] font-medium leading-none tracking-tight text-white transition-colors duration-100"
-          style={{
-            borderRadius: "32px",
-            letterSpacing: "-0.01375rem",
-            backgroundColor: "rgba(23, 23, 23, 0.8)",
-            backdropFilter: "blur(10px)",
-            WebkitBackdropFilter: "blur(10px)",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-          }}
-          whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-          onMouseEnter={(event) =>
-            (event.currentTarget.style.backgroundColor =
-              "rgba(18, 18, 18, 0.9)")
-          }
-          onMouseLeave={(event) =>
-            (event.currentTarget.style.backgroundColor =
-              "rgba(23, 23, 23, 0.8)")
-          }
-        >
+        <a href="/question-rush" className="lp-button relative z-10">
           <span
             className="inline-flex items-center gap-3"
             style={{
@@ -289,7 +252,7 @@ function MagneticStartButton() {
               />
             </svg>
           </span>
-        </motion.a>
+        </a>
       </div>
     </div>
   );
@@ -307,102 +270,56 @@ function MagneticStartButton() {
 // want per-logo load state again, group1/group2 need distinct key namespaces
 // (e.g. `g1-${index}` / `g2-${index}`) rather than colliding on `index`.
 // ==========================================
+const schoolName = (url: string) =>
+  url.replace(/^https?:\/\/(www\.)?/, "").replace(/\.(edu|ac\.kr|edu\.cn|ca)$/, "");
+
+const LogoGroup = ({ hidden = false }: { hidden?: boolean }) => (
+  <ul className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
+    {schools.map((school) => (
+      <li key={school.logo} className="shrink-0">
+        <a
+          href={school.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          tabIndex={hidden ? -1 : undefined}
+          className="lp-press flex h-14 w-32 items-center justify-center px-5 sm:w-44 sm:px-8 md:w-52 md:px-10"
+        >
+          <img
+            src={`/schools/${school.logo}`}
+            alt={hidden ? "" : schoolName(school.url)}
+            width="150"
+            height="60"
+            loading="lazy"
+            decoding="async"
+            className="h-8 w-auto object-contain opacity-45 grayscale transition-[opacity,filter] duration-300 hover:opacity-100 hover:grayscale-0 sm:h-10 md:h-11"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = "none";
+            }}
+          />
+        </a>
+      </li>
+    ))}
+  </ul>
+);
+
 const LogoTicker = memo(() => {
   return (
-    <div className="absolute bottom-0 left-0 right-0 h-18.75 sm:h-21.25 md:h-25 w-full bg-transparent flex flex-col justify-center z-20">
-      <div className="max-w-7xl mx-auto w-full flex flex-col items-center">
-        <motion.p
-          initial={{ opacity: 0, y: 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            type: "spring",
-            stiffness: 100,
-            damping: 15,
-            delay: 0.8,
-          }}
-          className="text-[9px] sm:text-[11px] md:text-xs font-medium tracking-tight text-neutral-400 text-center mb-2"
-        >
-          Trusted by students admitted to
-        </motion.p>
-
-        <div className="w-full relative overflow-hidden flex items-center group">
-          {/* Frosted Fade Left */}
-          <div className="absolute left-0 top-0 bottom-0 w-16 sm:w-24 md:w-32 z-10 pointer-events-none bg-linear-to-r from-white via-white/90 to-transparent" />
-
-          {/* The Wrapper that Animates */}
-          <motion.div
-            className="flex"
-            animate={{
-              x: [0, -1500],
-            }}
-            transition={{
-              duration: 35,
-              repeat: Infinity,
-              ease: "linear",
-            }}
-          >
-            {/* Group 1 */}
-            <div className="flex items-center px-4">
-              {schools.map((school, index) => (
-                <a
-                  key={`group1-${index}`}
-                  href={school.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 w-40 sm:w-52 md:w-64 px-6 sm:px-10 md:px-14 flex items-center justify-center active:scale-95 transition-transform duration-100"
-                >
-                  <div className="relative h-9 sm:h-10 md:h-12 w-auto">
-                    <img
-                      src={`/schools/${school.logo}`}
-                      alt="University Logo"
-                      width="150"
-                      height="60"
-                      loading="eager"
-                      className="h-9 sm:h-10 md:h-12 w-auto object-contain grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-opacity duration-300"
-                      // If a logo fails to load, hide it instead of leaving a
-                      // broken-image glyph floating in the ticker.
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).style.display =
-                          "none";
-                      }}
-                    />
-                  </div>
-                </a>
-              ))}
-            </div>
-
-            {/* Group 2 (Exact Duplicate) */}
-            <div className="flex items-center px-4" aria-hidden="true">
-              {schools.map((school, index) => (
-                <a
-                  key={`group2-${index}`}
-                  href={school.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  tabIndex={-1}
-                  className="shrink-0 w-40 sm:w-52 md:w-64 px-6 sm:px-10 md:px-14 flex items-center justify-center active:scale-95 transition-transform duration-100"
-                >
-                  <div className="relative h-9 sm:h-10 md:h-12 w-auto">
-                    <img
-                      src={`/schools/${school.logo}`}
-                      alt="University Logo"
-                      width="150"
-                      height="60"
-                      loading="eager"
-                      className="h-9 sm:h-10 md:h-12 w-auto object-contain grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-opacity duration-300"
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).style.display =
-                          "none";
-                      }}
-                    />
-                  </div>
-                </a>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Frosted Fade Right */}
-          <div className="absolute right-0 top-0 bottom-0 w-16 sm:w-24 md:w-32 z-10 pointer-events-none bg-linear-to-l from-white via-white/90 to-transparent" />
+    <div className="absolute inset-x-0 bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-5">
+      <p className="mb-1.5 text-center text-[0.75rem] font-medium tracking-[-0.005em] text-neutral-500">
+        Trusted by students admitted to
+      </p>
+      <div
+        className="relative overflow-hidden"
+        style={{
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent, black 12%, black 88%, transparent)",
+          maskImage:
+            "linear-gradient(to right, transparent, black 12%, black 88%, transparent)",
+        }}
+      >
+        <div className="lp-marquee">
+          <LogoGroup />
+          <LogoGroup hidden />
         </div>
       </div>
     </div>
@@ -468,51 +385,22 @@ export function Hero() {
   return (
     <section
       id="join"
-      className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-white px-4 py-20 md:h-screen md:min-h-0 md:px-10 md:py-0 lg:px-10"
+      className="relative flex min-h-[100svh] items-start justify-center overflow-hidden bg-white pt-[clamp(7.5rem,17svh,9.5rem)] md:h-screen md:min-h-[44rem] md:items-center md:pt-0"
     >
       {/* Background gradient/glow effect */}
       <div className="absolute inset-0 bg-linear-to-br from-blue-50 via-white to-orange-50 opacity-50" />
 
       {/* Main content container */}
-      <div className="container mx-auto px-4 md:px-6 lg:px-10 relative z-20">
+      <div className="lp-container relative z-20">
         <motion.div
-          className="mx-auto max-w-6xl text-center md:-translate-y-24"
+          className="mx-auto max-w-4xl text-center md:-translate-y-20"
           variants={containerVariants}
           initial="hidden"
           animate="visible"
         >
-          {/* Logo/Graphic */}
-          <motion.div
-            className="flex justify-center mb-4"
-            variants={itemVariants}
-          >
-            <svg
-              width="2376"
-              height="548"
-              viewBox="0 0 2376 548"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-full max-w-4xl h-auto max-h-24"
-            >
-              <g opacity="1">
-                <circle
-                  cx="1188"
-                  cy="274"
-                  r="200"
-                  fill="var(--graphic-yellow-pale)"
-                />
-                <circle cx="900" cy="200" r="100" fill="var(--graphic-blue)" />
-                <circle cx="1400" cy="300" r="80" fill="var(--graphic-green)" />
-              </g>
-            </svg>
-          </motion.div>
-
           {/* Main Headline */}
           <motion.h1
-            className="mb-4 text-[clamp(2.5rem,10vw,2.75rem)] font-medium leading-[1.1] tracking-tighter text-primary md:text-[68px]"
-            style={{
-              color: "var(--heading)",
-            }}
+            className="lp-display mb-5"
             variants={itemVariants}
           >
             at <GooMorphMori /> Prep
@@ -527,8 +415,7 @@ export function Hero() {
 
           {/* Subtext */}
           <motion.p
-            className="text-lg md:text-xl font-eb-garamond text-body-muted max-w-2xl mx-auto mb-8"
-            style={bodyStyle}
+            className="lp-lede mx-auto mb-8 max-w-[36rem]"
             variants={itemVariants}
           >
             Mongolia’s first open Digital SAT platform. Practice with official
@@ -538,7 +425,7 @@ export function Hero() {
 
           {/* CTA Buttons */}
           <motion.div
-            className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4"
+            className="flex items-center justify-center"
             variants={itemVariants}
           >
             <MagneticStartButton />
@@ -557,7 +444,7 @@ export function Hero() {
         {!imgLoaded && !imgError && (
           <div
             className="block mx-auto
-            w-[150%] max-w-[150%] h-[35vh] bg-neutral-100
+            w-[210%] max-w-none aspect-[375/280] bg-neutral-100
             sm:w-[90%] sm:max-w-none sm:h-auto sm:aspect-[375/280] md:max-w-375
             animate-pulse
           "
@@ -577,7 +464,7 @@ export function Hero() {
             onLoad={() => setImgLoaded(true)}
             onError={() => setImgError(true)}
             className={`block mx-auto transition-opacity duration-700 ease-out
-              w-[150%] max-w-[150%] h-[35vh] object-cover object-top translate-y-[15%]
+              w-[210%] max-w-none h-auto object-contain translate-y-[10%]
               sm:w-[90%] sm:max-w-none sm:h-auto sm:object-contain sm:translate-y-[6%] md:max-w-375
               ${imgLoaded ? "opacity-100" : "opacity-0 absolute"}
             `}
@@ -591,7 +478,7 @@ export function Hero() {
         {imgError && (
           <div
             className="mx-auto flex items-center justify-center
-            w-[150%] max-w-[150%] h-[35vh] bg-neutral-50
+            w-[210%] max-w-none aspect-[375/280] bg-neutral-50
             sm:w-[90%] sm:max-w-none sm:h-auto sm:aspect-[375/280] md:max-w-375
           "
             role="img"
@@ -599,7 +486,7 @@ export function Hero() {
           />
         )}
 
-        <div className="absolute bottom-0 left-0 right-0 h-48 md:h-64 bg-linear-to-t from-white/90 from-30% via-white/80 via-60% to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 left-0 right-0 h-28 md:h-64 bg-linear-to-t from-white/90 from-30% via-white/80 via-60% to-transparent pointer-events-none" />
       </motion.div>
 
       {/* RENDER ISOLATED TICKER */}

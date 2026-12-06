@@ -17,7 +17,9 @@ function PracticeLayoutContent({ children }: { children: React.ReactNode }) {
   const isPracticeSession =
     searchParams.has("question_id") ||
     pathname?.includes("/question-rush/rw") ||
-    pathname?.includes("/question-rush/math");
+    pathname?.includes("/question-rush/math") ||
+    pathname === "/question-rush/daily" ||
+    pathname === "/question-rush/mix";
 
   // Check authentication for practice pages
   useEffect(() => {

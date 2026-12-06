@@ -1,0 +1,268 @@
+/*
+ * Mori Prep app kit. Colorful, playful product UI for the signed-in pages.
+ * family.co's palette and big tight type, Apple's restraint in motion.
+ *
+ * Everything lives in @layer components so Tailwind utilities on the same
+ * element still win (unlayered CSS would beat them regardless of specificity).
+ */
+@layer components {
+  .mp {
+    --mp-ink: #121212;
+    --mp-ink-2: #3a3a3c;
+    --mp-muted: #6e6e76;
+    --mp-faint: #a1a1a8;
+    --mp-panel: #f5f5f7;
+    --mp-line: rgba(18, 18, 18, 0.07);
+
+    --mp-blue: #3784f4;
+    --mp-blue-t: #eaf2ff;
+    --mp-green: #2fbf71;
+    --mp-green-t: #e6f8ee;
+    --mp-orange: #ff6a1f;
+    --mp-orange-t: #fff0e6;
+    --mp-yellow: #ffb21e;
+    --mp-yellow-t: #fff5dc;
+    --mp-pink: #f45ca2;
+    --mp-pink-t: #fdebf4;
+    --mp-purple: #8b5cf6;
+    --mp-purple-t: #f1ebff;
+    --mp-teal: #14b8c4;
+    --mp-teal-t: #e2f7f8;
+    --mp-red: #ef4444;
+
+    --mp-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    color: var(--mp-ink);
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  /* --- Type ------------------------------------------------------------ */
+  .mp-eyebrow {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    line-height: 1.2;
+  }
+  .mp-display {
+    font-size: clamp(2.375rem, 1.6rem + 3.2vw, 4rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .mp-h2 {
+    font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  .mp-h3 {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  .mp-lede {
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+    line-height: 1.5;
+    letter-spacing: -0.012em;
+    color: var(--mp-muted);
+    text-wrap: pretty;
+  }
+  .mp-num {
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+  }
+  .mp-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--mp-muted);
+    letter-spacing: -0.005em;
+  }
+
+  /* --- Surfaces -------------------------------------------------------- */
+  .mp-card {
+    position: relative;
+    border-radius: 28px;
+    background: var(--mp-panel);
+    padding: 22px;
+    overflow: hidden;
+  }
+  @media (min-width: 768px) {
+    .mp-card {
+      padding: 26px;
+    }
+  }
+  .mp-card--white {
+    background: #fff;
+    box-shadow:
+      0 0 0 1px var(--mp-line),
+      0 12px 32px -24px rgba(0, 0, 0, 0.18);
+  }
+  .mp-card--ink {
+    background: var(--mp-ink);
+    color: #fff;
+  }
+  .mp-inset {
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--mp-line);
+  }
+
+  /* --- Press feedback -------------------------------------------------- */
+  .mp-press {
+    transition:
+      transform 160ms var(--mp-ease),
+      background-color 200ms ease,
+      box-shadow 200ms ease,
+      color 200ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mp-press:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mp-lift {
+      transition:
+        transform 240ms var(--mp-ease),
+        box-shadow 240ms var(--mp-ease);
+    }
+    .mp-lift:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 0 0 1px var(--mp-line),
+        0 18px 36px -22px rgba(0, 0, 0, 0.28);
+    }
+    .mp-lift:active {
+      transform: scale(0.985);
+    }
+  }
+
+  /* --- Buttons --------------------------------------------------------- */
+  .mp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 20px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    outline: none;
+  }
+  .mp-btn:focus-visible {
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 4px var(--mp-blue);
+  }
+  .mp-btn--sm {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 13.5px;
+  }
+  .mp-btn--ink {
+    background: var(--mp-ink);
+    color: #fff;
+  }
+  .mp-btn--soft {
+    background: var(--mp-panel);
+    color: var(--mp-ink);
+  }
+  .mp-btn--white {
+    background: #fff;
+    color: var(--mp-ink);
+    box-shadow: 0 0 0 1px var(--mp-line);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mp-btn--ink:hover {
+      background: #000;
+    }
+    .mp-btn--soft:hover {
+      background: #ececef;
+    }
+    .mp-btn--white:hover {
+      background: #fafafa;
+    }
+  }
+  .mp-btn:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* --- Chips ----------------------------------------------------------- */
+  .mp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+  }
+
+  /* --- Segmented control ---------------------------------------------- */
+  .mp-seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--mp-panel);
+  }
+  .mp-seg button {
+    position: relative;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mp-muted);
+    transition: color 200ms ease;
+  }
+  .mp-seg button[aria-pressed="true"] {
+    color: var(--mp-ink);
+  }
+
+  /* --- Progress -------------------------------------------------------- */
+  .mp-track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(18, 18, 18, 0.07);
+    overflow: hidden;
+  }
+  .mp-track > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    transform-origin: left center;
+  }
+
+  /* --- Inputs ---------------------------------------------------------- */
+  .mp-input {
+    height: 44px;
+    border-radius: 14px;
+    background: #fff;
+    padding: 0 14px;
+    font-size: 15px;
+    color: var(--mp-ink);
+    box-shadow: 0 0 0 1px rgba(18, 18, 18, 0.12);
+    outline: none;
+    transition: box-shadow 160ms ease;
+  }
+  .mp-input:focus {
+    box-shadow: 0 0 0 2px var(--mp-blue);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-press:active,
+  .mp-lift:hover,
+  .mp-lift:active {
+    transform: none !important;
+  }
+}

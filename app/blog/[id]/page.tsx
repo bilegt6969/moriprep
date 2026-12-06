@@ -16,6 +16,161 @@ const blogPosts: Record<
     content: ReactNode;
   }
 > = {
+  "beyond-the-sat-accessible-university-preparation": {
+    title:
+      "Beyond the SAT: Making IELTS and Mongolia's Entrance Exam Preparation Accessible to Everyone",
+    date: "27 November, 2026",
+    author: "Bytecode Team",
+    categories: ["News", "Education"],
+    content: (
+      <>
+        <p className="pb-8">
+          University preparation in Mongolia is not a single-examination
+          journey. A student may need the Digital SAT for study abroad, IELTS
+          for an international application, or Mongolia's national university
+          entrance examination (ЭЕШ) for a university at home.
+        </p>
+        <p className="pb-8">
+          Mori Prep is expanding to support all three pathways. The goal is
+          simple: let students find the preparation tools they need in one
+          accessible place.
+        </p>
+
+        <section id="why-expand" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            University preparation should not be fragmented
+          </h2>
+          <p className="pb-8">
+            Students can currently encounter preparation materials across
+            YouTube, Facebook, Telegram, textbooks, private courses, and
+            separate websites. Finding a resource is only part of the task;
+            knowing whether it is useful and how it connects to the next step
+            can be just as difficult.
+          </p>
+          <p className="pb-8">
+            This expansion is about bringing complementary preparation
+            experiences together while reducing the amount of searching a
+            student must do.
+          </p>
+        </section>
+
+        <section id="three-pathways" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            Three pathways, one platform
+          </h2>
+          <p className="pb-8">
+            <strong>Digital SAT.</strong> Mori Prep will continue developing
+            structured practice, explanations, performance tracking, and
+            preparation resources around the Digital SAT.
+          </p>
+          <p className="pb-8">
+            <strong>IELTS.</strong> We are beginning work on resources for
+            Listening, Reading, Writing, and Speaking. The aim is to help
+            students understand the format, practice question types, and
+            develop the skills required for their target score.
+          </p>
+          <p className="pb-8">
+            <strong>Mongolia's national entrance examination (ЭЕШ).</strong>{" "}
+            We will add subject-based practice and learning materials for
+            students preparing for Mongolian universities. Preparation quality
+            should not depend solely on a student's school or access to private
+            tutoring.
+          </p>
+        </section>
+
+        <section id="shared-philosophy" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            The same opportunity, regardless of the goal
+          </h2>
+          <p className="pb-8">
+            Mori Prep is not only for students who plan to study abroad. It is
+            for every student who wants to learn and is willing to work toward
+            the next step.
+          </p>
+          <p className="pb-8">
+            A student aiming for a university in the United States and a student
+            aiming for the National University of Mongolia may need different
+            examinations. Their ambitions differ, but their access to useful
+            preparation should not.
+          </p>
+        </section>
+
+        <section id="building-the-platform" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            What we are building next
+          </h2>
+          <p className="pb-8">
+            IELTS and ЭЕШ preparation will be released as learning materials,
+            practice banks, and platform experiences are ready. We expect each
+            section to grow over time rather than launch as a collection of
+            unconnected content.
+          </p>
+          <ul className="list-disc pl-6 pb-8 space-y-2">
+            <li>Clear organization by examination, section, subject, and skill</li>
+            <li>Practice resources that show where a student needs to improve</li>
+            <li>Explanations and review materials designed for independent learning</li>
+            <li>A consistent and accessible experience across every pathway</li>
+          </ul>
+        </section>
+
+        <section id="free-and-accessible" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            Expanding access, without an access fee
+          </h2>
+          <p className="pb-8">
+            Mori Prep remains a non-profit educational initiative. Our expansion
+            does not change our intention to keep fundamental preparation
+            resources free and focused on learning rather than payment.
+          </p>
+          <p className="pb-8">
+            We know a website cannot solve every problem in Mongolian education.
+            But building useful, accessible preparation infrastructure is a
+            meaningful place to start.
+          </p>
+        </section>
+
+        <section id="your-path" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            Your goals. Your path. Your opportunity.
+          </h2>
+          <p className="pb-8">
+            The Digital SAT, IELTS, and ЭЕШ lead to different futures, but they
+            share a common starting point: a student deserves the opportunity to
+            prepare with quality resources.
+          </p>
+          <p className="pb-8">
+            Mori Prep is growing to support more of those journeys—from
+            international applications to universities across Mongolia.
+            Education should open doors, not create new barriers.
+          </p>
+        </section>
+
+        <p className="pb-8">
+          <strong>
+            Hope for the best. Work as hard as you can. And give yourself a chance.
+          </strong>
+        </p>
+        <p className="pb-8">— The Bytecode Team</p>
+
+        <section id="about-mori-prep" className="pt-6">
+          <h2 className="text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433] mb-4">
+            About Mori Prep
+          </h2>
+          <p className="pb-8">
+            Mori Prep is a non-profit open education initiative by Bytecode
+            dedicated to making high-quality examination preparation and
+            university resources accessible to students in Mongolia. It brings
+            together Digital SAT, IELTS, and national entrance examination
+            preparation.
+          </p>
+          <p className="pb-8">
+            <strong>Explore Mori Prep:</strong> One platform. More
+            opportunities. Start learning for free.
+          </p>
+        </section>
+      </>
+    ),
+  },
   "building-an-ai-tutor-for-digital-sat": {
     title:
       "Building an AI Tutor for the Digital SAT: What We’re Learning at Mori Prep",
@@ -1674,8 +1829,8 @@ export default function BlogPostPage() {
                 >
                   Bytecode
                 </a>{" "}
-                dedicated to making Digital SAT preparation accessible to every
-                student in Mongolia.
+                dedicated to making Digital SAT, IELTS, and national entrance
+                examination preparation accessible to every student in Mongolia.
               </p>
             </div>
 

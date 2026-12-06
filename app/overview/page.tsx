@@ -1,26 +1,52 @@
 "use client";
 
 import { auth, db, doc, updateDoc } from "@/lib/firebase";
-import {
-    getUserAnswers,
-    getUserProfile,
-    updateUserProfile,
-} from "@/lib/user-api";
 import { getUserProgress, type UserProgress } from "@/lib/dsat/questions-api";
 import { getWarmupPlan } from "@/lib/dsat/warmup";
-import type { Auth } from "firebase/auth";
+import { computeStreak, sortByNewest } from "@/lib/streak";
 import {
-    AnimatePresence,
-    animate,
-    motion,
-    useMotionValue,
-    useReducedMotion,
-    useTransform,
-    type Variants,
-} from "framer-motion";
+  getUserAnswers,
+  getUserProfile,
+  updateUserProfile,
+} from "@/lib/user-api";
+import {
+  CountUp,
+  EASE,
+  HUES,
+  MpBar,
+  MpEmpty,
+  MpIcon,
+  MpLaunch,
+  MpPage,
+  MpRing,
+  MpSection,
+  MpSegmented,
+  MpSignInBanner,
+  Rise,
+  SPRING,
+  isMathDomain,
+} from "components/mp/kit";
+import type { Auth } from "firebase/auth";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  BookA,
+  BookOpen,
+  Calculator,
+  CalendarDays,
+  ClipboardCheck,
+  Eye,
+  EyeOff,
+  Flame,
+  Globe2,
+  Lock,
+  Pencil,
+  Target,
+  Trophy,
+  Zap,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 // --- Types ---
 interface UserData {
@@ -42,443 +68,35 @@ interface UserAnswer {
   timestamp?: string | number | Date;
 }
 
-interface Achievement {
+interface Badge {
   id: string;
   name: string;
   icon: string;
   description: string;
-}
-
-interface DomainStat {
-  domain: string;
-  type: "Math" | "Reading & Writing";
-  accuracy: number;
-  share: number;
-  total: number;
+  earned: boolean;
 }
 
 interface StudyPlanItem {
   title: string;
   duration: string;
   type: string;
+  href: string;
 }
 
 type Range = "7" | "30";
 
-// --- Design tokens ---
-// Apple-clean neutrals + Mori Prep accents from the landing page.
-// ink #1d1d1f · muted #86868b · surface #f5f5f7 · hairline black/5
-// accents: blue #0080FF · green #10B981 · orange #F97316 · pink #F966AC
-const C = {
-  ink: "#1d1d1f",
-  muted: "#86868b",
-  blue: "#0080FF",
-  green: "#10B981",
-  orange: "#F97316",
-  pink: "#F966AC",
-  red: "#EF4444",
-};
-
 const accuracyColor = (a: number) =>
-  a >= 80 ? C.green : a >= 60 ? C.orange : C.red;
-
-// --- Motion system ---
-// One easing curve and one spring for the whole page so every movement feels related.
-const ease = [0.22, 1, 0.36, 1] as const;
-const spring = {
-  type: "spring",
-  stiffness: 320,
-  damping: 30,
-  mass: 0.8,
-} as const;
-
-const container: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
-};
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 20, filter: "blur(8px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.9, ease },
-  },
-};
+  a >= 80 ? HUES.green.c : a >= 60 ? HUES.yellow.c : HUES.orange.c;
 
 // Cross-fade used when a value swaps into its inline editor and back
 const swap = {
-  initial: { opacity: 0, y: 6, filter: "blur(4px)" },
-  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-  exit: { opacity: 0, y: -6, filter: "blur(4px)" },
-  transition: { duration: 0.28, ease },
+  initial: { opacity: 0, y: 4 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -4 },
+  transition: { duration: 0.18, ease: EASE },
 } as const;
 
-// --- Icons ---
-const FlameIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    className="h-[18px] w-[18px]"
-    aria-hidden="true"
-  >
-    <path d="M12.75 2.25c.35 3.1-1.02 5.1-2.6 6.83-1.6 1.75-3.4 3.9-3.4 7.17a5.25 5.25 0 0010.5 0c0-1.9-.72-3-1.35-3.9-.2 1.55-1 2.5-1.9 2.5-1.15 0-1.7-.95-1.5-2.15.35-2 2.35-3.35 2.35-6.3 0-1.5-.6-2.85-2.1-4.15z" />
-  </svg>
-);
-
-const PencilIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.75"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="h-3.5 w-3.5"
-    aria-hidden="true"
-  >
-    <path d="M12 20h9" />
-    <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
-  </svg>
-);
-
-const EyeIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="h-4 w-4"
-    aria-hidden="true"
-  >
-    <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
-
-const EyeOffIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="h-4 w-4"
-    aria-hidden="true"
-  >
-    <path d="M3 3l18 18M10.58 10.58a2 2 0 002.83 2.83M9.88 5.09A9.77 9.77 0 0112 5c5 0 9 4.5 9 7-0 .77-.9 1.98-2.36 3.16M6.6 6.6C4.4 7.9 3 9.8 3 12c0 2.5 4 7 9 7 1.13 0 2.2-.22 3.18-.6" />
-  </svg>
-);
-
-const ArrowRightIcon = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M5 12h14M12 5l7 7-7 7" />
-  </svg>
-);
-
-const CalendarIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    className="h-[18px] w-[18px]"
-    aria-hidden="true"
-  >
-    <path
-      fillRule="evenodd"
-      d="M6.75 2.25A.75.75 0 017.5 3v1.5h9V3A.75.75 0 0118 3v1.5h.75a3 3 0 013 3v11.25a3 3 0 01-3 3H5.25a3 3 0 01-3-3V7.5a3 3 0 013-3H6V3a.75.75 0 01.75-.75zm13.5 9a1.5 1.5 0 00-1.5-1.5H5.25a1.5 1.5 0 00-1.5 1.5v7.5a1.5 1.5 0 001.5 1.5h13.5a1.5 1.5 0 001.5-1.5v-7.5z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
-// --- Subcomponents ---
-
-/** Bento tile. Participates in the page's staggered entrance via `item`. */
-const Card = ({
-  children,
-  className = "",
-  dark = false,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  dark?: boolean;
-}) => (
-  <motion.div
-    variants={item}
-    className={`relative overflow-hidden rounded-[28px] p-6 md:p-7 ${
-      dark ? "bg-[#1d1d1f] text-white" : "bg-[#f5f5f7] text-[#1d1d1f]"
-    } ${className}`}
-  >
-    {children}
-  </motion.div>
-);
-
-const Label = ({
-  children,
-  dark = false,
-}: {
-  children: React.ReactNode;
-  dark?: boolean;
-}) => (
-  <p
-    className={`text-[14px] font-medium tracking-[-0.01em] ${
-      dark ? "text-white/50" : "text-[#86868b]"
-    }`}
-  >
-    {children}
-  </p>
-);
-
-/** Number that rolls to its new value whenever the data changes. */
-function CountUp({
-  value,
-  suffix = "",
-  className,
-  grouping = true,
-}: {
-  value: number;
-  suffix?: string;
-  className?: string;
-  grouping?: boolean;
-}) {
-  const reduce = useReducedMotion();
-  const mv = useMotionValue(0);
-  const text = useTransform(
-    mv,
-    (v) =>
-      `${Math.round(v).toLocaleString(undefined, { useGrouping: grouping })}${suffix}`,
-  );
-
-  useEffect(() => {
-    if (reduce) {
-      mv.set(value);
-      return;
-    }
-    const controls = animate(mv, value, { duration: 1.3, ease });
-    return () => controls.stop();
-  }, [value, reduce, mv]);
-
-  return <motion.span className={className}>{text}</motion.span>;
-}
-
-/** Progress ring that draws itself in. */
-function Ring({
-  progress,
-  size = 176,
-  stroke = 14,
-}: {
-  progress: number;
-  size?: number;
-  stroke?: number;
-}) {
-  const reduce = useReducedMotion();
-  const id = useId();
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const clamped = Math.max(0, Math.min(1, progress));
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      className="shrink-0"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#4DA3FF" />
-          <stop offset="100%" stopColor="#10B981" />
-        </linearGradient>
-      </defs>
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke="rgba(255,255,255,0.1)"
-        strokeWidth={stroke}
-      />
-      <motion.circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke={`url(#${id})`}
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={c}
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        initial={reduce ? false : { strokeDashoffset: c }}
-        animate={{ strokeDashoffset: c * (1 - clamped) }}
-        transition={{ duration: 1.6, ease, delay: 0.35 }}
-      />
-    </svg>
-  );
-}
-
-/** Pill segmented control with a sliding highlight. */
-function Segmented<T extends string>({
-  id,
-  options,
-  value,
-  onChange,
-}: {
-  id: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="inline-flex rounded-full bg-black/[0.05] p-1">
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            onClick={() => onChange(o.value)}
-            aria-pressed={active}
-            className={`relative h-8 rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/40 ${
-              active ? "text-[#1d1d1f]" : "text-[#86868b] hover:text-[#1d1d1f]"
-            }`}
-          >
-            {active && (
-              <motion.span
-                layoutId={id}
-                transition={spring}
-                className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12),0_0_0_1px_rgba(0,0,0,0.04)]"
-              />
-            )}
-            <span className="relative z-10">{o.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-const IconButton = ({
-  label,
-  onClick,
-  children,
-  dark = false,
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-  dark?: boolean;
-}) => (
-  <motion.button
-    type="button"
-    aria-label={label}
-    onClick={onClick}
-    whileHover={{ scale: 1.08 }}
-    whileTap={{ scale: 0.9 }}
-    transition={spring}
-    className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/40 ${
-      dark
-        ? "bg-white/10 text-white/70 hover:bg-white/20"
-        : "bg-black/[0.05] text-[#6e6e73] hover:bg-black/[0.09]"
-    }`}
-  >
-    {children}
-  </motion.button>
-);
-
-/** Landing-page primary CTA: dark glass pill inside a hairline ring. */
-const DarkPill = ({
-  href,
-  onClick,
-  disabled,
-  children,
-}: {
-  href?: string;
-  onClick?: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) => {
-  const inner =
-    "relative z-10 flex h-12 items-center justify-center gap-3 rounded-[32px] border border-white/10 bg-[#171717]/80 px-6 text-[16px] font-medium leading-none tracking-[-0.01em] text-white backdrop-blur-[10px] transition-colors duration-150 hover:bg-[#171717] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/50 disabled:opacity-50";
-  return (
-    <motion.div
-      whileHover={{ scale: 1.025 }}
-      whileTap={{ scale: 0.97 }}
-      transition={spring}
-      className="relative inline-block p-1.5"
-    >
-      <div className="pointer-events-none absolute inset-0 rounded-full border border-gray-400/40" />
-      {href ? (
-        <Link href={href} className={inner}>
-          {children}
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={onClick}
-          disabled={disabled}
-          className={inner}
-        >
-          {children}
-        </button>
-      )}
-    </motion.div>
-  );
-};
-
-const SoftPill = ({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) => (
-  <motion.div
-    whileHover={{ scale: 1.025 }}
-    whileTap={{ scale: 0.97 }}
-    transition={spring}
-    className="inline-block"
-  >
-    <Link
-      href={href}
-      className="group flex h-12 items-center gap-3 rounded-full bg-[#f5f5f7] pl-5 pr-3 text-[15px] font-medium tracking-[-0.01em] text-[#1d1d1f] transition-colors hover:bg-[#ececf0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/40"
-    >
-      {children}
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/[0.06] text-[#6e6e73] transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-[#1d1d1f] group-hover:text-white">
-        <ArrowRightIcon />
-      </span>
-    </Link>
-  </motion.div>
-);
-
-const inputLight =
-  "h-10 rounded-full border border-black/10 bg-white px-4 text-[14px] text-[#1d1d1f] transition-all focus:border-[#0080FF] focus:outline-none focus:ring-4 focus:ring-[#0080FF]/10";
-const inputDark =
-  "h-10 rounded-full border border-white/15 bg-white/10 px-4 text-[14px] text-white placeholder:text-white/40 transition-all focus:border-[#4DA3FF] focus:outline-none focus:ring-4 focus:ring-[#4DA3FF]/20";
-const saveLight =
-  "h-10 rounded-full bg-[#1d1d1f] px-5 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-50";
-const saveDark =
-  "h-10 rounded-full bg-white px-5 text-[13px] font-medium text-[#1d1d1f] transition-colors hover:bg-white/90 disabled:opacity-50";
-const cancelLight =
-  "h-10 px-2 text-[13px] font-medium text-[#86868b] transition-colors hover:text-[#1d1d1f]";
-const cancelDark =
-  "h-10 px-2 text-[13px] font-medium text-white/50 transition-colors hover:text-white";
-
-// --- Helpers ---
+// --- Dates ---
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DISMISS_KEY = "dismissedExamDatePopup";
 
@@ -528,21 +146,23 @@ const SAT_MONTHS = [
   "December",
 ];
 
+// Typical international Digital SAT months. Exact days change every year,
+// so the picker labels these as approximate and the date input stays exact.
 const generateFutureSATDates = (): { label: string; value: string }[] => {
   const now = new Date();
-  const currentYear = now.getFullYear();
+  const y = now.getFullYear();
   const rawDates = [
-    { year: currentYear, month: 2, day: 9 },
-    { year: currentYear, month: 4, day: 4 },
-    { year: currentYear, month: 5, day: 6 },
-    { year: currentYear, month: 7, day: 22 },
-    { year: currentYear, month: 8, day: 12 },
-    { year: currentYear, month: 9, day: 3 },
-    { year: currentYear, month: 10, day: 7 },
-    { year: currentYear, month: 11, day: 5 },
-    { year: currentYear + 1, month: 2, day: 6 },
-    { year: currentYear + 1, month: 4, day: 1 },
-    { year: currentYear + 1, month: 5, day: 5 },
+    { year: y, month: 2, day: 9 },
+    { year: y, month: 4, day: 4 },
+    { year: y, month: 5, day: 6 },
+    { year: y, month: 7, day: 22 },
+    { year: y, month: 8, day: 12 },
+    { year: y, month: 9, day: 3 },
+    { year: y, month: 10, day: 7 },
+    { year: y, month: 11, day: 5 },
+    { year: y + 1, month: 2, day: 6 },
+    { year: y + 1, month: 4, day: 1 },
+    { year: y + 1, month: 5, day: 5 },
   ];
   return rawDates
     .filter((s) => getDaysUntil(new Date(s.year, s.month, s.day, 12)) >= 0)
@@ -555,7 +175,66 @@ const generateFutureSATDates = (): { label: string; value: string }[] => {
     }));
 };
 
-export default function HomePage() {
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 5) return "Good night";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  if (hour < 21) return "Good evening";
+  return "Good night";
+};
+
+// --- Small pieces ---
+function IconButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="mp-press grid h-8 w-8 place-items-center rounded-full bg-white text-[var(--mp-muted)] shadow-[0_0_0_1px_var(--mp-line)] outline-none hover:text-[var(--mp-ink)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
+    >
+      {children}
+    </button>
+  );
+}
+
+function CardHead({
+  icon,
+  hue,
+  label,
+  children,
+}: {
+  icon: typeof Flame;
+  hue: keyof typeof HUES;
+  label: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2.5">
+        <MpIcon icon={icon} hue={hue} size={28} />
+        <p
+          className="text-[14px] font-semibold tracking-[-0.01em]"
+          style={{ color: hue === "yellow" ? HUES[hue].d : HUES[hue].c }}
+        >
+          {label}
+        </p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export default function OverviewPage() {
   const router = useRouter();
   const reduce = useReducedMotion();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -568,18 +247,22 @@ export default function HomePage() {
   } | null>(null);
   const [isEditingExamDate, setIsEditingExamDate] = useState(false);
   const [newExamDate, setNewExamDate] = useState<string>("");
+  const [examError, setExamError] = useState<string | null>(null);
   const [isEditingScore, setIsEditingScore] = useState(false);
   const [newScore, setNewScore] = useState<string>("");
+  const [scoreError, setScoreError] = useState<string | null>(null);
 
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
   const [userProgress, setUserProgress] = useState<UserProgress[]>([]);
-  const [practiceStreak, setPracticeStreak] = useState<number>(0);
-  const [totalQuestions, setTotalQuestions] = useState<number>(0);
-  const [weeklyQuestions, setWeeklyQuestions] = useState<number>(0);
   const [dailyGoal, setDailyGoal] = useState<number>(10);
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [showExamDatePopup, setShowExamDatePopup] = useState(false);
   const [isSavingExamDate, setIsSavingExamDate] = useState(false);
+
+  const [hideScore, setHideScore] = useState(false);
+  const [isEditingGoal, setIsEditingGoal] = useState(false);
+  const [newGoal, setNewGoal] = useState<string>("");
+  const [range, setRange] = useState<Range>("30");
+  const [hover, setHover] = useState<number | null>(null);
 
   const warmupPlan = useMemo(
     () => getWarmupPlan(userProgress, userAnswers),
@@ -599,12 +282,6 @@ export default function HomePage() {
     }
     return `/question-rush/rw?${params.toString()}`;
   }, [warmupPlan]);
-
-  const [hideScore, setHideScore] = useState(false);
-  const [isEditingGoal, setIsEditingGoal] = useState(false);
-  const [newGoal, setNewGoal] = useState<string>("");
-  const [range, setRange] = useState<Range>("30");
-  const [hover, setHover] = useState<number | null>(null);
 
   const applyExamDates = useCallback((dates?: string[]) => {
     const next = pickNextExamDate(dates);
@@ -640,20 +317,19 @@ export default function HomePage() {
       setIsLoading(false);
     });
     return () => unsubscribe();
-  }, [router]);
+  }, []);
 
   useEffect(() => {
-    const cachedUserData = localStorage.getItem("cachedUserData");
-    if (cachedUserData) {
-      try {
-        setUserData(JSON.parse(cachedUserData));
-      } catch (e) {
-        console.error("Error parsing cached user data:", e);
-      }
+    if (!isAuthenticated) return;
+
+    try {
+      const cached = localStorage.getItem("cachedUserData");
+      if (cached) setUserData(JSON.parse(cached));
+    } catch (e) {
+      console.error("Error parsing cached user data:", e);
     }
 
     const fetchUserData = async () => {
-      if (!auth?.currentUser) return;
       try {
         const data = await getUserProfile();
         if (data) {
@@ -668,33 +344,19 @@ export default function HomePage() {
     };
 
     const fetchUserAnswers = async () => {
-      if (!auth?.currentUser) return;
-
       try {
-        const answers = await getUserAnswers();
+        // Firestore returns answers unordered; everything below assumes newest first.
+        const answers = sortByNewest<UserAnswer>(
+          await getUserAnswers(),
+          (a) => a.timestamp,
+        );
         setUserAnswers(answers);
-        setTotalQuestions(answers.length);
-
-        const streak = calculatePracticeStreak(answers as any);
-        setPracticeStreak(streak);
-
-        const oneWeekAgo = new Date();
-        oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-        const weekly = answers.filter((a) => {
-          const answerDate = a.timestamp ? new Date(a.timestamp) : new Date();
-          return answerDate >= oneWeekAgo;
-        }).length;
-        setWeeklyQuestions(weekly);
-
-        setAchievements(calculateAchievements(answers, streak));
       } catch (error) {
         console.error("Error fetching user answers:", error);
       }
     };
 
     const fetchProgress = async () => {
-      if (!auth?.currentUser) return;
-
       try {
         setUserProgress(await getUserProgress());
       } catch (error) {
@@ -702,222 +364,137 @@ export default function HomePage() {
       }
     };
 
-    if (isAuthenticated) {
-      fetchUserData();
-      fetchUserAnswers();
-      fetchProgress();
-    }
+    fetchUserData();
+    fetchUserAnswers();
+    fetchProgress();
   }, [isAuthenticated, applyExamDates]);
 
-  const handleFullPracticeClick = () =>
-    router.push("/question-rush?configure=rw");
+  // --- Derived ---
+  const totalQuestions = userAnswers.length;
+  const practiceStreak = useMemo(
+    () => computeStreak(userAnswers.map((a) => a.timestamp)),
+    [userAnswers],
+  );
+  const weeklyQuestions = useMemo(() => {
+    const weekAgo = Date.now() - 7 * DAY_MS;
+    return userAnswers.filter(
+      (a) => a.timestamp && new Date(a.timestamp).getTime() >= weekAgo,
+    ).length;
+  }, [userAnswers]);
+  const correctCount = useMemo(
+    () => userAnswers.filter((a) => a.isCorrect).length,
+    [userAnswers],
+  );
 
-  const calculatePracticeStreak = (answers: UserAnswer[]) => {
-    if (answers.length === 0) return 0;
-
-    const dates = answers
-      .map((a) => (a.timestamp ? new Date(a.timestamp).toDateString() : null))
-      .filter((d): d is string => d !== null)
-      .reverse();
-
-    const uniqueDates = Array.from(new Set(dates));
-    let streak = 0;
-    let currentDate = new Date();
-
-    for (const date of uniqueDates) {
-      const answerDate = new Date(date);
-      const diffDays = Math.floor(
-        (currentDate.getTime() - answerDate.getTime()) / (1000 * 60 * 60 * 24),
-      );
-
-      if (diffDays === streak || diffDays === streak + 1) {
-        streak++;
-        currentDate = new Date(answerDate);
-      } else {
-        break;
-      }
-    }
-    return streak;
-  };
-
-  const calculateAchievements = (answers: UserAnswer[], streak: number) => {
-    const list: Achievement[] = [];
-    if (answers.length >= 10)
-      list.push({
-        id: "first_10",
-        name: "First Steps",
-        icon: "🎯",
-        description: "Answered 10 questions",
-      });
-    if (answers.length >= 50)
-      list.push({
-        id: "half_century",
-        name: "Half Century",
-        icon: "🏆",
-        description: "Answered 50 questions",
-      });
-    if (answers.length >= 100)
-      list.push({
-        id: "century",
-        name: "Century",
-        icon: "💯",
-        description: "Answered 100 questions",
-      });
-    if (streak >= 3)
-      list.push({
-        id: "streak_3",
-        name: "3-Day Streak",
-        icon: "🔥",
-        description: "Practiced 3 days in a row",
-      });
-    if (streak >= 7)
-      list.push({
-        id: "streak_7",
-        name: "Week Warrior",
-        icon: "⚡",
-        description: "Practiced 7 days in a row",
-      });
-    if (streak >= 30)
-      list.push({
-        id: "streak_30",
-        name: "Monthly Master",
-        icon: "👑",
-        description: "Practiced 30 days in a row",
-      });
-
-    const correctAnswers = answers.filter((a) => a.isCorrect).length;
-    if (correctAnswers >= 20 && correctAnswers / answers.length >= 0.8) {
-      list.push({
+  const badges = useMemo((): Badge[] => {
+    const n = totalQuestions;
+    const s = practiceStreak;
+    return [
+      { id: "first_10", name: "First Steps", icon: "🎯", description: "Answer 10 questions", earned: n >= 10 },
+      { id: "half_century", name: "Half Century", icon: "🏅", description: "Answer 50 questions", earned: n >= 50 },
+      { id: "century", name: "Century", icon: "💯", description: "Answer 100 questions", earned: n >= 100 },
+      { id: "streak_3", name: "3-Day Streak", icon: "🔥", description: "Practice 3 days in a row", earned: s >= 3 },
+      { id: "streak_7", name: "Week Warrior", icon: "⚡", description: "Practice 7 days in a row", earned: s >= 7 },
+      { id: "streak_30", name: "Monthly Master", icon: "👑", description: "Practice 30 days in a row", earned: s >= 30 },
+      {
         id: "accuracy_master",
-        name: "Accuracy Master",
+        name: "Sharpshooter",
         icon: "🎯",
-        description: "80%+ accuracy with 20+ questions",
-      });
-    }
-    return list;
-  };
+        description: "80%+ accuracy over 20+ answers",
+        earned: correctCount >= 20 && n > 0 && correctCount / n >= 0.8,
+      },
+    ];
+  }, [totalQuestions, practiceStreak, correctCount]);
 
-  const getWeakAreas = useCallback(() => {
+  const domainStats = useMemo(() => {
     if (!userAnswers.length) return [];
-    const domainStats: Record<string, { correct: number; total: number }> = {};
+    const stats: Record<string, { correct: number; total: number }> = {};
     userAnswers.forEach((answer) => {
       const domain = answer.domain || "General";
-      if (!domainStats[domain]) domainStats[domain] = { correct: 0, total: 0 };
-      domainStats[domain].total++;
-      if (answer.isCorrect) domainStats[domain].correct++;
+      stats[domain] ??= { correct: 0, total: 0 };
+      stats[domain].total++;
+      if (answer.isCorrect) stats[domain].correct++;
     });
-
-    return Object.entries(domainStats)
-      .map(([domain, stats]) => ({
+    return Object.entries(stats)
+      .map(([domain, s]) => ({
         domain,
-        accuracy: (stats.correct / stats.total) * 100,
-        total: stats.total,
+        math: isMathDomain(domain),
+        accuracy: (s.correct / s.total) * 100,
+        share: (s.total / userAnswers.length) * 100,
+        total: s.total,
       }))
-      .filter((item) => item.total >= 3)
-      .sort((a, b) => a.accuracy - b.accuracy)
-      .slice(0, 3);
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 6);
   }, [userAnswers]);
 
-  const getSuggestedFocus = () => {
-    const weakAreas = getWeakAreas();
-    if (weakAreas.length === 0)
-      return "Start practicing to get personalized recommendations";
-    return `Focus on ${weakAreas[0].domain} (${Math.round(
-      weakAreas[0].accuracy,
-    )}% accuracy)`;
-  };
+  const weakest = useMemo(
+    () =>
+      [...domainStats]
+        .filter((d) => d.total >= 3)
+        .sort((a, b) => a.accuracy - b.accuracy)[0],
+    [domainStats],
+  );
 
-  const getMotivationalMessage = () => {
-    if (practiceStreak >= 7) return "You're on fire! 🔥";
-    if (practiceStreak >= 3) return "Amazing consistency.";
-    if (totalQuestions >= 100) return "Century club member.";
-    if (totalQuestions >= 50) return "Building great habits.";
-    if (totalQuestions >= 10) return "Great start.";
-    return "Your journey begins now.";
-  };
+  const practice30 = useMemo(() => {
+    const counts: Record<string, number> = {};
+    userAnswers.forEach((answer) => {
+      if (!answer.timestamp) return;
+      const key = new Date(answer.timestamp).toDateString();
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    const days: { date: string; count: number }[] = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = d.toDateString();
+      days.push({ date: key, count: counts[key] || 0 });
+    }
+    return days;
+  }, [userAnswers]);
 
-  const getMotivationalSubtext = () => {
-    if (practiceStreak >= 7)
-      return `${practiceStreak} day streak — keep the momentum going.`;
-    if (practiceStreak >= 3)
-      return `${practiceStreak} days in a row — building a strong foundation.`;
-    if (totalQuestions >= 100)
-      return `${totalQuestions} questions answered — dedication pays off.`;
-    if (totalQuestions >= 50)
-      return `${totalQuestions} questions down — making real progress.`;
-    if (totalQuestions >= 10)
-      return `${totalQuestions} questions completed — every answer counts.`;
-    return "Start your SAT prep journey today.";
-  };
-
-  const getStudyPlan = (): StudyPlanItem[] => {
+  const studyPlan = useMemo((): StudyPlanItem[] => {
     const hour = new Date().getHours();
-    const weakAreas = getWeakAreas();
-    const focusArea =
-      weakAreas.length > 0 ? weakAreas[0]?.domain : "Reading & Writing";
-
+    const focus = weakest?.domain ?? "Reading & Writing";
+    const focusHref = weakest?.math ? "/question-rush/math" : warmupHref;
     if (hour < 12) {
       return [
-        {
-          title: `Practice ${focusArea}`,
-          duration: "15 min",
-          type: "Practice",
-        },
-        { title: "Review mistakes", duration: "10 min", type: "Review" },
-        { title: "Quick vocab drill", duration: "5 min", type: "Drill" },
+        { title: `Practice ${focus}`, duration: "15 min", type: "Practice", href: focusHref },
+        { title: "Review mistakes", duration: "10 min", type: "Review", href: "/history" },
+        { title: "Quick vocab drill", duration: "5 min", type: "Drill", href: "/vocabulary" },
       ];
-    } else if (hour < 18) {
+    }
+    if (hour < 18) {
       return [
-        {
-          title: "Full practice session",
-          duration: "30 min",
-          type: "Practice",
-        },
-        { title: "Analyze weak areas", duration: "15 min", type: "Analysis" },
-        { title: "Take a short break", duration: "5 min", type: "Break" },
+        { title: "Today's daily mix", duration: "25 min", type: "Practice", href: "/question-rush/daily" },
+        { title: "Analyze weak areas", duration: "15 min", type: "Analysis", href: "/analytics" },
+        { title: "Quick vocab drill", duration: "5 min", type: "Drill", href: "/vocabulary" },
       ];
     }
     return [
-      { title: "Light review session", duration: "20 min", type: "Review" },
-      { title: "Study flashcards", duration: "10 min", type: "Study" },
-      { title: "Plan tomorrow's goals", duration: "5 min", type: "Planning" },
+      { title: "Light review session", duration: "20 min", type: "Review", href: "/history" },
+      { title: "Study flashcards", duration: "10 min", type: "Study", href: "/vocabulary" },
+      { title: `Warm up on ${focus}`, duration: "5 min", type: "Practice", href: focusHref },
     ];
-  };
+  }, [weakest, warmupHref]);
 
-  const getLeaderboardPosition = () => {
-    const accuracy =
-      userAnswers.length > 0
-        ? (userAnswers.filter((a) => a.isCorrect).length / userAnswers.length) *
-          100
-        : 0;
-    return Math.max(1, Math.floor(1000 - (totalQuestions * accuracy) / 10));
-  };
-
-  const getLeaderboardPercentile = () =>
-    Math.max(1, Math.round((1 - getLeaderboardPosition() / 1000) * 100));
-
-  const getPointsToNextRank = () =>
-    Math.max(0, (getLeaderboardPosition() - 1) * 10);
-
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour >= 0 && hour < 5) return "Good night";
-    if (hour >= 5 && hour < 12) return "Good morning";
-    if (hour >= 12 && hour < 17) return "Good afternoon";
-    if (hour >= 17 && hour < 21) return "Good evening";
-    return "Good night";
-  };
-
+  // --- Mutations ---
   const handleExamDateUpdate = async (
     dateInput: string = newExamDate,
   ): Promise<boolean> => {
     const user = auth?.currentUser;
-    if (!user || !db || !dateInput || isSavingExamDate) return false;
-
+    if (!user || !db || isSavingExamDate) return false;
+    if (!dateInput) {
+      setExamError("Pick a date first.");
+      return false;
+    }
     const examDate = parseLocalDate(dateInput);
-    if (!examDate || getDaysUntil(examDate) < 0) return false;
+    if (!examDate || getDaysUntil(examDate) < 0) {
+      setExamError("That date has already passed.");
+      return false;
+    }
 
     setIsSavingExamDate(true);
+    setExamError(null);
     try {
       const iso = examDate.toISOString();
       await updateDoc(doc(db, "users", user.uid), { satTestDates: [iso] });
@@ -926,7 +503,6 @@ export default function HomePage() {
       try {
         localStorage.setItem("cachedUserData", JSON.stringify(updated));
       } catch {}
-
       applyExamDates([iso]);
       setShowExamDatePopup(false);
       setIsEditingExamDate(false);
@@ -934,6 +510,7 @@ export default function HomePage() {
       return true;
     } catch (error) {
       console.error("Error updating exam date:", error);
+      setExamError("Couldn't save. Try again.");
       return false;
     } finally {
       setIsSavingExamDate(false);
@@ -941,10 +518,10 @@ export default function HomePage() {
   };
 
   const handleScoreUpdate = async () => {
-    if (!auth?.currentUser || newScore === "") return;
+    if (!auth?.currentUser) return;
     const scoreValue = parseInt(newScore, 10);
     if (isNaN(scoreValue) || scoreValue < 400 || scoreValue > 1600) {
-      alert("Please enter a valid SAT score between 400 and 1600.");
+      setScoreError("Enter a score from 400 to 1600.");
       return;
     }
     try {
@@ -952,15 +529,17 @@ export default function HomePage() {
       setUserData({ ...userData, bestTotalScore: scoreValue });
       setIsEditingScore(false);
       setNewScore("");
+      setScoreError(null);
     } catch (error) {
       console.error("Error updating score:", error);
+      setScoreError("Couldn't save. Try again.");
     }
   };
 
   const handleGoalUpdate = async () => {
-    if (!auth?.currentUser || newGoal === "") return;
+    if (!auth?.currentUser) return;
     const goalValue = parseInt(newGoal, 10);
-    if (isNaN(goalValue) || goalValue <= 0) return;
+    if (isNaN(goalValue) || goalValue <= 0 || goalValue > 500) return;
     try {
       await updateUserProfile({ dailyGoal: goalValue });
       setDailyGoal(goalValue);
@@ -971,106 +550,41 @@ export default function HomePage() {
     }
   };
 
-  const getDomainStats = useMemo((): DomainStat[] => {
-    if (!userAnswers.length) return [];
-    const domainStats: Record<string, { correct: number; total: number }> = {};
-    userAnswers.forEach((answer) => {
-      const domain = answer.domain || "General";
-      if (!domainStats[domain]) domainStats[domain] = { correct: 0, total: 0 };
-      domainStats[domain].total++;
-      if (answer.isCorrect) domainStats[domain].correct++;
-    });
-
-    const total = userAnswers.length;
-    return Object.entries(domainStats)
-      .map(([domain, stats]) => ({
-        domain,
-        type: /math/i.test(domain)
-          ? ("Math" as const)
-          : ("Reading & Writing" as const),
-        accuracy: (stats.correct / stats.total) * 100,
-        share: (stats.total / total) * 100,
-        total: stats.total,
-      }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 5);
-  }, [userAnswers]);
-
-  const getPractice30DayData = useMemo(() => {
-    const days: { date: string; count: number }[] = [];
-    const counts: Record<string, number> = {};
-
-    userAnswers.forEach((answer) => {
-      if (!answer.timestamp) return;
-      const key = new Date(answer.timestamp).toDateString();
-      counts[key] = (counts[key] || 0) + 1;
-    });
-
-    for (let i = 29; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const key = d.toDateString();
-      days.push({ date: key, count: counts[key] || 0 });
-    }
-
-    return {
-      days,
-      total: days.reduce((sum, d) => sum + d.count, 0),
-      max: Math.max(...days.map((d) => d.count), 1),
-    };
-  }, [userAnswers]);
-
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-white px-2 pb-24 pt-28 font-sans antialiased md:px-6 lg:px-10">
-        <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-10 space-y-4">
-            <div className="h-4 w-40 animate-pulse rounded-full bg-[#f5f5f7]" />
-            <div className="h-14 w-full max-w-xl animate-pulse rounded-2xl bg-[#f5f5f7]" />
-          </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-6 md:gap-4">
-            <div className="h-72 animate-pulse rounded-[28px] bg-[#ececf0] md:col-span-4" />
-            <div className="h-72 animate-pulse rounded-[28px] bg-[#f5f5f7] md:col-span-2" />
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-56 animate-pulse rounded-[28px] bg-[#f5f5f7] md:col-span-2"
-              />
-            ))}
-          </div>
+      <div className="mx-auto w-full max-w-[1120px] pt-6" aria-busy="true">
+        <div className="h-4 w-40 animate-pulse rounded-full bg-[#f5f5f7]" />
+        <div className="mt-4 h-14 w-full max-w-xl animate-pulse rounded-2xl bg-[#f5f5f7]" />
+        <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-12">
+          <div className="h-72 animate-pulse rounded-[28px] bg-[#f5f5f7] md:col-span-6" />
+          <div className="h-72 animate-pulse rounded-[28px] bg-[#f5f5f7] md:col-span-3" />
+          <div className="h-72 animate-pulse rounded-[28px] bg-[#f5f5f7] md:col-span-3" />
         </div>
-      </main>
+      </div>
     );
   }
 
   const userName =
-    userData?.name || userData?.email?.split("@")[0] || "Student";
-  const currentScore =
-    userData?.bestTotalScore ||
-    (userData?.bestRwScore && userData?.bestMathScore
-      ? userData.bestRwScore + userData.bestMathScore
-      : "—");
-  const weakAreas = getWeakAreas();
-  const domainStats = getDomainStats;
-  const practice30 = getPractice30DayData;
-  const studyPlan = getStudyPlan();
+    userData?.name?.split(" ")[0] ||
+    userData?.email?.split("@")[0] ||
+    null;
+  const rw = userData?.bestRwScore;
+  const math = userData?.bestMathScore;
+  const bestScore =
+    userData?.bestTotalScore || (rw && math ? rw + math : null);
 
-  // Derived display values
-  const todayCount = practice30.days[practice30.days.length - 1]?.count ?? 0;
+  const todayCount = practice30[practice30.length - 1]?.count ?? 0;
   const goalProgress = dailyGoal > 0 ? Math.min(1, todayCount / dailyGoal) : 0;
   const remaining = Math.max(0, dailyGoal - todayCount);
 
-  const chartDays = practice30.days.slice(-Number(range));
+  const chartDays = practice30.slice(-Number(range));
   const chartTotal = chartDays.reduce((sum, d) => sum + d.count, 0);
   const chartMax = Math.max(...chartDays.map((d) => d.count), dailyGoal, 1);
   const goalPct = (dailyGoal / chartMax) * 100;
   const hovered = hover !== null ? chartDays[hover] : null;
   const shortDate = (s: string) =>
-    new Date(s).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    });
-  const last7 = practice30.days.slice(-7);
+    new Date(s).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const last7 = practice30.slice(-7);
 
   const todayLabel = new Date().toLocaleDateString(undefined, {
     weekday: "long",
@@ -1084,538 +598,442 @@ export default function HomePage() {
         year: "numeric",
       })
     : null;
-  const numericScore = typeof currentScore === "number" ? currentScore : null;
+
+  const lede =
+    practiceStreak >= 3
+      ? `${practiceStreak} days in a row. Keep the streak alive.`
+      : totalQuestions >= 10
+        ? `${totalQuestions.toLocaleString()} questions answered so far. Every one counts.`
+        : isAuthenticated
+          ? "A few questions a day adds up fast. Start with today's warmup."
+          : "Free Digital SAT practice with real-format questions and instant explanations.";
+
+  const earnedCount = badges.filter((b) => b.earned).length;
 
   return (
-    <main className="min-h-screen bg-white font-sans antialiased selection:bg-gray-200 selection:text-black">
-      <motion.div
-        variants={container}
-        initial={reduce ? false : "hidden"}
-        animate="show"
-        className="mx-auto w-full max-w-6xl px-2 pb-24 pt-4 md:px-6 md:pt-8 lg:px-10"
-        style={{ paddingLeft: "2px", paddingRight: "2px" }}
-      >
-        {/* ---------- Header ---------- */}
-        <motion.header variants={item} className="mb-10 md:mb-14">
-          <p className="mb-3 text-[15px] font-medium tracking-[-0.01em] text-[#86868b]">
+    <MpPage>
+      {!isAuthenticated && <MpSignInBanner what="your streak, scores and progress" />}
+
+      {/* ---------- Hero ---------- */}
+      <Rise as="header" className="mb-10 flex items-end justify-between gap-6 md:mb-14">
+        <div className="min-w-0">
+          <p className="mp-eyebrow mb-3" style={{ color: HUES.blue.c }}>
             {todayLabel}
           </p>
-          <h1 className="max-w-4xl text-[42px] font-medium leading-[1.05] tracking-[-0.035em] text-[#1d1d1f] md:text-[68px]">
-            {getGreeting()}, {userName}.
+          <h1 className="mp-display">
+            {userName ? `${getGreeting()}, ${userName}.` : `${getGreeting()}.`}
           </h1>
-          <p
-            className="mt-4 max-w-2xl font-eb-garamond text-lg text-[#86868b] md:text-xl"
-            style={{ letterSpacing: "-0.01em" }}
-          >
-            {getMotivationalMessage()} {getMotivationalSubtext()}
-          </p>
-          <div className="-ml-1.5 mt-6 flex flex-wrap items-center gap-x-1 gap-y-2">
-            <DarkPill onClick={handleFullPracticeClick}>
-              Full Practice Session
-            </DarkPill>
-            <SoftPill href={warmupHref}>5-Minute Warmup</SoftPill>
-            <SoftPill href="/history">Review Practice History</SoftPill>
+          <p className="mp-lede mt-4 max-w-[34rem]">{lede}</p>
+          <div className="mt-7 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => router.push("/question-rush?configure=rw")}
+              className="mp-btn mp-btn--ink mp-press"
+            >
+              Start practicing
+            </button>
+            <Link href={warmupHref} className="mp-btn mp-btn--soft mp-press">
+              <Zap className="h-4 w-4" style={{ color: HUES.orange.c }} fill={HUES.orange.c} />
+              5-minute warmup
+            </Link>
+            <Link href="/question-rush/daily" className="mp-btn mp-btn--soft mp-press">
+              Today&apos;s mix
+            </Link>
           </div>
-        </motion.header>
+        </div>
+        <img
+          src="/character/moriprep.png"
+          alt=""
+          className="pointer-events-none hidden w-[220px] shrink-0 select-none object-contain lg:block xl:w-[260px]"
+        />
+      </Rise>
 
-        {/* ---------- Bento ---------- */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-6 md:gap-4">
-          {/* Today */}
-          <Card dark className="md:col-span-4">
-            <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#0080FF]/25 blur-3xl" />
-            <div className="relative z-10 flex h-full min-h-[268px] flex-col justify-between gap-8 md:flex-row md:items-center">
-              <div className="flex flex-1 flex-col justify-between gap-8 self-stretch">
-                <div>
-                  <Label dark>Today</Label>
-                  <h2 className="mt-3 text-[44px] font-medium leading-[1.02] tracking-tighter md:text-[56px]">
-                    {remaining > 0 ? (
-                      <>
-                        <CountUp value={remaining} /> to go.
-                      </>
-                    ) : (
-                      "Goal reached."
-                    )}
-                  </h2>
-                  <p className="mt-3 max-w-sm text-[15px] leading-snug text-white/55">
-                    {todayCount} of {dailyGoal} questions answered.{" "}
-                    {remaining > 0
-                      ? "Keep going to hit your daily goal."
-                      : "Anything more is a bonus."}
-                  </p>
-                </div>
-
-                <div className="min-h-[44px]">
-                  <AnimatePresence mode="wait" initial={false}>
-                    {isEditingGoal ? (
-                      <motion.div
-                        key="edit"
-                        {...swap}
-                        className="flex flex-wrap items-center gap-2"
-                      >
-                        <input
-                          type="number"
-                          value={newGoal}
-                          onChange={(e) => setNewGoal(e.target.value)}
-                          placeholder={String(dailyGoal)}
-                          className={`${inputDark} w-28`}
-                          autoFocus
-                        />
-                        <button onClick={handleGoalUpdate} className={saveDark}>
-                          Save goal
-                        </button>
-                        <button
-                          onClick={() => {
-                            setIsEditingGoal(false);
-                            setNewGoal("");
-                          }}
-                          className={cancelDark}
-                        >
-                          Cancel
-                        </button>
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="view"
-                        {...swap}
-                        className="flex flex-wrap items-center gap-2"
-                      >
-                        <motion.div
-                          whileHover={{ scale: 1.03 }}
-                          whileTap={{ scale: 0.97 }}
-                          transition={spring}
-                        >
-                          <Link
-                            href="/question-rush/daily"
-                            className="flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-medium tracking-[-0.01em] text-[#1d1d1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DA3FF]"
-                          >
-                            Continue practicing
-                          </Link>
-                        </motion.div>
-                        <motion.button
-                          type="button"
-                          onClick={() => setIsEditingGoal(true)}
-                          whileHover={{ scale: 1.03 }}
-                          whileTap={{ scale: 0.97 }}
-                          transition={spring}
-                          className="h-11 rounded-full bg-white/10 px-5 text-[14px] font-medium text-white/80 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DA3FF]"
-                        >
-                          Edit daily goal
-                        </motion.button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-
-              <div className="relative flex shrink-0 items-center justify-center self-center">
-                <Ring progress={goalProgress} />
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <CountUp
-                    value={Math.round(goalProgress * 100)}
-                    suffix="%"
-                    className="text-[40px] font-medium leading-none tracking-tighter"
-                  />
-                  <span className="mt-1.5 text-[13px] text-white/50">
-                    of daily goal
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          {/* Exam countdown */}
-          <Card className="md:col-span-2">
-            <div className="flex items-start justify-between">
-              <Label>Exam in</Label>
-              {!isEditingExamDate && (
-                <IconButton
-                  label="Change exam date"
-                  onClick={() => setIsEditingExamDate(true)}
-                >
-                  <PencilIcon />
-                </IconButton>
+      {/* ---------- Today / exam / score ---------- */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
+        <Rise className="mp-card flex flex-col gap-6 sm:flex-row sm:items-center md:col-span-2 lg:col-span-6">
+          <div className="flex min-w-0 flex-1 flex-col self-stretch">
+            <CardHead icon={Target} hue="green" label="Today's goal" />
+            <h2 className="mt-6 text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] md:text-[48px]">
+              {remaining > 0 ? (
+                <>
+                  <CountUp value={remaining} /> to go.
+                </>
+              ) : (
+                "Goal reached."
               )}
-            </div>
-            <div className="mt-12 min-h-[120px] md:mt-16">
+            </h2>
+            <p className="mt-2 text-[15px] text-[var(--mp-muted)]">
+              {todayCount} of {dailyGoal} questions today.{" "}
+              {remaining > 0 ? "You've got this." : "Anything more is a bonus."}
+            </p>
+            <div className="mt-auto min-h-[46px] pt-6">
               <AnimatePresence mode="wait" initial={false}>
-                {isEditingExamDate ? (
-                  <motion.div
+                {isEditingGoal ? (
+                  <motion.form
                     key="edit"
                     {...swap}
-                    className="flex flex-col gap-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleGoalUpdate();
+                    }}
+                    className="flex flex-wrap items-center gap-2"
                   >
+                    <label className="sr-only" htmlFor="goal-input">
+                      Daily goal
+                    </label>
                     <input
-                      type="date"
-                      value={newExamDate}
-                      onChange={(e) => setNewExamDate(e.target.value)}
-                      className={inputLight}
+                      id="goal-input"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={500}
+                      value={newGoal}
+                      onChange={(e) => setNewGoal(e.target.value)}
+                      placeholder={String(dailyGoal)}
+                      className="mp-input w-24"
+                      autoFocus
                     />
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleExamDateUpdate()}
-                        disabled={isSavingExamDate}
-                        className={saveLight}
-                      >
-                        {isSavingExamDate ? "Saving…" : "Save date"}
-                      </button>
-                      <button
-                        onClick={() => {
-                          setIsEditingExamDate(false);
-                          setNewExamDate("");
-                        }}
-                        className={cancelLight}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </motion.div>
+                    <button type="submit" className="mp-btn mp-btn--ink mp-btn--sm mp-press">
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditingGoal(false);
+                        setNewGoal("");
+                      }}
+                      className="mp-btn mp-btn--white mp-btn--sm mp-press"
+                    >
+                      Cancel
+                    </button>
+                  </motion.form>
                 ) : (
-                  <motion.div key="view" {...swap}>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-[72px] font-medium leading-none tracking-[-0.045em]">
-                        {timeToExam ? <CountUp value={timeToExam.days} /> : "—"}
-                      </span>
-                      <span className="text-[17px] text-[#86868b]">days</span>
-                    </div>
-                    <p className="mt-3 text-[15px] text-[#86868b]">
-                      {examLabel ?? "No exam date set yet."}
-                    </p>
+                  <motion.div key="view" {...swap} className="flex flex-wrap items-center gap-2">
+                    <Link href="/question-rush/daily" className="mp-btn mp-btn--ink mp-btn--sm mp-press">
+                      Continue
+                    </Link>
+                    {isAuthenticated && (
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingGoal(true)}
+                        className="mp-btn mp-btn--white mp-btn--sm mp-press"
+                      >
+                        Edit goal
+                      </button>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
-          </Card>
+          </div>
+          <div className="self-center">
+            <MpRing value={goalProgress} hue="green" size={168} stroke={16}>
+              <div>
+                <CountUp
+                  value={Math.round(goalProgress * 100)}
+                  suffix="%"
+                  className="mp-num block text-[36px]"
+                />
+                <span className="mt-1 block text-[12px] text-[var(--mp-muted)]">of goal</span>
+              </div>
+            </MpRing>
+          </div>
+        </Rise>
 
-          {/* Best score */}
-          <Card className="md:col-span-2">
-            <div className="flex items-start justify-between">
-              <Label>Target / best score</Label>
+        {/* Exam countdown */}
+        <Rise className="mp-card flex flex-col lg:col-span-3">
+          <CardHead icon={CalendarDays} hue="blue" label="Exam in">
+            {isAuthenticated && !isEditingExamDate && (
+              <IconButton label="Change exam date" onClick={() => setIsEditingExamDate(true)}>
+                <Pencil className="h-3.5 w-3.5" />
+              </IconButton>
+            )}
+          </CardHead>
+          <div className="mt-auto pt-10">
+            <AnimatePresence mode="wait" initial={false}>
+              {isEditingExamDate ? (
+                <motion.form
+                  key="edit"
+                  {...swap}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleExamDateUpdate();
+                  }}
+                  className="flex flex-col gap-2.5"
+                >
+                  <label className="sr-only" htmlFor="exam-input">
+                    Exam date
+                  </label>
+                  <input
+                    id="exam-input"
+                    type="date"
+                    value={newExamDate}
+                    onChange={(e) => {
+                      setNewExamDate(e.target.value);
+                      setExamError(null);
+                    }}
+                    className="mp-input"
+                  />
+                  {examError && (
+                    <p role="alert" className="text-[13px] font-medium text-[var(--mp-red)]">
+                      {examError}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <button type="submit" disabled={isSavingExamDate} className="mp-btn mp-btn--ink mp-btn--sm mp-press">
+                      {isSavingExamDate ? "Saving…" : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditingExamDate(false);
+                        setNewExamDate("");
+                        setExamError(null);
+                      }}
+                      className="mp-btn mp-btn--white mp-btn--sm mp-press"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </motion.form>
+              ) : (
+                <motion.div key="view" {...swap}>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="mp-num text-[64px]" style={{ color: timeToExam ? HUES.blue.c : undefined }}>
+                      {timeToExam ? <CountUp value={timeToExam.days} /> : <span className="font-medium text-[var(--mp-faint)]">–</span>}
+                    </span>
+                    <span className="text-[15px] font-medium text-[var(--mp-muted)]">
+                      {timeToExam?.days === 1 ? "day" : "days"}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[14px] text-[var(--mp-muted)]">
+                    {examLabel ?? (isAuthenticated ? "Set your test date." : "Sign in to set a date.")}
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </Rise>
+
+        {/* Best score */}
+        <Rise className="mp-card flex flex-col lg:col-span-3">
+          <CardHead icon={Trophy} hue="purple" label="Best score">
+            {isAuthenticated && (
               <div className="flex items-center gap-1.5">
                 <IconButton
                   label={hideScore ? "Show score" : "Hide score"}
                   onClick={() => setHideScore((v) => !v)}
                 >
-                  {hideScore ? <EyeIcon /> : <EyeOffIcon />}
+                  {hideScore ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                 </IconButton>
                 {!isEditingScore && (
-                  <IconButton
-                    label="Edit score"
-                    onClick={() => setIsEditingScore(true)}
-                  >
-                    <PencilIcon />
+                  <IconButton label="Edit score" onClick={() => setIsEditingScore(true)}>
+                    <Pencil className="h-3.5 w-3.5" />
                   </IconButton>
                 )}
               </div>
-            </div>
-
-            <div className="mt-8 min-h-[56px]">
-              <AnimatePresence mode="wait" initial={false}>
-                {isEditingScore ? (
-                  <motion.div
-                    key="edit"
-                    {...swap}
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    <input
-                      type="number"
-                      value={newScore}
-                      onChange={(e) => setNewScore(e.target.value)}
-                      placeholder="1600"
-                      className={`${inputLight} w-28`}
-                      autoFocus
-                    />
-                    <button onClick={handleScoreUpdate} className={saveLight}>
+            )}
+          </CardHead>
+          <div className="mt-auto pt-8">
+            <AnimatePresence mode="wait" initial={false}>
+              {isEditingScore ? (
+                <motion.form
+                  key="edit"
+                  {...swap}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleScoreUpdate();
+                  }}
+                  className="flex flex-col gap-2.5"
+                >
+                  <label className="sr-only" htmlFor="score-input">
+                    Best total score
+                  </label>
+                  <input
+                    id="score-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={400}
+                    max={1600}
+                    step={10}
+                    value={newScore}
+                    onChange={(e) => {
+                      setNewScore(e.target.value);
+                      setScoreError(null);
+                    }}
+                    placeholder="1600"
+                    className="mp-input"
+                    autoFocus
+                  />
+                  {scoreError && (
+                    <p role="alert" className="text-[13px] font-medium text-[var(--mp-red)]">
+                      {scoreError}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <button type="submit" className="mp-btn mp-btn--ink mp-btn--sm mp-press">
                       Save
                     </button>
                     <button
+                      type="button"
                       onClick={() => {
                         setIsEditingScore(false);
                         setNewScore("");
+                        setScoreError(null);
                       }}
-                      className={cancelLight}
+                      className="mp-btn mp-btn--white mp-btn--sm mp-press"
                     >
                       Cancel
                     </button>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="view"
-                    {...swap}
-                    className="flex items-baseline gap-2"
-                  >
-                    <span className="text-[56px] font-medium leading-none tracking-[-0.04em]">
-                      {hideScore ? (
-                        "••••"
-                      ) : numericScore !== null ? (
-                        <CountUp value={numericScore} grouping={false} />
-                      ) : (
-                        currentScore
-                      )}
-                    </span>
-                    <span className="text-[15px] text-[#86868b]">/1600</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="mt-7 space-y-4">
-              {[
-                {
-                  label: "Reading & Writing",
-                  value: userData?.bestRwScore,
-                  color: C.green,
-                },
-                {
-                  label: "Math",
-                  value: userData?.bestMathScore,
-                  color: C.blue,
-                },
-              ].map((row, i) => (
-                <div key={row.label}>
-                  <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
-                    <span className="text-[#86868b]">{row.label}</span>
-                    <span className="font-medium tabular-nums text-[#1d1d1f]">
-                      {hideScore ? "•••" : row.value || "—"}
-                    </span>
                   </div>
-                  <div className="h-1 overflow-hidden rounded-full bg-black/[0.07]">
-                    <motion.div
-                      className="h-full rounded-full"
-                      style={{ backgroundColor: row.color }}
-                      initial={reduce ? false : { width: 0 }}
-                      animate={{
-                        width:
-                          hideScore || !row.value
-                            ? "0%"
-                            : `${Math.min(100, (row.value / 800) * 100)}%`,
-                      }}
-                      transition={{ duration: 1.1, ease, delay: 0.4 + i * 0.1 }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          {/* Streak */}
-          <Card className="md:col-span-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="flex h-8 w-8 items-center justify-center rounded-full text-white"
-                style={{ backgroundColor: C.orange }}
-              >
-                <FlameIcon />
-              </span>
-              <Label>Current streak</Label>
-            </div>
-            <div className="mt-8 flex items-baseline gap-2">
-              <CountUp
-                value={practiceStreak}
-                className="text-[72px] font-medium leading-none tracking-[-0.045em]"
-              />
-              <span className="text-[17px] text-[#86868b]">
-                {practiceStreak === 1 ? "day" : "days"}
-              </span>
-            </div>
-            <div className="mt-8 flex items-end justify-between">
-              {last7.map((d, i) => {
-                const active = d.count > 0;
-                const isToday = i === last7.length - 1;
-                return (
-                  <div
-                    key={d.date}
-                    className="flex flex-col items-center gap-2"
-                  >
-                    <motion.span
-                      initial={reduce ? false : { scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ ...spring, delay: 0.5 + i * 0.06 }}
-                      className={`block h-7 w-7 rounded-full ${
-                        active ? "" : "bg-black/[0.07]"
-                      } ${isToday ? "ring-2 ring-[#1d1d1f]/20 ring-offset-2 ring-offset-[#f5f5f7]" : ""}`}
-                      style={active ? { backgroundColor: C.orange } : undefined}
-                    />
-                    <span className="text-[11px] font-medium text-[#86868b]">
-                      {new Date(d.date).toLocaleDateString(undefined, {
-                        weekday: "narrow",
-                      })}
+                </motion.form>
+              ) : (
+                <motion.div key="view" {...swap}>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="mp-num text-[56px]" style={{ color: bestScore && !hideScore ? HUES.purple.c : undefined }}>
+                      {hideScore ? "••••" : bestScore ? <CountUp value={bestScore} grouping={false} /> : <span className="font-medium text-[var(--mp-faint)]">–</span>}
                     </span>
+                    <span className="text-[15px] font-medium text-[var(--mp-muted)]">/1600</span>
                   </div>
-                );
-              })}
-            </div>
-          </Card>
-
-          {/* This week + total */}
-          <Card className="md:col-span-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="flex h-8 w-8 items-center justify-center rounded-full text-white"
-                style={{ backgroundColor: C.blue }}
-              >
-                <CalendarIcon />
-              </span>
-              <Label>This week</Label>
-            </div>
-            <div className="mt-8 flex items-baseline gap-2">
-              <CountUp
-                value={weeklyQuestions}
-                className="text-[72px] font-medium leading-none tracking-[-0.045em]"
-              />
-              <span className="text-[17px] text-[#86868b]">questions</span>
-            </div>
-            <div className="mt-8 flex items-center justify-between rounded-2xl bg-white px-4 py-3.5 shadow-[0_0_0_1px_rgba(0,0,0,0.04)]">
-              <span className="text-[14px] text-[#86868b]">Total solved</span>
-              <CountUp
-                value={totalQuestions}
-                className="text-[17px] font-medium tabular-nums"
-              />
-            </div>
-          </Card>
-
-          {/* Domain performance */}
-          <Card className="md:col-span-4">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[22px] font-medium tracking-[-0.02em]">
-                Domain performance
-              </h2>
-              <p className="text-[14px] text-[#86868b]">
-                Accuracy and share of your practice
-              </p>
-            </div>
-
-            {domainStats.length > 0 ? (
-              <ul className="space-y-5">
-                {domainStats.map((row, i) => (
-                  <li key={row.domain}>
-                    <div className="mb-2 flex items-end justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="truncate text-[16px] font-medium tracking-[-0.01em]">
-                          {row.domain}
-                        </p>
-                        <p className="mt-0.5 text-[13px] text-[#86868b]">
-                          {row.type}, {row.share.toFixed(1)}% of practice
-                        </p>
+                  <div className="mt-5 space-y-3">
+                    {[
+                      { label: "Reading & Writing", value: rw, hue: "green" as const },
+                      { label: "Math", value: math, hue: "blue" as const },
+                    ].map((row, i) => (
+                      <div key={row.label}>
+                        <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
+                          <span className="text-[var(--mp-muted)]">{row.label}</span>
+                          <span className="font-semibold tabular-nums">
+                            {hideScore ? "•••" : row.value || "—"}
+                          </span>
+                        </div>
+                        <MpBar
+                          value={hideScore || !row.value ? 0 : row.value / 800}
+                          hue={row.hue}
+                          delay={0.3 + i * 0.08}
+                          className="!h-1.5"
+                        />
                       </div>
-                      <CountUp
-                        value={Math.round(row.accuracy)}
-                        suffix="%"
-                        className="text-[22px] font-medium tabular-nums tracking-tight"
-                      />
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-black/[0.07]">
-                      <motion.div
-                        className="h-full rounded-full"
-                        style={{ backgroundColor: accuracyColor(row.accuracy) }}
-                        initial={reduce ? false : { width: 0 }}
-                        animate={{
-                          width: `${Math.max(2, Math.round(row.accuracy))}%`,
-                        }}
-                        transition={{
-                          duration: 1.2,
-                          ease,
-                          delay: 0.3 + i * 0.08,
-                        }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="rounded-2xl bg-white px-6 py-10 text-center shadow-[0_0_0_1px_rgba(0,0,0,0.04)]">
-                <p className="mb-2 text-[15px] text-[#86868b]">
-                  Answer a few practice questions to see your domain breakdown
-                  here.
-                </p>
-                <Link
-                  href="/question-rush"
-                  className="text-[15px] font-medium text-[#0080FF] hover:underline"
-                >
-                  Start a practice module
-                </Link>
-              </div>
-            )}
-
-            {weakAreas.length > 0 && (
-              <Link
-                href="/question-rush"
-                className="group mt-7 flex items-center justify-between rounded-2xl bg-white px-4 py-3.5 shadow-[0_0_0_1px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_12px_24px_-8px_rgba(0,0,0,0.1)]"
-              >
-                <span className="text-[14px]">
-                  <span className="text-[#86868b]">Recommendation </span>
-                  <span className="font-medium">{getSuggestedFocus()}</span>
-                </span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/[0.06] text-[#6e6e73] transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-[#1d1d1f] group-hover:text-white">
-                  <ArrowRightIcon />
-                </span>
-              </Link>
-            )}
-          </Card>
-
-          {/* Recommended today */}
-          <Card className="md:col-span-2">
-            <h2 className="mb-1 text-[22px] font-medium tracking-[-0.02em]">
-              Recommended today
-            </h2>
-            <p className="mb-6 text-[14px] text-[#86868b]">
-              Matched to the time of day.
-            </p>
-            <ul className="space-y-2.5">
-              {studyPlan.map((p, i) => (
-                <motion.li
-                  key={`${p.title}-${i}`}
-                  whileHover={{ x: 3 }}
-                  transition={spring}
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-[15px] font-medium tracking-[-0.01em]">
-                      {p.title}
-                    </p>
-                    <p className="mt-0.5 text-[13px] text-[#86868b]">
-                      {p.type}
-                    </p>
+                    ))}
                   </div>
-                  <span className="shrink-0 rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[12px] font-medium text-[#6e6e73]">
-                    {p.duration}
-                  </span>
-                </motion.li>
-              ))}
-            </ul>
-          </Card>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </Rise>
 
-          {/* Activity chart */}
-          <Card className="md:col-span-6">
+        {/* Streak */}
+        <Rise className="mp-card flex flex-col lg:col-span-4">
+          <CardHead icon={Flame} hue="orange" label="Streak" />
+          <div className="mt-7 flex items-baseline gap-1.5">
+            <CountUp value={practiceStreak} className="mp-num text-[56px]" />
+            <span className="text-[15px] font-medium text-[var(--mp-muted)]">
+              {practiceStreak === 1 ? "day" : "days"}
+            </span>
+          </div>
+          <ol className="mt-6 flex items-end justify-between" aria-label="Last 7 days">
+            {last7.map((d, i) => {
+              const active = d.count > 0;
+              const isToday = i === last7.length - 1;
+              const day = new Date(d.date);
+              return (
+                <li key={d.date} className="flex flex-col items-center gap-2">
+                  <motion.span
+                    initial={reduce ? false : { scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ ...SPRING, delay: 0.3 + i * 0.04 }}
+                    className={`grid h-8 w-8 place-items-center rounded-full ${
+                      isToday ? "ring-2 ring-[var(--mp-orange)]/30 ring-offset-2 ring-offset-[var(--mp-panel)]" : ""
+                    }`}
+                    style={{ background: active ? HUES.orange.c : "rgba(18,18,18,0.07)" }}
+                    title={`${day.toLocaleDateString(undefined, { weekday: "long" })}: ${d.count} answered`}
+                  >
+                    {active && <Flame className="h-3.5 w-3.5 text-white" fill="currentColor" />}
+                  </motion.span>
+                  <span className="text-[11px] font-medium text-[var(--mp-muted)]">
+                    {day.toLocaleDateString(undefined, { weekday: "narrow" })}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Rise>
+
+        {/* This week */}
+        <Rise className="mp-card flex flex-col lg:col-span-4">
+          <CardHead icon={Zap} hue="yellow" label="This week" />
+          <div className="mt-7 flex items-baseline gap-1.5">
+            <CountUp value={weeklyQuestions} className="mp-num text-[56px]" />
+            <span className="text-[15px] font-medium text-[var(--mp-muted)]">questions</span>
+          </div>
+          <div className="mp-inset mt-auto flex items-center justify-between px-4 py-3.5">
+            <span className="text-[14px] text-[var(--mp-muted)]">All time</span>
+            <span className="text-[15px] font-semibold tabular-nums">
+              <CountUp value={totalQuestions} />
+              {totalQuestions > 0 && (
+                <span className="ml-2 font-medium text-[var(--mp-muted)]">
+                  {Math.round((correctCount / totalQuestions) * 100)}% correct
+                </span>
+              )}
+            </span>
+          </div>
+        </Rise>
+
+        {/* Leaderboard teaser: real rank lives on the leaderboard page */}
+        <Rise className="md:col-span-2 lg:col-span-4">
+          <Link
+            href="/leaderboard"
+            className="mp-card mp-press group flex h-full min-h-[220px] flex-col outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-yellow)]"
+          >
+            <CardHead icon={Trophy} hue="yellow" label="Leaderboard" />
+            <p className="mt-7 text-[26px] font-semibold leading-[1.1] tracking-[-0.035em]">
+              See where you rank this week.
+            </p>
+            <p className="mt-2 text-[14px] text-[var(--mp-muted)]">
+              Every correct answer moves you up.
+            </p>
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold" style={{ color: HUES.yellow.d }}>
+              Open leaderboard
+              <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-0.5">
+                →
+              </span>
+            </span>
+          </Link>
+        </Rise>
+      </div>
+
+      {/* ---------- Jump back in ---------- */}
+      <MpSection title="Jump back in." sub="Everything you need for the Digital SAT, and more.">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <MpLaunch href="/question-rush?configure=rw" hue="green" icon={BookOpen} title="Reading & Writing" desc="Four domains, every skill, instant explanations." />
+          <MpLaunch href="/question-rush" hue="blue" icon={Calculator} title="Math" desc="Algebra to trigonometry, with the Desmos calculator." />
+          <MpLaunch href="/question-rush/daily" hue="orange" icon={Zap} title="Daily Mix" desc="20 questions a day, 10 from each section." meta="20 a day" />
+          <MpLaunch href="/practice-test" hue="purple" icon={ClipboardCheck} title="Practice Tests" desc="Full-length, timed, scored like the real thing." />
+          <MpLaunch href="/vocabulary" hue="pink" icon={BookA} title="Vocabulary" desc="Spaced-repetition decks of SAT words." meta="Beta" />
+          <MpLaunch href="/ielts" hue="teal" icon={Globe2} title="IELTS Academic" desc="Reading, Listening and Writing, marked as you submit." />
+        </div>
+      </MpSection>
+
+      {/* ---------- Activity + plan ---------- */}
+      <MpSection title="Your rhythm." sub="How much you've practiced, day by day.">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="mp-card lg:col-span-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <Label>Activity</Label>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <CountUp
-                    value={chartTotal}
-                    className="text-[56px] font-medium leading-none tracking-[-0.04em]"
-                  />
-                  <span className="text-[15px] text-[#86868b]">
-                    questions in {range === "7" ? "7 days" : "30 days"}
+                <div className="flex items-baseline gap-2">
+                  <CountUp value={chartTotal} className="mp-num text-[48px]" />
+                  <span className="text-[15px] font-medium text-[var(--mp-muted)]">
+                    in {range === "7" ? "7 days" : "30 days"}
                   </span>
                 </div>
-                <div className="mt-2 h-5">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.p
-                      key={hovered ? `h-${hover}` : "default"}
-                      {...swap}
-                      className="text-[14px] text-[#86868b]"
-                    >
-                      {hovered
-                        ? `${shortDate(hovered.date)}: ${hovered.count} ${
-                            hovered.count === 1 ? "question" : "questions"
-                          }`
-                        : `Daily goal ${dailyGoal}, average ${(chartTotal / chartDays.length).toFixed(1)} per day`}
-                    </motion.p>
-                  </AnimatePresence>
-                </div>
+                <p className="mt-2 h-5 text-[14px] text-[var(--mp-muted)]" aria-live="polite">
+                  {hovered
+                    ? `${shortDate(hovered.date)}: ${hovered.count} ${hovered.count === 1 ? "question" : "questions"}`
+                    : `Goal ${dailyGoal} a day · average ${(chartTotal / chartDays.length).toFixed(1)}`}
+                </p>
               </div>
-              <Segmented<Range>
-                id="range-pill"
+              <MpSegmented<Range>
+                label="Chart range"
                 value={range}
                 onChange={(v) => {
                   setHover(null);
@@ -1628,193 +1046,220 @@ export default function HomePage() {
               />
             </div>
 
-            <div
-              key={range}
-              className="relative mt-8 h-48"
-              onMouseLeave={() => setHover(null)}
-            >
-              {/* goal line */}
+            <div key={range} className="relative mt-8 h-44" onMouseLeave={() => setHover(null)}>
               <div
-                className="pointer-events-none absolute inset-x-0 border-t border-dashed border-black/20"
+                className="pointer-events-none absolute inset-x-0 border-t border-dashed border-black/15"
                 style={{ bottom: `${goalPct}%` }}
               >
-                <span className="absolute -top-5 right-0 text-[11px] font-medium text-[#86868b]">
+                <span className="absolute -top-5 right-0 text-[11px] font-semibold" style={{ color: HUES.green.c }}>
                   Goal
                 </span>
               </div>
-              <div
-                className={`flex h-full items-end ${range === "7" ? "gap-3" : "gap-[3px]"}`}
-              >
-                {chartDays.map((d, i) => (
-                  <div
-                    key={d.date}
-                    className="flex h-full flex-1 cursor-pointer items-end"
-                    onMouseEnter={() => setHover(i)}
-                    onClick={() => setHover(i)}
-                  >
-                    <motion.div
-                      className={`w-full ${range === "7" ? "rounded-t-xl" : "rounded-t-md"}`}
-                      style={{
-                        backgroundColor: d.count > 0 ? C.blue : "#d2d2d7",
-                      }}
-                      initial={reduce ? false : { height: "0%", opacity: 1 }}
-                      animate={{
-                        height: `${Math.max((d.count / chartMax) * 100, 3)}%`,
-                        opacity: hover === null || hover === i ? 1 : 0.3,
-                      }}
-                      transition={{
-                        height: {
-                          type: "spring",
-                          stiffness: 110,
-                          damping: 18,
-                          delay: i * 0.014,
-                        },
-                        opacity: { duration: 0.2 },
-                      }}
-                    />
-                  </div>
-                ))}
+              <div className={`flex h-full items-end ${range === "7" ? "gap-3" : "gap-[3px]"}`}>
+                {chartDays.map((d, i) => {
+                  const hit = d.count >= dailyGoal;
+                  return (
+                    <button
+                      type="button"
+                      key={d.date}
+                      aria-label={`${shortDate(d.date)}: ${d.count} questions`}
+                      className="flex h-full flex-1 items-end outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
+                      onMouseEnter={() => setHover(i)}
+                      onFocus={() => setHover(i)}
+                      onClick={() => setHover(i)}
+                    >
+                      <motion.span
+                        className={`block w-full ${range === "7" ? "rounded-[10px]" : "rounded-[4px]"}`}
+                        style={{
+                          background: d.count === 0 ? "rgba(18,18,18,0.08)" : hit ? HUES.green.c : HUES.blue.c,
+                          transformOrigin: "bottom",
+                          height: `${Math.max((d.count / chartMax) * 100, 3)}%`,
+                        }}
+                        initial={reduce ? false : { scaleY: 0 }}
+                        animate={{
+                          scaleY: 1,
+                          opacity: hover === null || hover === i ? 1 : 0.35,
+                        }}
+                        transition={{
+                          scaleY: { duration: 0.6, ease: EASE, delay: i * 0.012 },
+                          opacity: { duration: 0.15 },
+                        }}
+                      />
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <div className="mt-3 flex justify-between text-[12px] text-[#86868b]">
+            <div className="mt-3 flex justify-between text-[12px] text-[var(--mp-muted)]">
               <span>{chartDays[0] ? shortDate(chartDays[0].date) : ""}</span>
+              <span className="flex items-center gap-3">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ background: HUES.blue.c }} /> Practiced
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ background: HUES.green.c }} /> Hit goal
+                </span>
+              </span>
               <span>Today</span>
             </div>
-          </Card>
+          </div>
 
-          {/* Recent activity */}
-          <Card className="md:col-span-4">
-            <div className="mb-5 flex items-baseline justify-between">
-              <h2 className="text-[22px] font-medium tracking-[-0.02em]">
-                Recent activity
-              </h2>
-              <Link
-                href="/history"
-                className="text-[14px] font-medium text-[#0080FF] hover:underline"
-              >
-                View full log
-              </Link>
-            </div>
-
-            {userAnswers.length > 0 ? (
-              <ul className="space-y-2.5">
-                {userAnswers.slice(0, 5).map((answer, i) => (
-                  <motion.li
-                    key={answer.id || i}
-                    whileHover={{ x: 3 }}
-                    transition={spring}
-                    className="flex items-center justify-between rounded-2xl bg-white px-4 py-3.5 shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
+          <div className="mp-card lg:col-span-4">
+            <p className="mp-h3">Recommended today</p>
+            <p className="mt-1 text-[14px] text-[var(--mp-muted)]">Matched to the time of day.</p>
+            <ul className="mt-5 space-y-2">
+              {studyPlan.map((p) => (
+                <li key={p.title}>
+                  <Link
+                    href={p.href}
+                    className="mp-inset mp-press flex items-center justify-between gap-3 px-4 py-3.5 outline-none hover:shadow-[0_0_0_1px_rgba(18,18,18,0.12)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
                   >
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <div
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold"
-                        style={{
-                          backgroundColor: answer.isCorrect
-                            ? "#10B9811A"
-                            : "#EF44441A",
-                          color: answer.isCorrect ? "#047857" : "#B91C1C",
-                        }}
-                      >
-                        {(answer.category || "Q").charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-[15px] font-medium tracking-[-0.01em]">
-                          {answer.category || "Practice Question"}
-                        </p>
-                        <p className="mt-0.5 text-[13px] text-[#86868b]">
-                          {answer.timestamp
-                            ? new Date(answer.timestamp).toLocaleDateString()
-                            : "Recently"}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className="ml-4 shrink-0 rounded-full px-3 py-1 text-[13px] font-medium"
-                      style={{
-                        backgroundColor: answer.isCorrect
-                          ? "#10B9811A"
-                          : "#EF44441A",
-                        color: answer.isCorrect ? "#047857" : "#B91C1C",
-                      }}
-                    >
-                      {answer.isCorrect ? "Correct" : "Incorrect"}
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold tracking-[-0.01em]">{p.title}</span>
+                      <span className="mt-0.5 block text-[13px] text-[var(--mp-muted)]">{p.type}</span>
                     </span>
-                  </motion.li>
+                    <span className="shrink-0 rounded-full bg-[var(--mp-panel)] px-2.5 py-1 text-[12px] font-semibold text-[var(--mp-muted)]">
+                      {p.duration}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </MpSection>
+
+      {/* ---------- Domains + recent ---------- */}
+      <MpSection title="What to work on." sub="Accuracy by domain, weakest first in the recommendation.">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="mp-card lg:col-span-7">
+            {domainStats.length > 0 ? (
+              <>
+                <ul className="space-y-5">
+                  {domainStats.map((row, i) => (
+                    <li key={row.domain}>
+                      <div className="mb-2 flex items-end justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">{row.domain}</p>
+                          <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[var(--mp-muted)]">
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ background: row.math ? HUES.blue.c : HUES.green.c }}
+                            />
+                            {row.math ? "Math" : "Reading & Writing"} · {row.total} answered
+                          </p>
+                        </div>
+                        <span className="mp-num text-[24px]" style={{ color: accuracyColor(row.accuracy) }}>
+                          {Math.round(row.accuracy)}%
+                        </span>
+                      </div>
+                      <MpBar value={row.accuracy / 100} color={accuracyColor(row.accuracy)} delay={0.2 + i * 0.06} />
+                    </li>
+                  ))}
+                </ul>
+                {weakest && (
+                  <Link
+                    href={weakest.math ? "/question-rush/math" : warmupHref}
+                    className="mp-inset mp-press mt-6 flex items-center justify-between gap-3 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
+                  >
+                    <span className="text-[14px]">
+                      <span className="text-[var(--mp-muted)]">Next up: </span>
+                      <span className="font-semibold">
+                        {weakest.domain} ({Math.round(weakest.accuracy)}%)
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="font-semibold" style={{ color: HUES.blue.c }}>
+                      Practice →
+                    </span>
+                  </Link>
+                )}
+              </>
+            ) : (
+              <MpEmpty
+                art="/character/student.png"
+                title="No domains yet."
+                body="Answer a few questions and your strengths will show up here."
+                action={
+                  <Link href="/question-rush" className="mp-btn mp-btn--ink mp-btn--sm mp-press">
+                    Start practicing
+                  </Link>
+                }
+              />
+            )}
+          </div>
+
+          <div className="mp-card lg:col-span-5">
+            <div className="mb-4 flex items-baseline justify-between">
+              <p className="mp-h3">Recent answers</p>
+              {userAnswers.length > 0 && (
+                <Link href="/history" className="text-[14px] font-semibold hover:underline" style={{ color: HUES.blue.c }}>
+                  See all
+                </Link>
+              )}
+            </div>
+            {userAnswers.length > 0 ? (
+              <ul className="space-y-2">
+                {userAnswers.slice(0, 6).map((answer, i) => (
+                  <li key={answer.id || i} className="mp-inset flex items-center justify-between gap-3 px-4 py-3">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ background: answer.isCorrect ? HUES.green.c : HUES.orange.c }}
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[14px] font-semibold tracking-[-0.01em]">
+                          {answer.category || answer.domain || "Practice question"}
+                        </span>
+                        <span className="block text-[12.5px] text-[var(--mp-muted)]">
+                          {answer.timestamp ? new Date(answer.timestamp).toLocaleDateString() : "Recently"}
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      className="shrink-0 text-[13px] font-semibold"
+                      style={{ color: answer.isCorrect ? HUES.green.d : HUES.orange.d }}
+                    >
+                      {answer.isCorrect ? "Correct" : "Missed"}
+                    </span>
+                  </li>
                 ))}
               </ul>
             ) : (
-              <div className="rounded-2xl bg-white px-6 py-12 text-center shadow-[0_0_0_1px_rgba(0,0,0,0.04)]">
-                <p className="mb-2 text-[15px] text-[#86868b]">
-                  No practice history recorded yet.
-                </p>
-                <Link
-                  href="/question-rush"
-                  className="text-[15px] font-medium text-[#0080FF] hover:underline"
-                >
-                  Start your first practice module
-                </Link>
-              </div>
+              <MpEmpty
+                art="/character/tutor.png"
+                title="Nothing here yet."
+                body="Your latest answers will show up here."
+              />
             )}
-          </Card>
-
-          {/* Rank + badges */}
-          <div className="flex flex-col gap-3 md:col-span-2 md:gap-4">
-            {userAnswers.length > 0 && (
-              <Card dark>
-                <div className="pointer-events-none absolute -bottom-20 -right-16 h-52 w-52 rounded-full bg-[#10B981]/20 blur-3xl" />
-                <div className="relative z-10">
-                  <Label dark>Global rank</Label>
-                  <div className="mb-2 mt-5 text-[56px] font-medium leading-none tracking-[-0.04em]">
-                    #<CountUp value={getLeaderboardPosition()} />
-                  </div>
-                  <p className="text-[15px] text-white/65">
-                    {getLeaderboardPercentile()}th percentile overall
-                  </p>
-                  <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
-                    <span className="text-[13px] text-white/45">
-                      Points to next rank
-                    </span>
-                    <CountUp
-                      value={getPointsToNextRank()}
-                      className="text-[15px] font-medium tabular-nums"
-                    />
-                  </div>
-                </div>
-              </Card>
-            )}
-
-            <Card className="flex-1">
-              <h2 className="mb-5 text-[22px] font-medium tracking-[-0.02em]">
-                Badges
-              </h2>
-              {achievements.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2.5">
-                  {achievements.slice(0, 4).map((a) => (
-                    <motion.div
-                      key={a.id}
-                      whileHover={{ y: -3, scale: 1.02 }}
-                      transition={spring}
-                      className="rounded-2xl bg-white p-4 text-center shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
-                    >
-                      <div className="mb-2 text-[26px]">{a.icon}</div>
-                      <div className="mb-1 text-[13px] font-medium leading-tight">
-                        {a.name}
-                      </div>
-                      <div className="text-[12px] leading-tight text-[#86868b]">
-                        {a.description}
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[14px] leading-snug text-[#86868b]">
-                  Answer 10 questions to earn your first badge.
-                </p>
-              )}
-            </Card>
           </div>
         </div>
-      </motion.div>
+      </MpSection>
+
+      {/* ---------- Badges ---------- */}
+      <MpSection
+        title="Badges."
+        sub={`${earnedCount} of ${badges.length} earned.`}
+      >
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          {badges.map((b) => (
+            <li
+              key={b.id}
+              className={`mp-card flex flex-col items-center !p-4 text-center ${b.earned ? "" : "opacity-60"}`}
+            >
+              <span
+                className={`grid h-14 w-14 place-items-center rounded-full text-[26px] ${b.earned ? "bg-white shadow-[0_0_0_1px_var(--mp-line)]" : "bg-black/[0.05] grayscale"}`}
+                aria-hidden="true"
+              >
+                {b.earned ? b.icon : <Lock className="h-5 w-5 text-[var(--mp-faint)]" />}
+              </span>
+              <p className="mt-3 text-[13.5px] font-semibold leading-tight">{b.name}</p>
+              <p className="mt-1 text-[12px] leading-tight text-[var(--mp-muted)]">{b.description}</p>
+              <span className="sr-only">{b.earned ? "Earned" : "Locked"}</span>
+            </li>
+          ))}
+        </ul>
+      </MpSection>
 
       {/* ---------- Exam date modal ---------- */}
       <AnimatePresence>
@@ -1823,65 +1268,59 @@ export default function HomePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.35, ease }}
-            className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/20 p-4 backdrop-blur-xl"
+            transition={{ duration: 0.2 }}
+            className="mp fixed inset-0 z-[1000] flex items-center justify-center bg-black/25 p-4 backdrop-blur-md"
           >
             <motion.div
-              initial={{ scale: 0.94, opacity: 0, y: 24 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.96, opacity: 0, y: 12 }}
-              transition={spring}
+              initial={reduce ? { opacity: 0 } : { scale: 0.96, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={reduce ? { opacity: 0 } : { scale: 0.97, opacity: 0 }}
+              transition={SPRING}
               role="dialog"
               aria-modal="true"
               aria-labelledby="exam-date-title"
               className="w-full max-w-[520px] rounded-[32px] bg-white p-7 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_30px_80px_-16px_rgba(0,0,0,0.28)] md:p-8"
             >
               <div className="mb-6 text-center">
-                <div
-                  className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full text-white"
-                  style={{ backgroundColor: C.blue }}
-                >
-                  <CalendarIcon />
-                </div>
-                <h2
-                  id="exam-date-title"
-                  className="mb-2 text-[28px] font-medium tracking-tighter text-[#1d1d1f]"
-                >
-                  Update your SAT exam date
+                <MpIcon icon={CalendarDays} hue="blue" size={48} className="mx-auto mb-4" />
+                <h2 id="exam-date-title" className="mp-h2">
+                  When&apos;s your next SAT?
                 </h2>
-                <p className="text-[15px] leading-snug text-[#86868b]">
-                  Your previous test date has passed. Pick your next official
-                  Digital SAT date.
+                <p className="mt-2 text-[15px] leading-snug text-[var(--mp-muted)]">
+                  Your last test date has passed. Pick the next one so the countdown stays useful.
                 </p>
               </div>
-
-              <div className="mb-6 grid max-h-[260px] grid-cols-1 gap-2.5 overflow-y-auto sm:grid-cols-2">
-                {generateFutureSATDates().map((option, i) => (
-                  <motion.button
+              <div className="mb-3 grid max-h-[260px] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+                {generateFutureSATDates().map((option) => (
+                  <button
+                    type="button"
                     key={option.value}
                     disabled={isSavingExamDate}
                     onClick={() => handleExamDateUpdate(option.value)}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, ease, delay: 0.12 + i * 0.04 }}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
-                    className="rounded-2xl bg-[#f5f5f7] p-4 text-left text-[15px] font-medium text-[#1d1d1f] transition-colors hover:bg-[#ececf0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/40 disabled:opacity-50"
+                    className="mp-press rounded-2xl bg-[var(--mp-panel)] p-4 text-left text-[15px] font-semibold outline-none hover:bg-[#ececef] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] disabled:opacity-50"
                   >
                     {option.label}
-                  </motion.button>
+                  </button>
                 ))}
               </div>
-
+              <p className="mb-5 text-center text-[12.5px] text-[var(--mp-muted)]">
+                Dates are typical test days. Check the College Board for your exact date.
+              </p>
+              {examError && (
+                <p role="alert" className="mb-3 text-center text-[13px] font-medium text-[var(--mp-red)]">
+                  {examError}
+                </p>
+              )}
               <div className="flex justify-center">
                 <button
+                  type="button"
                   onClick={() => {
                     setShowExamDatePopup(false);
                     try {
                       localStorage.setItem(DISMISS_KEY, Date.now().toString());
                     } catch {}
                   }}
-                  className="rounded-full px-8 py-3 text-[14px] font-medium text-[#86868b] transition-colors hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                  className="mp-btn mp-btn--soft mp-press"
                 >
                   Remind me later
                 </button>
@@ -1890,6 +1329,6 @@ export default function HomePage() {
           </motion.div>
         )}
       </AnimatePresence>
-    </main>
+    </MpPage>
   );
 }

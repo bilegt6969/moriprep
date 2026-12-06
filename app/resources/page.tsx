@@ -1,4 +1,5 @@
 "use client";
+import "components/mp/mp.css";
 
 import clsx from "clsx";
 import { motion } from "framer-motion";
@@ -590,28 +591,35 @@ const lessons = [
 
 export default function LessonsPage() {
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-full bg-white">
       {/* Header Section */}
-      <section className="w-full pt-24 pb-16 px-2 md:px-6 border-b border-neutral-100">
-        <div className="max-w-6xl mx-auto">
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: customEase }}
-            className="text-4xl font-medium text-neutral-900 tracking-tight mb-4"
-          >
-            Resources
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: customEase, delay: 0.1 }}
-            className="text-neutral-500 max-w-2xl"
-          >
-            Access study materials, cheatsheets, practice tests, and guides for
-            Digital SAT prep and college applications.
-          </motion.p>
-        </div>
+      <section className="mp mx-auto w-full max-w-[1120px] pb-6 pt-2 md:pt-6">
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: customEase }}
+          className="mp-eyebrow mb-3"
+          style={{ color: "#a16207" }}
+        >
+          Resources
+        </motion.p>
+        <motion.h1
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: customEase, delay: 0.04 }}
+          className="mp-display"
+        >
+          Everything worth downloading.
+        </motion.h1>
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: customEase, delay: 0.08 }}
+          className="mp-lede mt-4 max-w-[34rem]"
+        >
+          Study guides, cheat sheets, prep books and practice tests for the Digital SAT, plus
+          everything you need for college applications.
+        </motion.p>
       </section>
 
       {/* Resources Grid Section */}

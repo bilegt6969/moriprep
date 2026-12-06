@@ -67,8 +67,8 @@ export default function DetailsThatMatter() {
     <section className="details">
       <div className="details__inner">
         <div className="details__heading">
-          <h1>Details that matter.</h1>
-          <p className="details__subtitle">
+          <h2 className="lp-title">Details that matter.</h2>
+          <p className="details__subtitle lp-lede">
             We sweat the details, no matter how small.
           </p>
         </div>
@@ -116,53 +116,39 @@ export default function DetailsThatMatter() {
           --panel-bg: #f6f6f4;
           --card-bg: #ffffff;
           background: #fff;
-          padding: 96px 24px;
+          padding: 0 clamp(1.25rem, 4vw, 2.5rem);
           color: var(--body);
-          font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
         }
 
         .details__inner {
-          max-width: 1160px;
+          max-width: 67rem;
           margin: 0 auto;
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 64px;
+          gap: 4rem;
           justify-items: center;
-          border-top: 2px solid #f2f0ed;
-          padding-top: 96px;
+          border-top: 1px solid #efece8;
+          padding-block: clamp(4.5rem, 9vw, 7.5rem);
         }
 
         .details__heading {
           align-self: start;
           position: sticky;
-          top: 96px;
-          text-align: center;
-        }
-
-        h1 {
-          margin: 0;
-          font-size: 44px;
-          line-height: 48px;
-          letter-spacing: -1.35px;
-          font-weight: 500;
-          color: #121212;
+          top: 7rem;
+          justify-self: start;
         }
 
         .details__subtitle {
-          margin: 16px 0 0;
-          font-size: 19px;
-          line-height: 27px;
-          letter-spacing: -0.3px;
-          color: #4a4a4a;
-          max-width: 32ch;
+          margin: 1rem 0 0;
+          max-width: 28ch;
         }
 
         .details__list {
           display: flex;
           flex-direction: column;
-          gap: 88px;
+          gap: clamp(3.5rem, 7vw, 5.5rem);
           width: 100%;
-          max-width: 440px;
+          max-width: 28rem;
         }
 
         .details__row {
@@ -206,29 +192,45 @@ export default function DetailsThatMatter() {
         }
 
         .details__eyebrow {
-          margin: 0 0 8px;
-          font-size: 15px;
-          font-weight: 700;
-          color: var(--blue);
+          margin: 0 0 0.375rem;
+          font-size: 1.0625rem;
+          line-height: 1.3;
+          letter-spacing: -0.015em;
+          font-weight: 500;
+          color: #121212;
         }
 
         .details__body {
           margin: 0;
-          font-size: 16px;
-          line-height: 1.6;
+          font-size: 0.9375rem;
+          line-height: 1.55;
           color: var(--body);
         }
 
         @media (max-width: 860px) {
-          .details {
-            padding: 64px 20px;
-          }
           .details__inner {
             grid-template-columns: 1fr;
-            gap: 48px;
+            gap: 2.5rem;
           }
           .details__heading {
             position: static;
+          }
+          .details__list {
+            max-width: 32rem;
+          }
+        }
+
+        @media (max-width: 420px) {
+          .details__panel {
+            height: 13.5rem;
+            border-radius: 1.25rem;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .details__layer {
+            transition: opacity 0.2s ease;
+            transform: none !important;
           }
         }
       `}</style>

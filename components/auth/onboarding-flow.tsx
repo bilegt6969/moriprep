@@ -4,7 +4,7 @@ import { auth, db } from "@/lib/firebase";
 import type { Auth } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BestSatScoreSection } from "./steps/best-sat-score-section";
 import { BestSatScoreTotal } from "./steps/best-sat-score-total";
 import { ChildGraduationYear } from "./steps/child-graduation-year";
@@ -84,20 +84,48 @@ const slideVariants = {
   }),
 };
 
+type StepId =
+  | "role"
+  | "school"
+  | "graduation"
+  | "childGraduation"
+  | "studentsTutored"
+  | "schoolSatStudents"
+  | "dates"
+  | "bestSection"
+  | "bestTotal"
+  | "domains"
+  | "goal"
+  | "heard";
+
+/** The steps each role walks through, in order. Everything else derives from this. */
+const STEPS: Record<UserRole, StepId[]> = {
+  student: ["role", "school", "graduation", "dates", "bestSection", "domains", "goal", "heard"],
+  parent: ["role", "childGraduation", "dates", "bestTotal", "goal", "heard"],
+  tutor: ["role", "studentsTutored", "dates", "bestTotal", "goal", "heard"],
+  teacher: ["role", "schoolSatStudents", "dates", "bestTotal", "goal", "heard"],
+};
+
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
   const [currentStep, setCurrentStep] = useState(0);
   const [direction, setDirection] = useState(0);
   const [data, setData] = useState<OnboardingData>({});
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const completingRef = useRef(false);
+  // The parent passes a new callback on every render; keep the latest without re-running effects.
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   // Fetch user data from Firebase on mount
   useEffect(() => {
     const fetchUserData = async () => {
-      if (!auth?.currentUser || !db) return;
-
-      const currentUser = (auth as Auth).currentUser;
-      if (!currentUser) return;
+      const currentUser = auth ? (auth as Auth).currentUser : null;
+      if (!currentUser || !db) {
+        setLoading(false);
+        return;
+      }
 
       try {
         const userDoc = await getDoc(doc(db, "users", currentUser.uid));
@@ -110,8 +138,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
           }));
 
           // If user has already completed onboarding, skip it
-          if (userData.onboardingCompleted && onComplete) {
-            onComplete();
+          if (userData.onboardingCompleted) {
+            onCompleteRef.current?.();
           }
         } else {
           // If no user doc exists, create one with basic info
@@ -132,15 +160,13 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
     };
 
     fetchUserData();
-  }, [onComplete]);
+  }, []);
 
   // Save onboarding data to Firebase
-  const saveToFirebase = async () => {
-    if (!auth?.currentUser || !db) return;
+  const saveToFirebase = async (): Promise<boolean> => {
+    if (!auth?.currentUser || !db) return false;
 
     const currentUser = auth.currentUser;
-    console.log("Saving onboarding data for user:", currentUser.uid);
-    console.log("User email:", currentUser.email);
 
     // Filter out undefined values before saving
     const filteredData = Object.fromEntries(
@@ -158,10 +184,10 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
         },
         { merge: true },
       );
-      console.log("Onboarding data saved successfully");
+      return true;
     } catch (error) {
       console.error("Error saving onboarding data:", error);
-      console.error("Error details:", JSON.stringify(error, null, 2));
+      return false;
     }
   };
 
@@ -169,335 +195,114 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
     setData((prev) => ({ ...prev, ...newData }));
   };
 
-  const handleNext = () => {
-    setDirection(1);
-    setCurrentStep((prev) => prev + 1);
-  };
+  const steps: StepId[] = data.role ? STEPS[data.role] : ["role"];
+  // Before a role is picked, count the longest path so the bar doesn't jump back.
+  const totalSteps = data.role ? steps.length : STEPS.student.length;
+  const stepId: StepId = steps[currentStep] ?? "role";
+  const isLastStep = !!data.role && currentStep === steps.length - 1;
 
-  const handleBack = () => {
-    setDirection(-1);
-    setCurrentStep((prev) => prev - 1);
+  // A step's own input and the window listener can both answer one Enter press.
+  // Moving only from the step they both saw keeps that from skipping a step.
+  const moveFrom = (from: number, delta: 1 | -1) => {
+    setDirection(delta);
+    setCurrentStep((prev) =>
+      prev === from
+        ? Math.min(Math.max(prev + delta, 0), steps.length - 1)
+        : prev,
+    );
   };
+  const handleNext = () => moveFrom(currentStep, 1);
+  const handleBack = () => moveFrom(currentStep, -1);
 
   const handleComplete = async () => {
+    if (completingRef.current) return;
+    completingRef.current = true;
     setCompleting(true);
-    await saveToFirebase();
-    if (onComplete) {
-      onComplete();
+    setSaveError("");
+    if (await saveToFirebase()) {
+      onCompleteRef.current?.();
+      return;
     }
+    completingRef.current = false;
+    setCompleting(false);
+    setSaveError(
+      "We couldn't save your answers. Check your connection and try again.",
+    );
   };
 
-  // Keyboard support: Enter to continue
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleNext();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentStep]);
-
-  const getTotalSteps = () => {
-    if (!data.role) return 7; // Default to showing max steps (student has most)
-
-    const baseSteps = 1; // Role selection
-
-    switch (data.role) {
-      case "student":
-        return baseSteps + 6; // province+school, graduation, dates, best score, domain performance, goal, how heard
-      case "parent":
-        return baseSteps + 3; // child graduation, dates, best score, goal, how heard
-      case "tutor":
-        return baseSteps + 4; // students tutored, dates, best score, goal, how heard
-      case "teacher":
-        return baseSteps + 4; // school sat students, dates, best score, goal, how heard
-      default:
-        return baseSteps;
-    }
-  };
-
-  const getStepNumber = () => {
-    if (!data.role) return 1; // Role selection is step 1
-
-    const baseSteps = 1; // Role selection
-
-    switch (data.role) {
-      case "student":
-        if (currentStep === baseSteps) return 2; // province+school
-        if (currentStep === baseSteps + 1) return 3; // graduation
-        if (currentStep === baseSteps + 2) return 4; // dates
-        if (currentStep === baseSteps + 3) return 5; // best score
-        if (currentStep === baseSteps + 4) return 6; // domain performance
-        if (currentStep === baseSteps + 5) return 7; // goal
-        if (currentStep === baseSteps + 6) return 8; // how heard
-        return 1;
-      case "parent":
-        if (currentStep === baseSteps) return 2; // child graduation
-        if (currentStep === baseSteps + 1) return 3; // dates
-        if (currentStep === baseSteps + 2) return 4; // best score
-        if (currentStep === baseSteps + 3) return 5; // how heard
-        return 1;
-      case "tutor":
-        if (currentStep === baseSteps) return 2; // students tutored
-        if (currentStep === baseSteps + 1) return 3; // dates
-        if (currentStep === baseSteps + 2) return 4; // best score
-        if (currentStep === baseSteps + 3) return 5; // goal
-        if (currentStep === baseSteps + 4) return 6; // how heard
-        return 1;
-      case "teacher":
-        if (currentStep === baseSteps) return 2; // school sat students
-        if (currentStep === baseSteps + 1) return 3; // dates
-        if (currentStep === baseSteps + 2) return 4; // best score
-        if (currentStep === baseSteps + 3) return 5; // goal
-        if (currentStep === baseSteps + 4) return 6; // how heard
-        return 1;
-      default:
-        return 1;
-    }
-  };
-
-  const canGoBack = () => {
-    return currentStep > 0;
-  };
+  const canGoBack = () => currentStep > 0;
 
   const canGoNext = () => {
-    // For role selection (step 0), can only go next if role is selected
-    if (currentStep === 0) {
-      return !!data.role;
+    switch (stepId) {
+      case "role":
+        return !!data.role;
+      case "school":
+        return !!data.parentName?.trim() && !!data.school?.trim();
+      case "graduation":
+        return !!data.graduationYear;
+      case "childGraduation":
+        return !!data.childGraduationYear;
+      case "studentsTutored":
+        return !!data.studentsTutored?.trim();
+      case "schoolSatStudents":
+        return !!data.schoolSatStudents?.trim();
+      case "dates":
+        return !!data.satTestDates?.length;
+      case "goal":
+        return (
+          !!data.goalScore && data.goalScore >= 400 && data.goalScore <= 1600
+        );
+      default:
+        return true;
     }
-
-    // For students: province+school (step 1)
-    if (currentStep === 1 && data.role === "student") {
-      return (
-        !!data.parentName &&
-        data.parentName.trim().length > 0 &&
-        !!data.school &&
-        data.school.trim().length > 0
-      );
-    }
-
-    // For students: graduation year (step 2)
-    if (currentStep === 2 && data.role === "student") {
-      return !!data.graduationYear;
-    }
-
-    // For SAT test dates (different step numbers based on role)
-    const satDatesStep = data.role === "student" ? 3 : 1;
-    if (currentStep === satDatesStep) {
-      return !!data.satTestDates && data.satTestDates.length > 0;
-    }
-
-    // For goal score (different step numbers based on role)
-    const goalScoreStep =
-      data.role === "student" ? 6 : data.role === "parent" ? 4 : 5;
-    if (currentStep === goalScoreStep) {
-      return (
-        !!data.goalScore && data.goalScore >= 400 && data.goalScore <= 1600
-      );
-    }
-
-    // For parents: child graduation year (step 1)
-    if (currentStep === 1 && data.role === "parent") {
-      return !!data.childGraduationYear;
-    }
-
-    // For tutors: students tutored (step 1)
-    if (currentStep === 1 && data.role === "tutor") {
-      return !!data.studentsTutored && data.studentsTutored.trim().length > 0;
-    }
-
-    // For teachers: school SAT students (step 1)
-    if (currentStep === 1 && data.role === "teacher") {
-      return (
-        !!data.schoolSatStudents && data.schoolSatStudents.trim().length > 0
-      );
-    }
-
-    return true;
   };
 
-  const isLastStep = () => {
-    if (!data.role) return false;
-    return getStepNumber() === getTotalSteps();
+  // Keyboard support: Enter continues, but only when the step is valid.
+  const enterRef = useRef(() => {});
+  enterRef.current = () => {
+    if (loading || completingRef.current || !canGoNext()) return;
+    if (isLastStep) void handleComplete();
+    else handleNext();
   };
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.shiftKey || e.repeat || e.isComposing) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("a, textarea, select, [contenteditable='true'], [data-no-enter]")) return;
+      e.preventDefault();
+      enterRef.current();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const renderStep = () => {
-    switch (currentStep) {
-      case 0:
-        return (
-          <RoleSelection
-            data={data}
-            updateData={updateData}
-            onNext={handleNext}
-          />
-        );
-      case 1:
-        if (data.role === "student") {
-          return (
-            <ProvinceCitySelector
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        } else if (data.role === "parent") {
-          return (
-            <ChildGraduationYear
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        } else if (data.role === "tutor") {
-          return (
-            <StudentsTutored
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        } else if (data.role === "teacher") {
-          return (
-            <SchoolSatStudents
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        }
-        break;
-      case 2:
-        if (data.role === "student") {
-          return (
-            <GraduationYear
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        } else {
-          return (
-            <SatTestDates
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        }
-      case 3:
-        if (data.role === "student") {
-          return (
-            <SatTestDates
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        } else {
-          return (
-            <BestSatScoreTotal
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        }
-      case 4:
-        if (data.role === "student") {
-          return (
-            <BestSatScoreSection
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        } else {
-          return (
-            <GoalScore
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        }
-      case 5:
-        if (data.role === "student") {
-          return (
-            <DomainPerformance
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        } else if (data.role === "parent") {
-          return (
-            <HowDidYouHear
-              data={data}
-              updateData={updateData}
-              onNext={handleComplete}
-              onBack={handleBack}
-            />
-          );
-        } else if (data.role === "tutor" || data.role === "teacher") {
-          return (
-            <GoalScore
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        }
-        break;
-      case 6:
-        if (data.role === "student") {
-          return (
-            <GoalScore
-              data={data}
-              updateData={updateData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          );
-        } else if (data.role === "tutor" || data.role === "teacher") {
-          return (
-            <HowDidYouHear
-              data={data}
-              updateData={updateData}
-              onNext={handleComplete}
-              onBack={handleBack}
-            />
-          );
-        }
-        break;
-      case 7:
-        if (data.role === "student") {
-          return (
-            <HowDidYouHear
-              data={data}
-              updateData={updateData}
-              onNext={handleComplete}
-              onBack={handleBack}
-            />
-          );
-        }
-        break;
-      default:
-        return null;
+    const props = { data, updateData, onNext: handleNext, onBack: handleBack };
+    switch (stepId) {
+      case "role":
+        return <RoleSelection data={data} updateData={updateData} onNext={handleNext} />;
+      case "school":
+        return <ProvinceCitySelector {...props} />;
+      case "graduation":
+        return <GraduationYear {...props} />;
+      case "childGraduation":
+        return <ChildGraduationYear {...props} />;
+      case "studentsTutored":
+        return <StudentsTutored {...props} />;
+      case "schoolSatStudents":
+        return <SchoolSatStudents {...props} />;
+      case "dates":
+        return <SatTestDates {...props} />;
+      case "bestSection":
+        return <BestSatScoreSection {...props} />;
+      case "bestTotal":
+        return <BestSatScoreTotal {...props} />;
+      case "domains":
+        return <DomainPerformance {...props} />;
+      case "goal":
+        return <GoalScore {...props} />;
+      case "heard":
+        return <HowDidYouHear {...props} onNext={handleComplete} />;
     }
   };
 
@@ -509,7 +314,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
           <div className="max-w-2xl mx-auto">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-neutral-600">
-                {getStepNumber()} of {getTotalSteps()}
+                {currentStep + 1} of {totalSteps}
               </span>
               <img
                 src="/morin.svg"
@@ -521,7 +326,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
               <motion.div
                 initial={{ width: 0 }}
                 animate={{
-                  width: `${(getStepNumber() / getTotalSteps()) * 100}%`,
+                  width: `${((currentStep + 1) / totalSteps) * 100}%`,
                 }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
                 className="h-full bg-neutral-900 rounded-full"
@@ -577,8 +382,15 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
 
         {/* Navigation Buttons - Fixed at bottom */}
         {!loading && (
-          <div className="max-w-2xl mx-auto flex justify-end gap-3 py-4">
+          <div className="max-w-2xl mx-auto w-full flex flex-wrap items-center justify-end gap-3 py-4">
+            {saveError && (
+              <p role="alert" className="mr-auto text-sm text-red-600">
+                {saveError}
+              </p>
+            )}
             <button
+              type="button"
+              data-no-enter
               onClick={handleBack}
               disabled={!canGoBack()}
               className="px-6 py-2.5 rounded-full border border-neutral-200 text-neutral-700 font-medium transition-all hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
@@ -586,7 +398,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
               Back
             </button>
             <button
-              onClick={isLastStep() ? handleComplete : handleNext}
+              type="button"
+              onClick={isLastStep ? handleComplete : handleNext}
               disabled={!canGoNext() || completing}
               className="px-6 py-2.5 rounded-full bg-neutral-900 text-white font-medium transition-all hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-neutral-900 flex items-center gap-2"
             >
@@ -614,7 +427,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
                   </svg>
                   Saving...
                 </>
-              ) : isLastStep() ? (
+              ) : isLastStep ? (
                 "Complete"
               ) : (
                 "Next"

@@ -45,17 +45,15 @@ const FEATURES: FeatureItem[] = [
 
 // --- Sub-Components ---
 const FeatureCard: FC<{ feature: FeatureItem }> = ({ feature }) => (
-  <li className="flex flex-col gap-[0.625rem]">
+  <li className="flex flex-col gap-2 border-t border-[#e9e6e1] pt-5">
     {/* Optional Icon Slot */}
     {feature.icon && (
       <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-[#0080FF]/10 text-[#0080FF]">
         {feature.icon}
       </div>
     )}
-    <h3 className="text-[14px] font-semibold leading-[20px] tracking-[-0.09px] text-[#0080FF]">
-      {feature.title}
-    </h3>
-    <p className="text-[15px] leading-[22px] tracking-[-0.15px] text-[#121212]/80">
+    <h3 className="lp-h3 text-[1.0625rem]">{feature.title}</h3>
+    <p className="lp-body max-w-[34ch]">
       {feature.description}
     </p>
   </li>
@@ -73,18 +71,18 @@ export const FeaturesSection: FC<FeaturesProps> = ({
 }) => {
   return (
     <section
-      className={`w-full bg-[#FBF9F5] py-[6.5rem] ${className}`}
+      className={`lp-section w-full bg-[#fbfaf8] ${className}`}
       aria-labelledby="features-heading"
     >
-      <div className="mx-auto max-w-6xl px-4 md:px-6 lg:px-10">
+      <div className="lp-container">
         {/* Visually hidden heading for screen readers to understand the section */}
         <h2 id="features-heading" className="sr-only">
           Mori Prep Features
         </h2>
 
-        <ul className="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-x-20 gap-y-[6.0625rem]">
-          {items.map((feature, index) => (
-            <FeatureCard key={index} feature={feature} />
+        <ul className="grid grid-cols-1 gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-16 lg:gap-y-14">
+          {items.map((feature) => (
+            <FeatureCard key={feature.title} feature={feature} />
           ))}
         </ul>
       </div>

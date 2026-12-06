@@ -21,6 +21,7 @@ import {
     Check,
     ChevronDown,
     ChevronLeft,
+    ChevronRight,
     Clock,
     Command,
     Copy,
@@ -1836,7 +1837,7 @@ function RWPracticePageContent() {
   return (
     <>
       {selectedQuestion ? (
-        <div className="flex flex-col min-h-dvh md:h-dvh max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden selection:bg-cyan-200 relative">
+        <div className="flex flex-col min-h-dvh md:h-dvh max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden selection:bg-cyan-200 relative max-sm:overflow-x-clip max-sm:overflow-y-visible max-sm:pb-[calc(60px+env(safe-area-inset-bottom))]">
           {/* Highlighter Tool Popover */}
           {highlightMenu.visible && (
             <div
@@ -1944,24 +1945,25 @@ function RWPracticePageContent() {
           )}
 
           {/* Top Header Bar strictly matching Screenshot 2026-07-22 at 17.54.13.jpg */}
-          <header className="flex flex-wrap items-center justify-between gap-y-2 px-4 sm:px-6 py-3 sm:py-2.5 shrink-0 bg-white dark:bg-gray-900 z-40 relative border-b-2 border-gray-200 dark:border-gray-700">
+          <header className="flex flex-wrap items-center justify-between gap-y-2 px-4 sm:px-6 py-3 sm:py-2.5 shrink-0 bg-white dark:bg-gray-900 z-40 relative border-b-2 border-gray-200 dark:border-gray-700 max-sm:sticky max-sm:top-0 max-sm:flex-nowrap max-sm:gap-1 max-sm:px-2 max-sm:py-1.5 max-sm:bg-white/90 max-sm:backdrop-blur-xl">
             {/* Left: Go back & Directions */}
-            <div className="flex items-center gap-3 sm:gap-6 w-auto sm:w-1/3 relative">
+            <div className="flex items-center gap-3 sm:gap-6 w-auto sm:w-1/3 relative max-sm:gap-0.5 max-sm:min-w-0">
               <button
                 onClick={handleGoBack}
-                className="flex items-center gap-1.5 text-base sm:text-sm font-medium text-gray-500 hover:text-black transition-colors"
+                aria-label="Go back"
+                className="flex items-center gap-1.5 text-base sm:text-sm font-medium text-gray-500 hover:text-black transition-colors max-sm:size-10 max-sm:justify-center max-sm:rounded-full max-sm:active:bg-gray-100"
               >
                 <ChevronLeft
                   size={18}
                   strokeWidth={2}
                   className="w-[18px] h-[18px] sm:w-[16px] sm:h-[16px]"
                 />{" "}
-                Go back
+                <span className="max-sm:hidden">Go back</span>
               </button>
               <div className="relative">
                 <button
                   onClick={() => setShowDirections(!showDirections)}
-                  className="directions-btn flex items-center gap-1.5 text-base sm:text-sm font-medium text-gray-500 hover:text-black transition-colors"
+                  className="directions-btn flex items-center gap-1.5 text-base sm:text-sm font-medium text-gray-500 hover:text-black transition-colors max-sm:h-10 max-sm:gap-1 max-sm:px-1.5 max-sm:text-[15px]"
                 >
                   Directions{" "}
                   <ChevronDown
@@ -1971,7 +1973,7 @@ function RWPracticePageContent() {
                   />
                 </button>
                 {showDirections && (
-                  <div className="directions-menu absolute top-10 left-0 w-[90vw] max-w-[550px] bg-white dark:bg-gray-800 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 dark:border-gray-700 p-6 z-50 text-[15px] leading-relaxed text-gray-800 dark:text-gray-200">
+                  <div className="directions-menu absolute top-10 left-0 w-[90vw] max-w-[550px] max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-14 max-sm:w-auto max-sm:p-5 bg-white dark:bg-gray-800 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 dark:border-gray-700 p-6 z-50 text-[15px] leading-relaxed text-gray-800 dark:text-gray-200">
                     The questions in this section address a number of important
                     reading and writing skills. Each question includes one or
                     more passages, which may include a table or graph. Read each
@@ -1987,8 +1989,14 @@ function RWPracticePageContent() {
             </div>
 
             {/* Center: Timer aligned to match screenshot */}
-            <div className="order-3 sm:order-none flex flex-col items-center justify-center w-full sm:w-1/3 pt-2 sm:pt-0">
-              <div className="text-[20px] font-bold tracking-wide text-black mb-1.5 h-7 flex items-center">
+            <div className="order-3 sm:order-none flex flex-col items-center justify-center w-full sm:w-1/3 pt-2 sm:pt-0 max-sm:order-none max-sm:ml-auto max-sm:w-auto max-sm:flex-row max-sm:gap-1 max-sm:pt-0">
+              <div
+                className="text-[20px] font-bold tracking-wide text-black mb-1.5 h-7 flex items-center max-sm:mb-0 max-sm:h-10 max-sm:px-1.5 max-sm:text-[16px] max-sm:tabular-nums max-sm:cursor-pointer"
+                onClick={() => {
+                  // Phones have no room for the Hide button: tap the time instead.
+                  if (window.matchMedia("(max-width: 639px)").matches) setIsTimerHidden(!isTimerHidden);
+                }}
+              >
                 {isTimerHidden ? (
                   <Clock size={20} className="text-gray-400" />
                 ) : (
@@ -2009,7 +2017,7 @@ function RWPracticePageContent() {
                       setIsTimerPaused((paused) => !paused);
                     }
                   }}
-                  className="w-9 h-9 flex items-center justify-center border border-gray-200 hover:bg-gray-50 rounded-full transition-colors"
+                  className="w-9 h-9 flex items-center justify-center border border-gray-200 hover:bg-gray-50 rounded-full transition-colors max-sm:size-8"
                 >
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -2037,7 +2045,7 @@ function RWPracticePageContent() {
                 </button>
                 <button
                   onClick={() => setIsTimerHidden(!isTimerHidden)}
-                  className="px-3 py-0.5 border border-gray-200 rounded-full text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
+                  className="px-3 py-0.5 border border-gray-200 rounded-full text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors max-sm:hidden"
                 >
                   {isTimerHidden ? "Show" : "Hide"}
                 </button>
@@ -2045,10 +2053,12 @@ function RWPracticePageContent() {
             </div>
 
             {/* Right: Tools & Badges */}
-            <div className="flex items-center justify-end gap-2 sm:gap-3 w-auto sm:w-1/3 relative">
+            <div className="flex items-center justify-end gap-2 sm:gap-3 w-auto sm:w-1/3 relative max-sm:gap-0">
               <button
                 onClick={() => setIsHighlightActive(!isHighlightActive)}
-                className={`flex flex-col items-center justify-center rounded-2xl px-5 py-1.5 transition-colors ${isHighlightActive ? "bg-cyan-100/50 text-cyan-400" : "text-gray-500 hover:text-black hover:bg-gray-50"}`}
+                aria-label="Highlight"
+                aria-pressed={isHighlightActive}
+                className={`flex flex-col items-center justify-center rounded-2xl px-5 py-1.5 transition-colors max-sm:size-10 max-sm:rounded-full max-sm:p-0 ${isHighlightActive ? "bg-cyan-100/50 text-cyan-400" : "text-gray-500 hover:text-black hover:bg-gray-50"}`}
               >
                 <Highlighter
                   size={16}
@@ -2058,7 +2068,7 @@ function RWPracticePageContent() {
                   }
                 />
                 <span
-                  className="text-[10px] font-bold tracking-wide mt-0.5"
+                  className="text-[10px] font-bold tracking-wide mt-0.5 max-sm:hidden"
                   style={{ color: isHighlightActive ? "#2DD4BF" : "" }}
                 >
                   Highlight
@@ -2068,15 +2078,52 @@ function RWPracticePageContent() {
               <div className="relative">
                 <button
                   onClick={() => setShowMoreMenu(!showMoreMenu)}
-                  className="more-btn flex flex-col items-center justify-center text-gray-500 hover:text-black hover:bg-gray-50 rounded-2xl px-3 py-1.5 transition-colors"
+                  aria-label="More"
+                  className="more-btn flex flex-col items-center justify-center text-gray-500 hover:text-black hover:bg-gray-50 rounded-2xl px-3 py-1.5 transition-colors max-sm:size-10 max-sm:rounded-full max-sm:p-0"
                 >
                   <MoreVertical size={16} strokeWidth={2.5} />
-                  <span className="text-[10px] font-bold tracking-wide mt-1">
+                  <span className="text-[10px] font-bold tracking-wide mt-1 max-sm:hidden">
                     More
                   </span>
                 </button>
                 {showMoreMenu && (
-                  <div className="more-menu absolute top-14 right-0 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-gray-100 dark:border-gray-700 py-2 z-50">
+                  <div className="more-menu absolute top-14 right-0 w-64 max-sm:top-12 bg-white dark:bg-gray-800 rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-gray-100 dark:border-gray-700 py-2 z-50">
+                    {/* Phones: the footer has no room for these, so they live here. */}
+                    <button
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setShowInfo(true);
+                      }}
+                      className="sm:hidden w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      <Info size={18} className="text-gray-400" /> Question details
+                      {selectedQuestion?.difficulty && (
+                        <span className="ml-auto text-xs font-semibold uppercase tracking-wide text-gray-400">
+                          {selectedQuestion.difficulty}
+                        </span>
+                      )}
+                    </button>
+                    {questionAttempts.length > 0 && (
+                      <button
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          setShowHistory(true);
+                        }}
+                        className="sm:hidden w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        <History size={18} className="text-gray-400" /> Previous attempts
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setIsTimerHidden(!isTimerHidden);
+                      }}
+                      className="sm:hidden w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      <Clock size={18} className="text-gray-400" /> {isTimerHidden ? "Show timer" : "Hide timer"}
+                    </button>
+                    <div className="sm:hidden mx-4 my-1 h-px bg-gray-100" />
                     <button
                       onClick={toggleFullscreen}
                       className="w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 hover:bg-gray-50 transition-colors"
@@ -2107,7 +2154,7 @@ function RWPracticePageContent() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 ml-2">
+              <div className="flex items-center gap-2 ml-2 max-sm:hidden">
                 <div className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-white dark:bg-gray-800">
                   <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                     #{selectedQuestion?.question_id || "N/A"}
@@ -2357,12 +2404,12 @@ function RWPracticePageContent() {
           </AnimatePresence>
 
           {/* Bottom Footer Navigation matching screenshot perfectly */}
-          <footer className="flex flex-wrap items-center justify-between gap-y-2 px-4 sm:px-6 py-2.5 sm:py-3 border-t-2 border-gray-200 shrink-0 bg-white relative z-50">
+          <footer className="flex flex-wrap items-center justify-between gap-y-2 px-4 sm:px-6 py-2.5 sm:py-3 border-t-2 border-gray-200 shrink-0 bg-white relative z-50 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:flex-nowrap max-sm:gap-2 max-sm:px-3 max-sm:pt-2 max-sm:pb-[max(8px,env(safe-area-inset-bottom))] max-sm:bg-white/95 max-sm:backdrop-blur-xl">
             {/* Left: Question Navigator & Reload */}
             <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={() => setShowQuestionBank(!showQuestionBank)}
-                className="question-bank-btn flex items-center gap-2 text-white bg-black px-4 py-2 rounded-full text-sm font-semibold transition-colors hover:bg-gray-800"
+                className="question-bank-btn flex items-center gap-2 text-white bg-black px-4 py-2 rounded-full text-sm font-semibold transition-colors hover:bg-gray-800 max-sm:h-10 max-sm:gap-1 max-sm:px-3.5 max-sm:tabular-nums max-sm:whitespace-nowrap"
               >
                 <span>
                   {Math.max(
@@ -2386,7 +2433,7 @@ function RWPracticePageContent() {
               {questionAttempts.length > 0 && (
                 <button
                   onClick={() => setShowHistory(!showHistory)}
-                  className="p-2.5 bg-white border border-gray-200/60 rounded-full text-gray-600 hover:text-black hover:border-gray-300 hover:bg-gray-50/80 transition-all active:scale-95 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+                  className="p-2.5 bg-white border border-gray-200/60 rounded-full text-gray-600 hover:text-black hover:border-gray-300 hover:bg-gray-50/80 transition-all active:scale-95 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)] max-sm:hidden"
                 >
                   <History size={16} strokeWidth={2} />
                 </button>
@@ -2394,30 +2441,33 @@ function RWPracticePageContent() {
             </div>
 
             {/* Right: Suite of Tools */}
-            <div className="flex items-center gap-2 sm:gap-3 relative overflow-x-auto max-w-full no-scrollbar">
+            <div className="flex items-center gap-2 sm:gap-3 relative overflow-x-auto max-w-full no-scrollbar max-sm:gap-1.5 max-sm:overflow-visible">
               <button
                 onClick={() => setShowInfo(!showInfo)}
-                className="info-btn p-2 text-gray-500 hover:text-gray-800 border-2 border-gray-300 hover:border-gray-400 rounded-full transition-colors"
+                className="info-btn p-2 text-gray-500 hover:text-gray-800 border-2 border-gray-300 hover:border-gray-400 rounded-full transition-colors max-sm:hidden"
               >
                 <Info size={16} strokeWidth={2} />
               </button>
 
               <button
                 onClick={handleRemix}
-                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-bold border-2 transition-colors ${
+                aria-label="Remix"
+                aria-pressed={isRemixMode}
+                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-bold border-2 transition-colors max-sm:size-10 max-sm:justify-center max-sm:p-0 ${
                   isRemixMode
                     ? "bg-pink-500 border-pink-600 text-white hover:bg-pink-600"
                     : "bg-pink-50 border-pink-200 text-pink-500 hover:border-pink-400 hover:bg-pink-100"
                 }`}
               >
-                <Shuffle size={16} strokeWidth={2.5} /> Remix
+                <Shuffle size={16} strokeWidth={2.5} /> <span className="max-sm:hidden">Remix</span>
               </button>
 
               <button
                 onClick={() => setShowExplanation(!showExplanation)}
-                className="flex items-center gap-1.5 px-4 py-1.5 bg-white border-2 border-gray-300 text-gray-700 hover:border-gray-400 hover:bg-gray-50 rounded-full text-sm font-bold transition-colors"
+                aria-label="Explanation"
+                className="flex items-center gap-1.5 px-4 py-1.5 bg-white border-2 border-gray-300 text-gray-700 hover:border-gray-400 hover:bg-gray-50 rounded-full text-sm font-bold transition-colors max-sm:size-10 max-sm:justify-center max-sm:p-0"
               >
-                <List size={16} strokeWidth={2.5} /> Explanation
+                <List size={16} strokeWidth={2.5} /> <span className="max-sm:hidden">Explanation</span>
               </button>
 
               <button
@@ -2427,9 +2477,11 @@ function RWPracticePageContent() {
                     (q) => q.question_id === selectedQuestion.question_id,
                   ) === 0
                 }
-                className="px-5 py-1.5 bg-white border-2 border-gray-300 text-gray-700 hover:text-black hover:border-gray-400 hover:bg-gray-50 rounded-full text-sm font-bold disabled:opacity-50 transition-colors"
+                aria-label="Previous"
+                className="px-5 py-1.5 bg-white border-2 border-gray-300 text-gray-700 hover:text-black hover:border-gray-400 hover:bg-gray-50 rounded-full text-sm font-bold disabled:opacity-50 transition-colors max-sm:flex max-sm:size-10 max-sm:items-center max-sm:justify-center max-sm:p-0"
               >
-                Previous
+                <ChevronLeft size={18} strokeWidth={2.5} className="sm:hidden" />
+                <span className="max-sm:hidden">Previous</span>
               </button>
 
               <button
@@ -2440,15 +2492,16 @@ function RWPracticePageContent() {
                   ) ===
                   filteredQuestions.length - 1
                 }
-                className="px-5 py-1.5 bg-white border-2 border-gray-300 text-gray-700 hover:text-black hover:border-gray-400 hover:bg-gray-50 rounded-full text-sm font-bold disabled:opacity-50 transition-colors"
+                className="px-5 py-1.5 bg-white border-2 border-gray-300 text-gray-700 hover:text-black hover:border-gray-400 hover:bg-gray-50 rounded-full text-sm font-bold disabled:opacity-50 transition-colors max-sm:flex max-sm:h-10 max-sm:items-center max-sm:gap-1 max-sm:border-black max-sm:bg-black max-sm:px-5 max-sm:text-white max-sm:hover:bg-gray-800"
               >
                 Next
+                <ChevronRight size={18} strokeWidth={2.5} className="sm:hidden -mr-1" />
               </button>
             </div>
 
             {/* Info Menu Popup */}
             {showInfo && (
-              <div className="info-menu absolute bottom-20 right-4 sm:right-[350px] w-[calc(100vw-2rem)] max-w-72 bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 p-4 z-50">
+              <div className="info-menu absolute bottom-20 max-sm:bottom-16 right-4 sm:right-[350px] w-[calc(100vw-2rem)] max-w-72 bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 p-4 z-50">
                 <h4 className="font-bold text-gray-900 mb-3 border-b border-gray-100 pb-2">
                   Question Details
                 </h4>
@@ -2483,7 +2536,7 @@ function RWPracticePageContent() {
 
             {/* History Popup */}
             {showHistory && (
-              <div className="absolute bottom-20 left-4 sm:left-20 right-4 sm:right-auto w-auto sm:w-[400px] max-w-[calc(100vw-2rem)] max-h-[500px] bg-white rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.15)] border border-gray-200 p-6 z-50 overflow-hidden">
+              <div className="absolute bottom-20 max-sm:bottom-16 left-4 sm:left-20 right-4 sm:right-auto w-auto sm:w-[400px] max-w-[calc(100vw-2rem)] max-h-[500px] max-sm:max-h-[70dvh] bg-white rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.15)] border border-gray-200 p-6 z-50 overflow-hidden">
                 <div className="flex items-center justify-between mb-4">
                   <h4 className="font-bold text-gray-900">Previous attempts</h4>
                   <button
@@ -2553,12 +2606,12 @@ function RWPracticePageContent() {
             {/* Question Bank Popup */}
             {showQuestionBank && (
               <div
-                className="question-bank-popup absolute bottom-20 left-4 sm:left-6 right-4 sm:right-auto w-auto sm:w-[600px] max-w-[calc(100vw-2rem)] max-h-[400px] bg-white rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.15)] border border-gray-200 p-6 z-50 overflow-hidden"
+                className="question-bank-popup absolute bottom-20 left-4 sm:left-6 right-4 sm:right-auto w-auto sm:w-[600px] max-w-[calc(100vw-2rem)] max-h-[400px] bg-white rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.15)] border border-gray-200 p-6 z-50 overflow-hidden max-sm:bottom-16 max-sm:left-2 max-sm:right-2 max-sm:max-w-none max-sm:max-h-[65dvh] max-sm:rounded-2xl max-sm:p-4"
                 onMouseDown={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between mb-4 max-sm:flex-col max-sm:items-start max-sm:gap-2">
                   <h4 className="font-bold text-gray-900">Question Bank</h4>
-                  <div className="flex items-center gap-4 text-xs">
+                  <div className="flex items-center gap-4 text-xs max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
                       <div className="w-4 h-4 rounded bg-green-500" />
                       <span className="text-gray-600">Correct</span>
@@ -2708,7 +2761,7 @@ function RWPracticePageContent() {
             initial={{ opacity: 0, y: 20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-black/90 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg z-200"
+            className="fixed bottom-24 max-sm:bottom-20 left-1/2 -translate-x-1/2 bg-black/90 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg z-200"
           >
             {toastMessage}
           </motion.div>

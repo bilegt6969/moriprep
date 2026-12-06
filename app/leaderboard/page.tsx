@@ -2,17 +2,9 @@
 
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged, type User } from "firebase/auth";
-import { motion } from "framer-motion";
-import {
-  ArrowUpRight,
-  Crown,
-  Medal,
-  RefreshCw,
-  Search,
-  Target,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { HUES, MpEmpty, MpIcon, MpPage, MpSection, Rise } from "components/mp/kit";
+import { motion, useReducedMotion } from "framer-motion";
+import { Crown, RefreshCw, Search, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -46,9 +38,30 @@ function initials(name: string) {
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
+    .map((part) => (/^\d+$/.test(part) ? part : (part[0]?.toUpperCase() ?? "")))
     .join("");
 }
+
+// Each learner keeps the same friendly color everywhere.
+const AVATAR_TINTS = [
+  [HUES.blue.t, HUES.blue.d],
+  [HUES.green.t, HUES.green.d],
+  [HUES.orange.t, HUES.orange.d],
+  [HUES.pink.t, HUES.pink.d],
+  [HUES.purple.t, HUES.purple.d],
+  [HUES.teal.t, HUES.teal.d],
+] as const;
+const hashName = (name: string) =>
+  [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+const MEDALS = [
+  { color: "#ffb21e", tint: "#fff5dc", label: "1st" },
+  { color: "#a1a1aa", tint: "#f1f1f3", label: "2nd" },
+  { color: "#d0864a", tint: "#fbeee4", label: "3rd" },
+];
+
+const accuracyColor = (a: number) =>
+  a >= 80 ? HUES.green.d : a >= 60 ? HUES.yellow.d : HUES.orange.d;
 
 function LearnerAvatar({
   entry,
@@ -59,7 +72,8 @@ function LearnerAvatar({
 }) {
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#eaf3ff] font-semibold text-[#0068d1] ${className}`}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ${className}`}
+      style={{ background: AVATAR_TINTS[hashName(entry.name) % AVATAR_TINTS.length][0], color: AVATAR_TINTS[hashName(entry.name) % AVATAR_TINTS.length][1] }}
     >
       {entry.photoURL ? (
         <Image
@@ -83,7 +97,7 @@ function LoadingRows() {
       {Array.from({ length: 5 }, (_, index) => (
         <div
           key={index}
-          className="h-[68px] animate-pulse rounded-2xl bg-[#f3f3ef]"
+          className="h-[60px] animate-pulse rounded-2xl bg-black/[0.05]"
         />
       ))}
     </div>
@@ -201,408 +215,277 @@ export default function LeaderboardPage() {
       : entries;
   }, [leaderboard, search]);
 
-  const podium = leaderboard?.entries.slice(0, 3) ?? [];
+  const reduce = useReducedMotion();
+  const top3 = leaderboard?.entries.slice(0, 3) ?? [];
+  // Classic podium order: 2nd, 1st, 3rd.
+  const podium =
+    top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
   const currentUser = leaderboard?.currentUser;
+  const statusText = error
+    ? "Can't connect right now"
+    : refreshError
+      ? "Retrying update…"
+      : "Live · updates every 30s";
 
   return (
-    <main className="min-h-full bg-white font-sans antialiased">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="mx-auto w-full max-w-6xl px-2 pb-24 pt-4 md:px-6 md:pt-8 lg:px-10"
-      >
-        <motion.header
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-10 grid items-end gap-6 md:mb-14 md:grid-cols-[1.2fr_0.8fr]"
-        >
-          <div>
-            <p className="mb-3 text-[15px] font-medium tracking-[-0.01em] text-[#86868b]">
-              Mori Prep community
+    <MpPage>
+      <Rise as="header" className="mb-10 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between">
+        <div className="min-w-0 max-w-[40rem]">
+          <p className="mp-eyebrow mb-3" style={{ color: HUES.yellow.d }}>
+            Leaderboard
+          </p>
+          <h1 className="mp-display">Practice pays off.</h1>
+          <p className="mp-lede mt-4 max-w-[32rem]">
+            One point for every correct answer. See how the Mori community is doing, and where
+            your practice can take you.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 md:pb-2">
+          <div className="text-right">
+            <p className="flex items-center justify-end gap-2 text-[13px] font-semibold">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: error || refreshError ? HUES.orange.c : HUES.green.c }}
+              />
+              {statusText}
             </p>
-            <h1 className="max-w-4xl text-[42px] font-medium leading-[1.05] tracking-[-0.035em] text-[#1d1d1f] md:text-[68px]">
-              Practice pays off.
-            </h1>
-            <p className="mt-4 max-w-2xl font-eb-garamond text-lg text-[#86868b] md:text-xl">
-              See how the community is doing, and where your practice can take
-              you.
+            <p className="mt-0.5 text-[12px] text-[var(--mp-muted)]">
+              {leaderboard ? `${leaderboard.participantCount.toLocaleString()} learners` : "Connecting…"}
+              {lastUpdated &&
+                ` · ${new Date(lastUpdated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
             </p>
           </div>
-
-          <div className="rounded-[28px] bg-[#f5f5f7] p-6 md:p-7">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="flex items-center gap-2 text-[14px] font-medium text-[#1d1d1f]">
-                  <span className="relative flex h-2.5 w-2.5">
-                    {!error && !refreshError && (
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10b981]/50" />
-                    )}
-                    <span
-                      className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                        error || refreshError ? "bg-[#f97316]" : "bg-[#10b981]"
-                      }`}
-                    />
-                  </span>
-                  {error
-                    ? "Unable to connect"
-                    : refreshError
-                      ? "Retrying leaderboard update"
-                      : "Auto-updates every 30 seconds"}
-                </p>
-                <p className="mt-1 pl-[18px] text-xs text-[#86868b]">
-                  {lastUpdated
-                    ? `Last updated ${new Date(lastUpdated).toLocaleTimeString(
-                        [],
-                        { hour: "numeric", minute: "2-digit" },
-                      )}`
-                    : error
-                      ? "Try again to load current scores"
-                      : "Connecting to practice data"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRefreshKey((key) => key + 1)}
-                disabled={refreshing}
-                aria-label="Refresh leaderboard"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#686e73] transition hover:bg-black/[0.05] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-                />
-              </button>
-            </div>
-            <div className="mt-6 flex items-end justify-between border-t border-black/[0.06] pt-5">
-              <div>
-                <p className="text-[30px] font-medium leading-none tracking-[-0.04em] text-[#1d1d1f]">
-                  {leaderboard
-                    ? leaderboard.participantCount.toLocaleString()
-                    : "—"}
-                </p>
-                <p className="mt-2 text-[13px] text-[#86868b]">learners</p>
-              </div>
-              <p className="max-w-[150px] text-right text-[13px] leading-5 text-[#86868b]">
-                1 point for every correct answer
-              </p>
-            </div>
-          </div>
-        </motion.header>
-
-        {refreshError && !loading && (
-          <div
-            role="status"
-            className="mb-4 rounded-2xl bg-[#fff4e5] px-5 py-3 text-sm text-[#8a5a18]"
+          <button
+            type="button"
+            onClick={() => setRefreshKey((key) => key + 1)}
+            disabled={refreshing}
+            aria-label="Refresh leaderboard"
+            className="mp-press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--mp-panel)] text-[var(--mp-muted)] outline-none hover:text-[var(--mp-ink)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] disabled:opacity-50"
           >
-            Couldn&apos;t refresh the latest scores. Showing the last loaded
-            results.
-          </div>
-        )}
+            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+          </button>
+        </div>
+      </Rise>
 
-        <section className="grid gap-3 md:gap-4 lg:grid-cols-[0.8fr_1.2fr]">
-          <div className="rounded-[28px] bg-[#1d1d1f] p-6 text-white md:p-7">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-[#4da3ff]">
-                <Crown className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-[14px] font-medium text-white/50">
-                  Your standing
-                </p>
-                <p className="mt-0.5 text-sm text-white/65">
-                  {firebaseUser
-                    ? currentUser
-                      ? "Your progress, at a glance."
-                      : "Your next step starts with practice."
-                    : "Sign in to see your place."}
-                </p>
-              </div>
+      {refreshError && !loading && (
+        <p role="status" className="mb-4 rounded-2xl px-5 py-3 text-sm" style={{ background: HUES.yellow.t, color: HUES.yellow.d }}>
+          Couldn&apos;t refresh the latest scores. Showing the last loaded results.
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Podium */}
+        <Rise className="mp-card lg:col-span-8">
+          <p className="mp-h3">Top of the class</p>
+          {loading ? (
+            <div className="mt-6 grid grid-cols-3 items-end gap-3">
+              {[150, 190, 130].map((h, i) => (
+                <div key={i} className="animate-pulse rounded-[22px] bg-white" style={{ height: h }} />
+              ))}
             </div>
-
-            {loading ? (
-              <div className="mt-8 h-20 animate-pulse rounded-2xl bg-white/10" />
-            ) : currentUser ? (
-              <div className="mt-8 flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-[48px] font-medium leading-none tracking-tighter">
-                    #{currentUser.rank}
-                  </p>
-                  <p className="mt-1 text-sm text-white/50">
-                    in the Mori community
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-2xl font-semibold">
-                    {currentUser.correctAnswers.toLocaleString()}
-                  </p>
-                  <p className="mt-1 text-xs text-white/50">correct answers</p>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-8 rounded-2xl bg-white/[0.06] p-5">
-                <p className="text-sm leading-6 text-white/65">
-                  {firebaseUser
-                    ? "Complete a practice question to earn your first point and appear on the board."
-                    : "Join the community to save your progress and keep track of your rank."}
-                </p>
-              </div>
-            )}
-
-            {currentUser && (
-              <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5 text-sm">
-                <span className="text-white/50">Practice accuracy</span>
-                <span className="font-semibold text-[#6fcf97]">
-                  {currentUser.accuracy}%
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-[28px] bg-[#f5f5f7] p-6 md:p-7">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[14px] font-medium text-[#86868b]">
-                  The top learners
-                </p>
-                <h2 className="mt-2 text-[26px] font-medium tracking-[-0.03em] text-[#1d1d1f] sm:text-[30px]">
-                  Leading the way.
-                </h2>
-              </div>
-              <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#1d1d1f] sm:flex">
-                <Medal className="h-6 w-6" strokeWidth={1.6} />
-              </div>
-            </div>
-
-            {loading ? (
-              <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                {[0, 1, 2].map((item) => (
-                  <div
-                    key={item}
-                    className="h-40 animate-pulse rounded-[22px] bg-white"
-                  />
-                ))}
-              </div>
-            ) : error ? (
-              <div className="mt-7 rounded-2xl bg-white p-5 text-sm text-[#805d4f]">
-                The leaderboard could not be loaded. Try again in a moment.
-              </div>
-            ) : podium.length ? (
-              <div className="mt-7 grid items-end gap-3 sm:grid-cols-3">
-                {podium.map((entry, index) => {
-                  const featured = index === 0;
-                  return (
-                    <motion.div
-                      key={`${entry.rank}-${index}`}
-                      initial={{ opacity: 0, y: 14 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.08, duration: 0.4 }}
-                      className={`relative flex min-w-0 flex-col items-center rounded-3xl border px-4 text-center ${
-                        featured
-                          ? "border-transparent bg-[#1d1d1f] py-6 text-white sm:-translate-y-2 sm:py-8"
-                          : "border-transparent bg-white py-5 text-[#1d1d1f]"
-                      }`}
+          ) : error ? (
+            <p className="mt-6 rounded-2xl bg-white p-5 text-sm text-[var(--mp-muted)]">
+              The leaderboard couldn&apos;t be loaded. Try again in a moment.
+            </p>
+          ) : podium.length ? (
+            <ol className="mt-6 grid grid-cols-3 items-end gap-2 sm:gap-3">
+              {podium.map((entry, i) => {
+                const place = entry.rank - 1;
+                const medal = MEDALS[Math.min(place, 2)];
+                const first = entry.rank === 1;
+                return (
+                  <motion.li
+                    key={`${entry.rank}-${entry.name}`}
+                    initial={reduce ? false : { opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.5, delay: 0.1 + i * 0.06 }}
+                    className="flex min-w-0 flex-col items-center"
+                  >
+                    <div className="relative">
+                      <LearnerAvatar entry={entry} className={first ? "h-16 w-16 text-lg sm:h-[72px] sm:w-[72px]" : "h-12 w-12 sm:h-14 sm:w-14"} />
+                      {first && (
+                        <Crown
+                          className="absolute -top-4 left-1/2 h-5 w-5 -translate-x-1/2"
+                          style={{ color: medal.color }}
+                          fill={medal.color}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                    <p className="mt-2.5 max-w-full truncate text-[13.5px] font-semibold sm:text-[14.5px]">
+                      {entry.name}
+                      {entry.isCurrentUser && <span className="sr-only"> (you)</span>}
+                    </p>
+                    <p className="text-[12px] text-[var(--mp-muted)] sm:text-[13px]">
+                      {entry.correctAnswers.toLocaleString()} pts
+                    </p>
+                    <div
+                      className="mt-3 grid w-full place-items-center rounded-t-[18px] text-[22px] font-semibold tracking-[-0.04em] sm:text-[28px]"
+                      style={{
+                        background: medal.tint,
+                        color: medal.color,
+                        height: first ? 120 : place === 1 ? 92 : 72,
+                      }}
                     >
-                      <span
-                        className={`mb-3 flex h-7 w-7 items-center justify-center rounded-full ${
-                          featured
-                            ? "bg-[#4da3ff]/20 text-[#4da3ff]"
-                            : "bg-[#f5f5f7] text-[#70776e]"
-                        }`}
-                      >
-                        {featured ? (
-                          <Crown className="h-4 w-4" />
-                        ) : (
-                          <Medal className="h-4 w-4" />
-                        )}
-                      </span>
-                      <LearnerAvatar
-                        entry={entry}
-                        className={featured ? "h-14 w-14" : "h-12 w-12"}
-                      />
-                      <p className="mt-3 max-w-full truncate text-sm font-semibold">
-                        {entry.name}
-                      </p>
-                      <p
-                        className={`mt-1 text-xs ${
-                          featured ? "text-white/50" : "text-[#86868b]"
-                        }`}
-                      >
-                        {entry.correctAnswers.toLocaleString()} correct
-                      </p>
-                      <span
-                        className={`mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] ${
-                          featured ? "text-[#4da3ff]" : "text-[#86868b]"
-                        }`}
-                      >
-                        Rank #{entry.rank}
-                      </span>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-7 flex min-h-40 flex-col items-center justify-center rounded-3xl bg-white px-5 text-center">
-                <Trophy className="mb-3 h-7 w-7 text-[#86868b]" />
-                <p className="font-medium">Your name could be first.</p>
-                <p className="mt-1 text-sm text-[#86868b]">
-                  Be the first learner to earn a point.
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
+                      {medal.label}
+                    </div>
+                  </motion.li>
+                );
+              })}
+            </ol>
+          ) : (
+            <MpEmpty art="/character/student.png" title="Your name could be first." body="Be the first learner to earn a point." />
+          )}
+        </Rise>
 
-        <section className="mt-4 overflow-hidden rounded-[28px] bg-[#f5f5f7]">
-          <div className="flex flex-col gap-5 border-b border-black/[0.06] px-5 py-6 sm:px-8 sm:py-7 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="text-[14px] font-medium text-[#86868b]">
-                Current standings
-              </p>
-              <h2 className="mt-2 text-[26px] font-medium tracking-[-0.03em] text-[#1d1d1f] sm:text-[30px]">
-                All-time rankings
-              </h2>
-              <p className="mt-2 text-sm text-[#86868b]">
-                Ranked by correct answers, with ties sharing the same rank.
-              </p>
-            </div>
-            <div className="flex w-full items-center gap-2 md:w-auto">
-              <label className="relative min-w-0 flex-1 md:w-64">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#969a92]" />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Find a learner"
-                  aria-label="Find a learner"
-                  className="h-11 w-full rounded-full border border-transparent bg-white pl-10 pr-4 text-sm outline-none transition placeholder:text-[#a0a39c] focus:border-[#0080ff]/30 focus:ring-4 focus:ring-[#0080ff]/10"
-                />
-              </label>
-            </div>
+        {/* Your standing */}
+        <Rise className="mp-card flex flex-col lg:col-span-4">
+          <div className="flex items-center gap-2.5">
+            <MpIcon icon={Trophy} hue="yellow" size={28} />
+            <p className="text-[14px] font-semibold" style={{ color: HUES.yellow.d }}>
+              Your standing
+            </p>
           </div>
+          {loading ? (
+            <div className="mt-8 h-24 animate-pulse rounded-2xl bg-white" />
+          ) : currentUser ? (
+            <>
+              <p className="mp-num mt-8 text-[64px]">#{currentUser.rank}</p>
+              <p className="mt-2 text-[14px] text-[var(--mp-muted)]">
+                of {leaderboard?.participantCount.toLocaleString()} learners
+              </p>
+              <div className="mp-inset mt-auto grid grid-cols-2 divide-x divide-[var(--mp-line)] pt-0">
+                <div className="px-4 py-3.5">
+                  <p className="text-[12px] text-[var(--mp-muted)]">Points</p>
+                  <p className="mt-0.5 text-[18px] font-semibold tabular-nums">{currentUser.correctAnswers.toLocaleString()}</p>
+                </div>
+                <div className="px-4 py-3.5">
+                  <p className="text-[12px] text-[var(--mp-muted)]">Accuracy</p>
+                  <p className="mt-0.5 text-[18px] font-semibold tabular-nums" style={{ color: accuracyColor(currentUser.accuracy) }}>
+                    {currentUser.accuracy}%
+                  </p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="mt-auto pt-8">
+              <p className="text-[22px] font-semibold leading-tight tracking-[-0.03em]">
+                {firebaseUser ? "Answer one question to get on the board." : "Sign in to see your place."}
+              </p>
+              <Link
+                href={firebaseUser ? "/question-rush" : "/sign-in"}
+                className="mp-btn mp-btn--ink mp-btn--sm mp-press mt-5"
+              >
+                {firebaseUser ? "Start practicing" : "Sign in"}
+              </Link>
+            </div>
+          )}
+        </Rise>
+      </div>
 
+      <MpSection
+        title="All-time rankings."
+        sub="Ranked by correct answers. Ties share a rank."
+        action={
+          <label className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mp-faint)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Find a learner"
+              aria-label="Find a learner"
+              className="mp-input w-full !rounded-full !bg-[var(--mp-panel)] pl-10 !shadow-none focus:!shadow-[0_0_0_2px_var(--mp-blue)]"
+            />
+          </label>
+        }
+      >
+        <div className="mp-card !p-2.5">
           {loading ? (
             <LoadingRows />
           ) : error ? (
-            <div className="px-6 py-16 text-center">
-              <p className="font-medium">
-                We couldn&apos;t reach the leaderboard.
-              </p>
-              <p className="mt-2 text-sm text-[#7b8078]">{error}</p>
-              <button
-                type="button"
-                onClick={() => setRefreshKey((key) => key + 1)}
-                className="mt-5 rounded-full bg-[#20211f] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#3b493d]"
-              >
-                Try again
-              </button>
-            </div>
+            <MpEmpty
+              art="/character/tutor.png"
+              title="We couldn't reach the leaderboard."
+              body={error}
+              action={
+                <button type="button" onClick={() => setRefreshKey((key) => key + 1)} className="mp-btn mp-btn--ink mp-btn--sm mp-press">
+                  Try again
+                </button>
+              }
+            />
           ) : filteredEntries.length ? (
-            <div className="mx-3 mb-3 overflow-hidden rounded-[22px] bg-white">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[620px] border-collapse text-left">
-                  <thead>
-                    <tr className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#999d95]">
-                      <th className="px-6 py-4 font-semibold sm:px-8">Rank</th>
-                      <th className="px-4 py-4 font-semibold">Learner</th>
-                      <th className="px-4 py-4 text-right font-semibold">
-                        Correct
-                      </th>
-                      <th className="px-6 py-4 text-right font-semibold sm:px-8">
-                        Accuracy
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredEntries.map((entry, index) => (
-                      <tr
-                        key={`${entry.rank}-${index}`}
-                        className={`border-t border-[#f0f0f2] transition-colors ${
-                          entry.isCurrentUser
-                            ? "bg-[#0080ff]/[0.06]"
-                            : "hover:bg-[#f8f8fa]"
-                        }`}
-                      >
-                        <td className="px-6 py-4 sm:px-8">
-                          <span
-                            className={`inline-flex min-w-10 items-center justify-center rounded-full px-2.5 py-1.5 text-xs font-semibold ${
-                              entry.rank === 1
-                                ? "bg-[#0080ff]/10 text-[#0068d1]"
-                                : "bg-[#f5f5f7] text-[#686e73]"
-                            }`}
-                          >
-                            #{entry.rank}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-3">
-                            <LearnerAvatar
-                              entry={entry}
-                              className="h-10 w-10 text-xs"
-                            />
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium">
-                                {entry.name}
-                                {entry.isCurrentUser && (
-                                  <span className="ml-2 text-xs font-normal text-[#0080ff]">
-                                    You
-                                  </span>
-                                )}
-                              </p>
-                              <p className="mt-0.5 text-xs text-[#969a92]">
-                                {entry.totalQuestions.toLocaleString()}{" "}
-                                questions
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 text-right text-sm font-semibold tabular-nums">
-                          {entry.correctAnswers.toLocaleString()}
-                        </td>
-                        <td className="px-6 py-4 text-right sm:px-8">
-                          <span className="inline-flex items-center gap-1.5 text-sm font-medium tabular-nums text-[#10b981]">
-                            <Target className="h-3.5 w-3.5" />
-                            {entry.accuracy}%
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <ol className="overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_var(--mp-line)]">
+              <li aria-hidden="true" className="hidden grid-cols-[64px_1fr_96px_96px] gap-3 px-5 py-3 text-[12px] font-semibold text-[var(--mp-faint)] sm:grid">
+                <span>Rank</span>
+                <span>Learner</span>
+                <span className="text-right">Points</span>
+                <span className="text-right">Accuracy</span>
+              </li>
+              {filteredEntries.map((entry, index) => {
+                const medal = entry.rank <= 3 ? MEDALS[entry.rank - 1] : null;
+                return (
+                  <li
+                    key={`${entry.rank}-${index}`}
+                    aria-current={entry.isCurrentUser ? "true" : undefined}
+                    className="grid grid-cols-[44px_1fr_auto] items-center gap-3 border-t border-[var(--mp-line)] px-4 py-3 sm:grid-cols-[64px_1fr_96px_96px] sm:px-5"
+                    style={entry.isCurrentUser ? { background: HUES.blue.t } : undefined}
+                  >
+                    <span
+                      className="grid h-8 min-w-8 place-items-center justify-self-start rounded-full px-2 text-[13px] font-semibold tabular-nums"
+                      style={medal ? { background: medal.tint, color: medal.color } : { color: "var(--mp-muted)" }}
+                    >
+                      {entry.rank}
+                    </span>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <LearnerAvatar entry={entry} className="h-9 w-9 text-xs" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[14.5px] font-semibold tracking-[-0.01em]">
+                          {entry.name}
+                          {entry.isCurrentUser && (
+                            <span className="ml-2 text-[12px] font-semibold" style={{ color: HUES.blue.c }}>
+                              You
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-[12.5px] text-[var(--mp-muted)]">
+                          {entry.totalQuestions.toLocaleString()} answered
+                          <span className="sm:hidden"> · {entry.accuracy}%</span>
+                        </span>
+                      </span>
+                    </span>
+                    <span className="text-right text-[15px] font-semibold tabular-nums">
+                      {entry.correctAnswers.toLocaleString()}
+                    </span>
+                    <span
+                      className="hidden text-right text-[14px] font-semibold tabular-nums sm:block"
+                      style={{ color: accuracyColor(entry.accuracy) }}
+                    >
+                      {entry.accuracy}%
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
           ) : (
-            <div className="mx-3 mb-3 rounded-[22px] bg-white px-6 py-16 text-center">
-              <Users className="mx-auto mb-3 h-7 w-7 text-[#9a9e96]" />
-              <p className="font-medium">
-                {search.trim()
-                  ? "No learners match that search."
-                  : "No scores yet. Be the first to practice."}
-              </p>
-              <p className="mt-2 text-sm text-[#7b8078]">
-                {search.trim()
-                  ? "Try another name."
-                  : "Your correct answers will show up here."}
-              </p>
-              {!search.trim() && (
-                <Link
-                  href="/question-rush"
-                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#20211f] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#3b493d]"
-                >
-                  Start practicing
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-              )}
-            </div>
+            <MpEmpty
+              art="/character/student.png"
+              title={search.trim() ? "No learners match that search." : "No scores yet."}
+              body={search.trim() ? "Try another name." : "Be the first to practice. Your correct answers will show up here."}
+              action={
+                !search.trim() && (
+                  <Link href="/question-rush" className="mp-btn mp-btn--ink mp-btn--sm mp-press">
+                    Start practicing
+                  </Link>
+                )
+              }
+            />
           )}
-        </section>
-
-        <p className="mt-6 text-center text-xs leading-5 text-[#999d95]">
-          Your display name, profile photo, and practice totals appear on the
-          leaderboard. Your email and other private profile details stay
-          private.
+        </div>
+        <p className="mt-5 text-center text-[12.5px] leading-5 text-[var(--mp-muted)]">
+          Your display name, photo and practice totals appear here. Your email and other details stay private.
         </p>
-      </motion.div>
-    </main>
+      </MpSection>
+    </MpPage>
   );
 }

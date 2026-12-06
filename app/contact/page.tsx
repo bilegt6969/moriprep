@@ -23,7 +23,7 @@ export default function ContactPage() {
               </p>
               <a
                 href="mailto:bilegt6969@gmail.com"
-                className="inline-block bg-white border-none rounded-xl px-8 py-4 text-[15px] font-medium text-[#1D1D1F] shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all duration-300 ease-out hover:scale-105 hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] active:scale-95"
+                className="inline-block bg-white border-none rounded-xl px-8 py-4 text-[15px] font-medium text-[#1D1D1F] shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-[transform,box-shadow,background-color] duration-160 ease-out [@media(hover:hover)]:hover:scale-[1.025] [@media(hover:hover)]:hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] active:scale-95"
               >
                 Ask a question
               </a>
@@ -39,7 +39,7 @@ export default function ContactPage() {
               </p>
               <a
                 href="mailto:bilegt6969@gmail.com"
-                className="inline-block bg-white border-none rounded-xl px-8 py-4 text-[15px] font-medium text-[#1D1D1F] transition-all duration-300 ease-out hover:bg-white hover:scale-105 active:scale-95"
+                className="inline-block bg-white border-none rounded-xl px-8 py-4 text-[15px] font-medium text-[#1D1D1F] transition-[transform,background-color] duration-160 ease-out [@media(hover:hover)]:hover:scale-[1.025] [@media(hover:hover)]:hover:bg-white active:scale-95"
               >
                 Make a business enquiry
               </a>

@@ -52,3 +52,5 @@ next-env.d.ts
 .pnpm-store
 
 .pnpm-store/
+# Local design reference captures (third-party, never commit)
+.reference/
