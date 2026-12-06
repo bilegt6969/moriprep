@@ -106,6 +106,9 @@ const STEPS: Record<UserRole, StepId[]> = {
   teacher: ["role", "schoolSatStudents", "dates", "bestTotal", "goal", "heard"],
 };
 
+const inRange = (n: number | undefined, min: number, max: number) =>
+  n === undefined || (Number.isFinite(n) && n >= min && n <= max);
+
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
   const [currentStep, setCurrentStep] = useState(0);
   const [direction, setDirection] = useState(0);
@@ -252,6 +255,14 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
         return (
           !!data.goalScore && data.goalScore >= 400 && data.goalScore <= 1600
         );
+      // Scores are optional, but a typed one must be real
+      case "bestTotal":
+        return inRange(data.bestTotalScore, 400, 1600);
+      case "bestSection":
+        return (
+          inRange(data.bestRwScore, 200, 800) &&
+          inRange(data.bestMathScore, 200, 800)
+        );
       default:
         return true;
     }
@@ -307,7 +318,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-dvh bg-white flex flex-col">
       {/* Progress Header */}
       {!loading && (
         <div className="w-full border-b border-neutral-100 px-6 py-4">
@@ -337,7 +348,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col px-6 py-8">
+      <div className="flex-1 flex flex-col px-6 pt-8">
         <div className="flex-1 flex items-center justify-center">
           <div className="w-full max-w-2xl">
             {loading ? (
@@ -382,7 +393,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
 
         {/* Navigation Buttons - Fixed at bottom */}
         {!loading && (
-          <div className="max-w-2xl mx-auto w-full flex flex-wrap items-center justify-end gap-3 py-4">
+          // Pinned to the bottom so Next is always in reach on a phone
+          <div className="sticky bottom-0 z-10 -mx-6 mt-8 border-t border-neutral-100 bg-white/90 px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:border-t-0 sm:bg-white sm:pb-6">
+          <div className="max-w-2xl mx-auto w-full flex flex-wrap items-center justify-end gap-3">
             {saveError && (
               <p role="alert" className="mr-auto text-sm text-red-600">
                 {saveError}
@@ -433,6 +446,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
                 "Next"
               )}
             </button>
+          </div>
           </div>
         )}
       </div>

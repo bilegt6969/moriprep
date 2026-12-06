@@ -134,10 +134,14 @@ function SignInContent({
           <input
             id="email"
             type="email"
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 shadow-sm transition-all placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+            className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-neutral-900 shadow-sm transition-all placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             placeholder="you@example.com"
           />
         </div>
@@ -152,10 +156,11 @@ function SignInContent({
           <input
             id="password"
             type="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 shadow-sm transition-all placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+            className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-neutral-900 shadow-sm transition-all placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             placeholder="••••••••"
           />
           <button
@@ -166,7 +171,7 @@ function SignInContent({
               setResetError("");
               setShowReset(true);
             }}
-            className="text-xs text-neutral-500 hover:text-neutral-900 transition-colors self-end"
+            className="-my-2 self-end py-2 text-xs text-neutral-500 hover:text-neutral-900 transition-colors"
           >
             Forgot password?
           </button>
@@ -241,7 +246,7 @@ function SignInContent({
         Don't have an account?{" "}
         <Link
           href="/signup"
-          className="font-medium text-neutral-900 transition-colors hover:underline"
+          className="-my-2 inline-block py-2 font-medium text-neutral-900 transition-colors hover:underline"
         >
           Sign up
         </Link>
@@ -446,10 +451,13 @@ export default function SignInPage() {
                   <input
                     id="reset-email"
                     type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="none"
                     required
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 shadow-sm transition-all placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                    className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-neutral-900 shadow-sm transition-all placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
                     placeholder="you@example.com"
                   />
                 </div>

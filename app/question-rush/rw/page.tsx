@@ -3,7 +3,6 @@
 import AnswerChoices from "@/components/dsat/question-rush/AnswerChoices";
 import PassageContent from "@/components/dsat/question-rush/PassageContent";
 import {
-    saveAnsweredQuestions,
     saveQuestionReport,
     saveUserProgress,
     updateUserStats,
@@ -12,6 +11,7 @@ import { domainSkills } from "@/lib/dsat/domain-skills";
 import { QUESTION_RUSH_LAST_SESSION_KEY } from "@/lib/dsat/practice-session";
 import { WARMUP_DURATION_SECONDS } from "@/lib/dsat/warmup";
 import { auth } from "@/lib/firebase";
+import { useLiveQuestionProgress } from "hooks/use-live-question-progress";
 import { Attempt, DSATQuestion } from "@/types/dsat";
 import { onAuthStateChanged } from "firebase/auth";
 import { AnimatePresence, motion } from "framer-motion";
@@ -246,39 +246,6 @@ function RWPracticePageContent() {
     new Set(),
   );
 
-  // Load answered questions from localStorage synchronously for immediate availability
-  const getInitialAnsweredQuestions = () => {
-    try {
-      const savedAnsweredQuestions = localStorage.getItem("answeredQuestions");
-      if (savedAnsweredQuestions) {
-        const parsed = JSON.parse(savedAnsweredQuestions);
-        console.log("Initial load from localStorage, size:", parsed.length);
-        return new Map(parsed);
-      }
-    } catch (e) {
-      console.error("Error loading initial answered questions:", e);
-    }
-    return new Map();
-  };
-
-  const getInitialMarkedQuestions = () => {
-    try {
-      const saved = localStorage.getItem("markedQuestions");
-      if (saved) return new Set<string>(JSON.parse(saved));
-    } catch (e) {
-      console.error("Error loading initial marked questions:", e);
-    }
-    return new Set<string>();
-  };
-
-  const [answeredQuestions, setAnsweredQuestions] = useState<
-    Map<string, { isCorrect: boolean; answer: string }>
-  >(getInitialAnsweredQuestions());
-
-  const [markedQuestions, setMarkedQuestions] = useState<Set<string>>(
-    getInitialMarkedQuestions(),
-  );
-
   const [selectedDifficulties, setSelectedDifficulties] = useState<string[]>(
     difficultiesParam
       ? difficultiesParam.split(",")
@@ -318,6 +285,13 @@ function RWPracticePageContent() {
   );
 
   const [user, setUser] = useState<any>(null);
+
+  // Correct / incorrect / bookmarked, live from the student's account
+  // (or this device for guests); see useLiveQuestionProgress.
+  const progress = useLiveQuestionProgress(user?.uid ?? null, isAuthLoaded);
+  const answeredQuestions = progress.answered;
+  const markedQuestions = progress.marked;
+  const isAnsweredDataSettled = progress.settled;
   const [questionStartTime, setQuestionStartTime] = useState<number>(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isTimerPaused, setIsTimerPaused] = useState(false);
@@ -357,7 +331,6 @@ function RWPracticePageContent() {
   const [hasSavedConfig, setHasSavedConfig] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isQuestionLoading, setIsQuestionLoading] = useState(false);
-  const [isAnsweredDataSettled, setIsAnsweredDataSettled] = useState(false);
   const [imageZoomLevels, setImageZoomLevels] = useState<
     Record<number, number>
   >({});
@@ -543,169 +516,6 @@ function RWPracticePageContent() {
     const timer = setTimeout(() => setIsQuestionLoading(false), 300);
     return () => clearTimeout(timer);
   }, [selectedQuestion?.question_id]);
-
-  // Load answered questions from localStorage on mount or Firebase if user is authenticated
-  useEffect(() => {
-    setIsAnsweredDataSettled(false);
-    const loadAnsweredQuestions = async () => {
-      try {
-        console.log("Loading answered questions, user:", user);
-        if (user) {
-          try {
-            // Load from userProgress collection for attempt/status filtering
-            const { collection, getDocs, query, where } = await import(
-              "firebase/firestore"
-            );
-            const { db } = await import("@/lib/firebase");
-
-            if (db) {
-              const q = query(
-                collection(db, "userProgress"),
-                where("userId", "==", user.uid),
-              );
-              const querySnapshot = await getDocs(q);
-              console.log("Firebase query returned docs:", querySnapshot.size);
-
-              const answeredMap = new Map<
-                string,
-                { isCorrect: boolean; answer: string }
-              >();
-              querySnapshot.forEach((doc: any) => {
-                const data = doc.data();
-                console.log("Firebase doc data:", data);
-                if (data.attempts && data.attempts.length > 0) {
-                  const lastAttempt = data.attempts[data.attempts.length - 1];
-                  // Use question_id to match the field name in questions
-                  const questionId = data.question_id || data.questionId;
-                  answeredMap.set(questionId, {
-                    isCorrect: lastAttempt.isCorrect,
-                    answer: lastAttempt.answer,
-                  });
-                }
-              });
-
-              console.log(
-                "Setting answeredQuestions from Firebase, size:",
-                answeredMap.size,
-              );
-              setAnsweredQuestions((prev) => {
-                const merged = new Map(prev);
-                answeredMap.forEach((v, k) => merged.set(k, v));
-                return merged;
-              });
-            }
-          } catch (e) {
-            console.error("Error loading answered questions from Firebase:", e);
-            // Fallback to localStorage (user-specific)
-            const answeredMap = new Map<
-              string,
-              { isCorrect: boolean; answer: string }
-            >();
-            // Iterate through all localStorage keys to find attempts for this user
-            for (let i = 0; i < localStorage.length; i++) {
-              const key = localStorage.key(i);
-              if (key && key.startsWith(`attempts_${user.uid}_`)) {
-                const questionId = key.replace(`attempts_${user.uid}_`, "");
-                try {
-                  const attempts = JSON.parse(
-                    localStorage.getItem(key) || "[]",
-                  );
-                  if (attempts.length > 0) {
-                    const lastAttempt = attempts[attempts.length - 1];
-                    answeredMap.set(questionId, {
-                      isCorrect: lastAttempt.isCorrect,
-                      answer: lastAttempt.answer,
-                    });
-                  }
-                } catch (e) {
-                  console.error(
-                    "Error parsing attempts for question:",
-                    questionId,
-                    e,
-                  );
-                }
-              }
-            }
-            console.log(
-              "Setting answeredQuestions from localStorage (fallback), size:",
-              answeredMap.size,
-            );
-            setAnsweredQuestions((prev) => {
-              const merged = new Map(prev);
-              answeredMap.forEach((v, k) => merged.set(k, v));
-              return merged;
-            });
-          }
-        } else {
-          // Load from localStorage for non-authenticated users (guest)
-          const answeredMap = new Map<
-            string,
-            { isCorrect: boolean; answer: string }
-          >();
-          // Iterate through all localStorage keys to find attempts for guest
-          for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith("attempts_guest_")) {
-              const questionId = key.replace("attempts_guest_", "");
-              try {
-                const attempts = JSON.parse(localStorage.getItem(key) || "[]");
-                if (attempts.length > 0) {
-                  const lastAttempt = attempts[attempts.length - 1];
-                  answeredMap.set(questionId, {
-                    isCorrect: lastAttempt.isCorrect,
-                    answer: lastAttempt.answer,
-                  });
-                }
-              } catch (e) {
-                console.error(
-                  "Error parsing attempts for question:",
-                  questionId,
-                  e,
-                );
-              }
-            }
-          }
-          console.log(
-            "Setting answeredQuestions from localStorage (no auth), size:",
-            answeredMap.size,
-          );
-          setAnsweredQuestions((prev) => {
-            const merged = new Map(prev);
-            answeredMap.forEach((v, k) => merged.set(k, v));
-            return merged;
-          });
-        }
-      } finally {
-        setIsAnsweredDataSettled(true);
-      }
-    };
-
-    loadAnsweredQuestions();
-  }, [user]);
-
-  // Save answered questions to localStorage and Firebase whenever it changes
-  useEffect(() => {
-    // Always save to localStorage as fallback
-    localStorage.setItem(
-      "answeredQuestions",
-      JSON.stringify(Array.from(answeredQuestions.entries())),
-    );
-
-    // Save to Firebase if user is authenticated
-    if (user) {
-      saveAnsweredQuestions(answeredQuestions).catch((e) => {
-        console.error("Error saving answered questions to Firebase:", e);
-      });
-    }
-  }, [answeredQuestions, user]);
-
-  // Save marked questions to localStorage whenever it changes
-  useEffect(() => {
-    localStorage.setItem(
-      "markedQuestions",
-      JSON.stringify(Array.from(markedQuestions)),
-    );
-  }, [markedQuestions]);
 
   const selectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isHighlightActive, setIsHighlightActive] = useState(true);
@@ -1156,13 +966,9 @@ function RWPracticePageContent() {
         setWrongAnswers((prev) => new Set(prev).add(highlightedAnswer));
       }
 
-      setAnsweredQuestions((prev) => {
-        const newMap = new Map(prev);
-        newMap.set(selectedQuestion.question_id, {
-          isCorrect,
-          answer: highlightedAnswer,
-        });
-        return newMap;
+      progress.recordAnswer(selectedQuestion.question_id, {
+        isCorrect,
+        answer: highlightedAnswer,
       });
 
       // Stop timer when answer is correct
@@ -1227,15 +1033,7 @@ function RWPracticePageContent() {
 
   function toggleMarkForReview() {
     if (!selectedQuestion) return;
-    setMarkedQuestions((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(selectedQuestion.question_id)) {
-        newSet.delete(selectedQuestion.question_id);
-      } else {
-        newSet.add(selectedQuestion.question_id);
-      }
-      return newSet;
-    });
+    progress.toggleMark(selectedQuestion.question_id);
   }
 
   function handleNextQuestion() {
@@ -1790,6 +1588,27 @@ function RWPracticePageContent() {
       : selectedDomains.flatMap((d) => domainSkills[d] || []);
 
   const needsAnsweredData = attemptFilter !== "all" || statusFilter !== "all";
+
+  // Live tallies for the Question Bank legend, over the questions in the grid
+  const bankCounts = useMemo(() => {
+    let correct = 0;
+    let incorrect = 0;
+    let review = 0;
+    for (const q of filteredQuestions) {
+      const a = answeredQuestions.get(q.question_id);
+      if (a) {
+        if (a.isCorrect) correct++;
+        else incorrect++;
+      }
+      if (markedQuestions.has(q.question_id)) review++;
+    }
+    return {
+      correct,
+      incorrect,
+      notAttempted: filteredQuestions.length - correct - incorrect,
+      review,
+    };
+  }, [filteredQuestions, answeredQuestions, markedQuestions]);
   const timerPaused = warmupMode ? isWarmupPaused : isTimerPaused;
 
   if (loading || (needsAnsweredData && !isAnsweredDataSettled)) {
@@ -2610,23 +2429,60 @@ function RWPracticePageContent() {
                 onMouseDown={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between mb-4 max-sm:flex-col max-sm:items-start max-sm:gap-2">
-                  <h4 className="font-bold text-gray-900">Question Bank</h4>
-                  <div className="flex items-center gap-4 text-xs max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:whitespace-nowrap">
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-bold text-gray-900">Question Bank</h4>
+                    {progress.signedIn ? (
+                      <span
+                        className="flex items-center gap-1 text-[11px] font-medium text-gray-500"
+                        title={
+                          progress.live
+                            ? "Synced with your account as you answer"
+                            : "Showing saved progress; reconnecting"
+                        }
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${progress.live ? "bg-green-500" : "bg-gray-300"}`}
+                          aria-hidden="true"
+                        />
+                        {progress.live ? "Live" : "Offline"}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-medium text-gray-400">
+                        Saved on this device
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className="flex items-center gap-4 text-xs max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:whitespace-nowrap"
+                    aria-live="polite"
+                  >
                     <div className="flex items-center gap-1.5">
                       <div className="w-4 h-4 rounded bg-green-500" />
                       <span className="text-gray-600">Correct</span>
+                      <span className="font-semibold tabular-nums text-gray-900">
+                        {isAnsweredDataSettled ? bankCounts.correct : "–"}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div className="w-4 h-4 rounded bg-red-500" />
                       <span className="text-gray-600">Incorrect</span>
+                      <span className="font-semibold tabular-nums text-gray-900">
+                        {isAnsweredDataSettled ? bankCounts.incorrect : "–"}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div className="w-4 h-4 rounded bg-gray-100 border border-gray-300" />
                       <span className="text-gray-600">Not Attempted</span>
+                      <span className="font-semibold tabular-nums text-gray-900">
+                        {isAnsweredDataSettled ? bankCounts.notAttempted : "–"}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Bookmark size={16} className="text-gray-400" />
                       <span className="text-gray-600">For Review</span>
+                      <span className="font-semibold tabular-nums text-gray-900">
+                        {isAnsweredDataSettled ? bankCounts.review : "–"}
+                      </span>
                     </div>
                   </div>
                 </div>

@@ -318,9 +318,9 @@ export function Showcases() {
         color="#e8490b"
         title={
           <>
-            Test performance you
+            Test performance
             <br />
-            can understand.
+            you can understand.
           </>
         }
         lede="Clear domain accuracy breakdowns and real-time pacing. No confusing jargon, just what to review next."

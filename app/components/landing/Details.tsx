@@ -652,6 +652,7 @@ function DomainChart() {
         {DOMAINS.map((x, i) => (
           <span
             key={x.name}
+            data-on={i === active || undefined}
             style={{ color: i === active ? "#121212" : undefined }}
           >
             {x.short}

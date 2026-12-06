@@ -3,11 +3,26 @@
 import { motion } from "framer-motion";
 import { useReducedMotion } from "hooks/use-reduced-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function LiteNavbar() {
   const reduce = useReducedMotion();
+  const router = useRouter();
   const [isVisible, setIsVisible] = useState(false);
+
+  // Opened straight from a link or a new tab there is nothing to go back to,
+  // so fall back to the home page instead of leaving the site (or doing nothing).
+  const goBack = () => {
+    let cameFromHere = false;
+    try {
+      cameFromHere =
+        !!document.referrer &&
+        new URL(document.referrer).origin === window.location.origin;
+    } catch {}
+    if (cameFromHere && window.history.length > 1) router.back();
+    else router.push("/");
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => setIsVisible(true), 100);
@@ -23,14 +38,14 @@ export default function LiteNavbar() {
     >
       <div className="w-full max-w-[600px] px-6 py-4 flex items-center">
         <motion.button
-          onClick={() => window.history.back()}
-          className="flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900 transition-colors bg-transparent border-none cursor-pointer p-0 group"
+          type="button"
+          onClick={goBack}
+          className="-mx-2 -my-2.5 flex items-center gap-1.5 rounded-full px-2 py-2.5 text-sm font-medium text-neutral-600 hover:text-neutral-900 transition-colors bg-transparent border-none cursor-pointer group"
           initial={{ x: -20, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
           whileHover={reduce ? undefined : { scale: 1.05 }}
           whileTap={reduce ? undefined : { scale: 0.95 }}
-          tabIndex={0}
         >
           <motion.svg
             width="14"
@@ -64,11 +79,15 @@ export default function LiteNavbar() {
             transition={{ duration: 0.5, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
             whileHover={reduce ? undefined : { scale: 1.1, rotate: 5 }}
           >
-            <Link href="/" className="flex items-center h-5 cursor-pointer">
+            <Link
+              href="/"
+              aria-label="Mori Prep home"
+              className="-mx-2 -my-2.5 flex h-10 items-center px-2 py-2.5 cursor-pointer"
+            >
               <motion.img
                 src="/morin.svg"
-                alt="Brand Logo"
-                className="h-full w-auto object-contain opacity-80"
+                alt=""
+                className="h-5 w-auto object-contain opacity-80"
                 whileHover={reduce ? undefined : { opacity: 1 }}
                 transition={{ duration: 0.3 }}
               />

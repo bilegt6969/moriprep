@@ -742,6 +742,31 @@
   transition: color 140ms ease;
 }
 
+/* Ring values never break between number and unit ("65s / 71s") */
+.lp-rings__legend dd {
+  white-space: nowrap;
+}
+/* Narrow tiles (phones): tighter legend, and only the selected domain's
+   label under the chart, since eight short labels can't fit side by side. */
+@container (max-width: 24rem) {
+  .lp-rings__legend {
+    gap: 1rem;
+  }
+  .lp-rings__legend dd {
+    font-size: 1.5rem;
+  }
+  .lp-rings__legend dd > span:last-child {
+    font-size: 0.8125rem;
+  }
+  .lp-chart__labels span {
+    white-space: nowrap;
+    visibility: hidden;
+  }
+  .lp-chart__labels span[data-on] {
+    visibility: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-rings__arc,
   .lp-chart__bar {

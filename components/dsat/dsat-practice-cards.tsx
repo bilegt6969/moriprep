@@ -323,6 +323,7 @@ export function DSATPracticeCards() {
     const configure = new URLSearchParams(window.location.search).get("configure");
     if (configure === "rw") setIsRWConfigPopupOpen(true);
     if (configure === "mix") setIsMixConfigPopupOpen(true);
+    if (configure === "math") setIsMathConfigPopupOpen(true);
   }, []);
 
   const handleStartMix = (config: MixConfig) => {

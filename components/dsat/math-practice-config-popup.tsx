@@ -1,8 +1,30 @@
 "use client";
 
+import {
+  Box,
+  ConfigSheet,
+  DifficultyPicker,
+  Section,
+  SheetFooter,
+  TextBtn,
+  toggleValue,
+} from "@/components/dsat/config-sheet";
+import {
+  mathAllSkills,
+  mathDomainSkills,
+  mathDomains,
+} from "@/lib/dsat/math-domain-skills";
+import { HUES, type Hue } from "components/mp/kit";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 interface MathPracticeConfigPopupProps {
   isOpen: boolean;
@@ -18,28 +40,34 @@ interface MathPracticeConfig {
   attemptFilter: string;
 }
 
-import {
-  mathAllSkills,
-  mathDomainSkills,
-  mathDomains,
-} from "@/lib/dsat/math-domain-skills";
+type Breakdown = {
+  total: number;
+  domains: Record<string, { total: number; skills: Record<string, number> }>;
+  difficulties: Record<string, number>;
+};
+
+/** The last Math setup, so the sheet opens where the student left it. */
+const MATH_CONFIG_KEY = "mathPracticeConfig";
+
 const allDifficulties = ["Easy", "Medium", "Hard"];
 
-const PILL_SELECTED = "bg-zinc-900 text-white shadow-md";
-const PILL_UNSELECTED =
-  "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-700";
-const FOCUS_RING =
-  "focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/30 focus-visible:ring-offset-2";
+const DIFFICULTY_COLORS: Record<string, string> = {
+  Easy: HUES.green.c,
+  Medium: HUES.yellow.c,
+  Hard: HUES.orange.c,
+};
+const DOMAIN_HUE: Record<string, Hue> = {
+  Algebra: "blue",
+  "Advanced Math": "purple",
+  "Problem-Solving and Data Analysis": "pink",
+  "Geometry and Trigonometry": "teal",
+};
 
-function toggleValue<T>(list: T[], value: T): T[] {
-  return list.includes(value)
-    ? list.filter((v) => v !== value)
-    : [...list, value];
-}
-
-function dedupe<T>(list: T[]): T[] {
-  return Array.from(new Set(list));
-}
+/** Domains follow skills: a domain is selected while any of its skills is. */
+const domainsFor = (skills: string[]) =>
+  mathDomains.filter((d) =>
+    (mathDomainSkills[d] ?? []).some((s) => skills.includes(s)),
+  );
 
 export function MathPracticeConfigPopup({
   isOpen,
@@ -49,492 +77,336 @@ export function MathPracticeConfigPopup({
   const [selectedDifficulties, setSelectedDifficulties] = useState<string[]>(
     [],
   );
-  const [selectedDomains, setSelectedDomains] = useState<string[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [attemptFilter, setAttemptFilter] = useState<string>("all");
   const [filteredCount, setFilteredCount] = useState<number>(0);
   const [isLoadingCount, setIsLoadingCount] = useState<boolean>(true);
   const [countIsStale, setCountIsStale] = useState<boolean>(false);
   const [isStartingPractice, setIsStartingPractice] = useState<boolean>(false);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
 
+  const selectedDomains = useMemo(
+    () => domainsFor(selectedSkills),
+    [selectedSkills],
+  );
   const abortRef = useRef<AbortController | null>(null);
+  const titleId = useId();
 
-  // Start with all difficulties and all domains selected by default
-  useEffect(() => {
+  const setDefaults = useCallback(() => {
     setSelectedDifficulties(allDifficulties);
-    setSelectedDomains(mathDomains);
     setSelectedSkills(mathAllSkills);
-    setStatusFilter("all");
-    setAttemptFilter("all");
   }, []);
 
-  // Removed localStorage persistence - always start fresh
+  // Restore the last setup, or start with everything selected.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(MATH_CONFIG_KEY);
+      if (!saved) return setDefaults();
+      const parsed: unknown = JSON.parse(saved);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+        return setDefaults();
+      const config = parsed as Record<string, unknown>;
+      const difficulties = Array.isArray(config.difficulties)
+        ? config.difficulties.filter(
+            (d): d is string =>
+              typeof d === "string" && allDifficulties.includes(d),
+          )
+        : [];
+      const skills = Array.isArray(config.skills)
+        ? config.skills.filter(
+            (s): s is string =>
+              typeof s === "string" && mathAllSkills.includes(s),
+          )
+        : [];
+      setSelectedDifficulties(difficulties.length ? difficulties : allDifficulties);
+      setSelectedSkills(skills.length ? skills : mathAllSkills);
+    } catch (error) {
+      console.error("Error restoring Math practice configuration:", error);
+      setDefaults();
+    }
+  }, [setDefaults]);
 
-  // Debounced filtered count fetcher
+  // Per-skill counts for the chips (one light request, once).
+  useEffect(() => {
+    if (!isOpen || breakdown) return;
+    let off = false;
+    fetch("/api/questions?breakdown=true&test=Math")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => !off && j?.domains && setBreakdown(j))
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [isOpen, breakdown]);
+
+  // A fresh open is never "starting".
+  useEffect(() => {
+    if (isOpen) setIsStartingPractice(false);
+  }, [isOpen]);
+
+  const nothingPicked =
+    selectedDifficulties.length === 0 || selectedSkills.length === 0;
+
+  // Debounced count of matching questions.
   useEffect(() => {
     if (!isOpen) return;
-
+    if (nothingPicked) {
+      setFilteredCount(0);
+      setIsLoadingCount(false);
+      return;
+    }
+    abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    setIsLoadingCount(true);
 
     const timer = setTimeout(async () => {
       try {
-        setIsLoadingCount(true);
         setCountIsStale(false);
-
-        const buildParams = (userId?: string) => {
-          const params = new URLSearchParams();
-          params.set("test", "Math");
-          if (selectedDifficulties.length > 0) {
-            params.set("difficulty", selectedDifficulties.join(","));
-          }
-          if (selectedDomains.length > 0) {
-            params.set("domain", selectedDomains.join(","));
-          }
-          if (selectedSkills.length > 0) {
-            selectedSkills.forEach((skill) => params.append("skill[]", skill));
-          }
-          if (userId) {
-            params.set("userId", userId);
-          }
-          if (statusFilter !== "all") {
-            params.set("statusFilter", statusFilter);
-          }
-          if (attemptFilter !== "all") {
-            params.set("attemptFilter", attemptFilter);
-          }
-          return params;
-        };
-
-        const needsUserStats =
-          statusFilter !== "all" ||
-          attemptFilter === "not-tried" ||
-          attemptFilter === "tried";
-        const hasContentFilters =
-          selectedDomains.length > 0 ||
-          selectedSkills.length > 0 ||
-          selectedDifficulties.length > 0;
-
-        // If no filters are selected at all, show total count
-        if (
-          !hasContentFilters &&
-          statusFilter === "all" &&
-          attemptFilter === "all"
-        ) {
-          const response = await fetch(
-            "/api/questions?test=Math&count_only=true",
-            { signal: controller.signal },
-          );
-          if (!response.ok) {
-            throw new Error("Failed to load the total Math question count");
-          }
-          const data = await response.json();
-          if (
-            typeof data?.count !== "number" ||
-            !Number.isInteger(data.count) ||
-            data.count < 0
-          ) {
-            throw new Error("Math question count response is invalid");
-          }
-          setFilteredCount(data.count);
-          return;
-        }
-
-        if (needsUserStats) {
-          const { auth } = await import("@/lib/firebase");
-          const userId = auth?.currentUser?.uid;
-
-          if (!userId) {
-            setFilteredCount(0);
-            return;
-          }
-
-          // Get Firebase ID token for authentication
-          const token = await auth?.currentUser?.getIdToken();
-          if (!token) {
-            setFilteredCount(0);
-            return;
-          }
-
-          const needsGlobalTotal = attemptFilter === "not-tried";
-          const [userResponse, globalResponse] = await Promise.all([
-            fetch(`/api/question-stats?${buildParams(userId).toString()}`, {
-              signal: controller.signal,
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            }),
-            needsGlobalTotal
-              ? fetch(`/api/question-stats?${buildParams().toString()}`, {
-                  signal: controller.signal,
-                })
-              : Promise.resolve(null),
-          ]);
-
-          if (userResponse.status === 401 || userResponse.status === 403) {
-            setFilteredCount(0);
-            return;
-          }
-          if (!userResponse.ok)
-            throw new Error("Failed to load question stats");
-          const userData = await userResponse.json();
-
-          let count = userData.answered || 0;
-          if (attemptFilter === "not-tried") {
-            const globalData =
-              globalResponse && globalResponse.ok
-                ? await globalResponse.json()
-                : {};
-            const totalAvailable = globalData.count ?? globalData.total;
-            if (
-              typeof totalAvailable !== "number" ||
-              !Number.isInteger(totalAvailable) ||
-              totalAvailable < 0
-            ) {
-              throw new Error("Global Math question count response is invalid");
-            }
-            const finalCount = totalAvailable - count;
-            setFilteredCount(Math.max(0, finalCount));
-          } else {
-            if (statusFilter === "correct") count = userData.correct || 0;
-            else if (statusFilter === "incorrect")
-              count = userData.incorrect || 0;
-            setFilteredCount(Math.max(0, count));
-          }
-        } else if (hasContentFilters) {
-          const response = await fetch(
-            `/api/question-stats?${buildParams().toString()}`,
-            {
-              signal: controller.signal,
-            },
-          );
-          if (!response.ok) throw new Error("Failed to load question stats");
-          const data = await response.json();
-          const count = data.count ?? data.total;
-          if (
-            typeof count !== "number" ||
-            !Number.isInteger(count) ||
-            count < 0
-          ) {
-            throw new Error("Filtered Math question count response is invalid");
-          }
-          setFilteredCount(count);
-        }
+        const params = new URLSearchParams();
+        params.set("test", "Math");
+        params.set("difficulty", selectedDifficulties.join(","));
+        params.set("domain", selectedDomains.join(","));
+        // Math skill names contain commas, so each one goes on its own.
+        selectedSkills.forEach((skill) => params.append("skill[]", skill));
+        const response = await fetch(
+          `/api/question-stats?${params.toString()}`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) throw new Error("Failed to load question stats");
+        const data = await response.json();
+        const count = data.count ?? data.total;
+        if (typeof count !== "number" || count < 0)
+          throw new Error("Math question count response is invalid");
+        setFilteredCount(count);
       } catch (error) {
         if ((error as Error).name === "AbortError") return;
         console.error("Error fetching filtered count:", error);
         setCountIsStale(true);
+        setFilteredCount(breakdown?.total ?? 0);
       } finally {
-        setIsLoadingCount(false);
+        if (!controller.signal.aborted) setIsLoadingCount(false);
       }
-    }, 300);
+    }, 250);
 
     return () => clearTimeout(timer);
   }, [
     selectedDifficulties,
     selectedDomains,
     selectedSkills,
-    statusFilter,
-    attemptFilter,
     isOpen,
+    nothingPicked,
+    breakdown?.total,
   ]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const toggleDomain = (domain: string) => {
-    const domainSkillList = mathDomainSkills[domain] || [];
-    if (selectedDomains.includes(domain)) {
-      setSelectedDomains((prev) => prev.filter((d) => d !== domain));
-      setSelectedSkills((prev) =>
-        prev.filter((s) => !domainSkillList.includes(s)),
-      );
-    } else {
-      setSelectedDomains((prev) => [...prev, domain]);
-      setSelectedSkills((prev) => dedupe([...prev, ...domainSkillList]));
-    }
+    const list = mathDomainSkills[domain] ?? [];
+    const all = list.every((s) => selectedSkills.includes(s));
+    setSelectedSkills((prev) =>
+      all
+        ? prev.filter((s) => !list.includes(s))
+        : Array.from(new Set([...prev, ...list])),
+    );
   };
 
   const handleStartPractice = () => {
+    if (isStartingPractice) return;
     setIsStartingPractice(true);
-    setTimeout(() => {
-      onStartPractice({
-        difficulties: selectedDifficulties,
-        domains: selectedDomains,
-        skills: selectedSkills,
-        statusFilter,
-        attemptFilter,
-      });
-    }, 500);
+    const config: MathPracticeConfig = {
+      difficulties: selectedDifficulties,
+      domains: selectedDomains,
+      skills: selectedSkills,
+      statusFilter: "all",
+      attemptFilter: "all",
+    };
+    try {
+      localStorage.setItem(MATH_CONFIG_KEY, JSON.stringify(config));
+    } catch {}
+    onStartPractice(config);
   };
 
+  const isDefault =
+    selectedDifficulties.length === allDifficulties.length &&
+    selectedSkills.length === mathAllSkills.length;
+
+  // Don't make people wait on the count: only block when we know nothing matches.
+  const canStart =
+    !isStartingPractice &&
+    !nothingPicked &&
+    (isLoadingCount || filteredCount > 0);
+  const hint = nothingPicked
+    ? selectedDifficulties.length === 0
+      ? "Pick at least one difficulty."
+      : "Pick at least one skill."
+    : !isLoadingCount && filteredCount === 0
+      ? "Nothing matches. Try loosening a filter."
+      : countIsStale
+        ? "Couldn’t refresh the count. This is an estimate."
+        : null;
+
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            onClick={onClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-md z-50"
-          />
+    <ConfigSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      eyebrow="Math"
+      eyebrowColor={HUES.blue.c}
+      title="Set up your practice"
+      footer={
+        <SheetFooter
+          value={filteredCount.toLocaleString()}
+          unit={`question${filteredCount === 1 ? "" : "s"}`}
+          dim={filteredCount === 0 || nothingPicked}
+          loading={isLoadingCount}
+          hint={hint}
+          isDefault={isDefault}
+          onReset={setDefaults}
+          starting={isStartingPractice}
+          canStart={canStart}
+          onStart={handleStartPractice}
+        />
+      }
+    >
+      {/* Difficulty */}
+      <Section title="Difficulty" note={`${selectedDifficulties.length} of 3`}>
+        <DifficultyPicker
+          value={selectedDifficulties}
+          onChange={setSelectedDifficulties}
+          counts={breakdown?.difficulties}
+          hues={DIFFICULTY_COLORS}
+        />
+      </Section>
 
-          {/* Popup */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 30 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 30 }}
-            transition={{
-              type: "spring",
-              damping: 25,
-              stiffness: 300,
-              duration: 0.4,
-            }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Practice configuration"
-              className="bg-white rounded-3xl shadow-2xl w-[600px] max-w-full h-[700px] max-h-[90dvh] pointer-events-auto overflow-hidden flex flex-col relative"
-              onClick={(e) => e.stopPropagation()}
+      {/* Skills by domain */}
+      <Section
+        title="Skills"
+        note={`${selectedSkills.length} of ${mathAllSkills.length}`}
+        action={
+          <span className="flex gap-1">
+            <TextBtn
+              onClick={() => setSelectedSkills(mathAllSkills)}
+              disabled={selectedSkills.length === mathAllSkills.length}
             >
-              {/* Header */}
-              <div className="bg-white border-b border-zinc-100 px-6 py-4 flex items-center justify-between flex-shrink-0 relative z-10">
-                <h2 className="text-lg font-semibold text-zinc-900">
-                  Math Practice Configuration
-                </h2>
-                <button
-                  onClick={onClose}
-                  aria-label="Close"
-                  className={`p-2 hover:bg-zinc-100 rounded-full transition-colors ${FOCUS_RING}`}
-                >
-                  <X className="w-5 h-5 text-zinc-500" />
-                </button>
-              </div>
-
-              {/* Top scroll blur */}
+              All
+            </TextBtn>
+            <TextBtn
+              onClick={() => setSelectedSkills([])}
+              disabled={selectedSkills.length === 0}
+            >
+              None
+            </TextBtn>
+          </span>
+        }
+      >
+        <div className="overflow-hidden rounded-2xl bg-[var(--mp-panel)]">
+          {mathDomains.map((domain, i) => {
+            const list = mathDomainSkills[domain] ?? [];
+            const picked = list.filter((s) =>
+              selectedSkills.includes(s),
+            ).length;
+            const state =
+              picked === 0 ? false : picked === list.length ? true : "mixed";
+            const open = expanded.includes(domain);
+            const h = HUES[DOMAIN_HUE[domain] ?? "blue"];
+            const total = breakdown?.domains[domain]?.total;
+            const panelId = `${titleId}-${i}`;
+            return (
               <div
-                className="absolute inset-x-0 top-[60px] z-20 h-16 bg-white/90 backdrop-blur-xl pointer-events-none"
-                style={{
-                  WebkitMaskImage:
-                    "linear-gradient(to bottom, black 30%, transparent 100%)",
-                  maskImage:
-                    "linear-gradient(to bottom, black 30%, transparent 100%)",
-                }}
-              />
-
-              {/* Scrollable Content */}
-              <div className="flex-1 overflow-y-auto custom-scrollbar pt-6 px-6 pb-4">
-                {/* Difficulty */}
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-zinc-700 mb-3">
-                    Difficulty
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {allDifficulties.map((difficulty) => (
-                      <button
-                        key={difficulty}
-                        onClick={() =>
-                          setSelectedDifficulties((prev) =>
-                            toggleValue(prev, difficulty),
-                          )
-                        }
-                        className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${FOCUS_RING} ${
-                          selectedDifficulties.includes(difficulty)
-                            ? PILL_SELECTED
-                            : PILL_UNSELECTED
-                        }`}
-                      >
-                        {difficulty}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Domains */}
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-zinc-700 mb-3">
-                    Domains
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {mathDomains.map((domain) => (
-                      <button
-                        key={domain}
-                        onClick={() => toggleDomain(domain)}
-                        className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${FOCUS_RING} ${
-                          selectedDomains.includes(domain)
-                            ? PILL_SELECTED
-                            : PILL_UNSELECTED
-                        }`}
-                      >
+                key={domain}
+                className={i ? "border-t border-black/[0.05]" : ""}
+              >
+                <div className="flex items-center gap-1 pr-2">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={state}
+                    onClick={() => toggleDomain(domain)}
+                    className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left outline-none focus-visible:bg-white/70"
+                  >
+                    <Box state={state} color={h.c} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold text-[var(--mp-ink)]">
                         {domain}
-                      </button>
-                    ))}
-                  </div>
+                      </span>
+                      <span className="block text-[12.5px] text-[var(--mp-muted)]">
+                        {picked} of {list.length} skills
+                        {total != null &&
+                          ` · ${total.toLocaleString()} questions`}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((e) => toggleValue(e, domain))}
+                    aria-expanded={open}
+                    aria-controls={panelId}
+                    aria-label={`${open ? "Hide" : "Choose"} ${domain} skills`}
+                    className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--mp-muted)] outline-none transition-colors hover:bg-white/70 hover:text-[var(--mp-ink)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
+                  >
+                    <motion.span
+                      animate={{ rotate: open ? 180 : 0 }}
+                      transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                    >
+                      <ChevronDown className="size-[18px]" />
+                    </motion.span>
+                  </button>
                 </div>
-
-                {/* Skills */}
-                <div className="mb-6">
-                  <div className="flex items-center justify-between mb-3">
-                    <label className="block text-sm font-medium text-zinc-700">
-                      Skills
-                    </label>
-                    {selectedDomains.length > 0 && (
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => {
-                            const allSkills = selectedDomains.flatMap(
-                              (d) => mathDomainSkills[d] || [],
-                            );
-                            setSelectedSkills(allSkills);
-                          }}
-                          className="text-xs text-zinc-600 hover:text-zinc-900 underline"
-                        >
-                          Select all
-                        </button>
-                        <button
-                          onClick={() => setSelectedSkills([])}
-                          className="text-xs text-zinc-600 hover:text-zinc-900 underline"
-                        >
-                          Deselect all
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  {selectedDomains.length === 0 ? (
-                    <p className="text-sm text-zinc-500 italic">
-                      Select domains to see skills
-                    </p>
-                  ) : (
-                    <div className="space-y-4">
-                      {selectedDomains.map((domain) => {
-                        const domainSkillList = mathDomainSkills[domain] || [];
-                        if (domainSkillList.length === 0) return null;
-                        return (
-                          <div key={domain}>
-                            <div className="text-xs font-semibold text-zinc-600 mb-2 uppercase tracking-wide">
-                              {domain}
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {domainSkillList.map((skill) => (
-                                <button
-                                  key={skill}
-                                  onClick={() =>
-                                    setSelectedSkills((prev) =>
-                                      toggleValue(prev, skill),
-                                    )
-                                  }
-                                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${FOCUS_RING} ${
-                                    selectedSkills.includes(skill)
-                                      ? PILL_SELECTED
-                                      : PILL_UNSELECTED
-                                  }`}
+                <AnimatePresence initial={false}>
+                  {open && (
+                    <motion.div
+                      id={panelId}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="flex flex-wrap gap-2 px-4 pb-4 pl-[3.25rem]">
+                        {list.map((skill) => {
+                          const on = selectedSkills.includes(skill);
+                          const n = breakdown?.domains[domain]?.skills[skill];
+                          return (
+                            <button
+                              key={skill}
+                              type="button"
+                              role="checkbox"
+                              aria-checked={on}
+                              onClick={() =>
+                                setSelectedSkills((p) => toggleValue(p, skill))
+                              }
+                              className={`mp-press flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3.5 py-1.5 text-left text-[13.5px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] ${
+                                on
+                                  ? "bg-[var(--mp-ink)] text-white"
+                                  : "bg-white text-[var(--mp-muted)] shadow-[0_0_0_1px_var(--mp-line)]"
+                              }`}
+                            >
+                              {on && (
+                                <Check
+                                  className="size-3.5 shrink-0"
+                                  strokeWidth={3}
+                                />
+                              )}
+                              <span className="min-w-0">{skill}</span>
+                              {n != null && (
+                                <span
+                                  className={`tabular-nums ${on ? "text-white/60" : "text-[var(--mp-faint)]"}`}
                                 >
-                                  {skill}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                                  {n}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
                   )}
-                </div>
-
-                {/* Status Filter */}
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-zinc-700 mb-3">
-                    Status
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { value: "all", label: "All" },
-                      { value: "correct", label: "Correct" },
-                      { value: "incorrect", label: "Incorrect" },
-                    ].map((option) => (
-                      <button
-                        key={option.value}
-                        onClick={() => setStatusFilter(option.value)}
-                        className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${FOCUS_RING} ${
-                          statusFilter === option.value
-                            ? PILL_SELECTED
-                            : PILL_UNSELECTED
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Attempt Filter */}
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-zinc-700 mb-3">
-                    Attempted
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { value: "all", label: "All" },
-                      { value: "not-tried", label: "Not Tried" },
-                      { value: "tried", label: "Tried" },
-                    ].map((option) => (
-                      <button
-                        key={option.value}
-                        onClick={() => setAttemptFilter(option.value)}
-                        className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${FOCUS_RING} ${
-                          attemptFilter === option.value
-                            ? PILL_SELECTED
-                            : PILL_UNSELECTED
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                </AnimatePresence>
               </div>
-
-              {/* Footer */}
-              <div className="bg-white border-t border-zinc-100 px-6 py-4 flex-shrink-0 relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="text-sm text-zinc-600">
-                    {isLoadingCount ? (
-                      <span>Loading...</span>
-                    ) : (
-                      <>
-                        <span className="font-medium text-zinc-900">
-                          {filteredCount.toLocaleString()}
-                        </span>{" "}
-                        questions available
-                        {countIsStale && (
-                          <span className="text-amber-600 ml-2">
-                            (estimate)
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-                <button
-                  onClick={handleStartPractice}
-                  disabled={isStartingPractice || filteredCount === 0}
-                  className={`w-full py-3 rounded-xl font-semibold transition-colors ${
-                    isStartingPractice || filteredCount === 0
-                      ? "bg-zinc-200 text-zinc-400 cursor-not-allowed"
-                      : "bg-zinc-900 text-white hover:bg-zinc-800"
-                  }`}
-                >
-                  {isStartingPractice ? "Starting..." : "Start Practice"}
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+            );
+          })}
+        </div>
+      </Section>
+    </ConfigSheet>
   );
 }

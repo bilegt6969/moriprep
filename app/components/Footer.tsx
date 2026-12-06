@@ -16,15 +16,15 @@ function FooterLogo() {
     // Decorative logo failing to load shouldn't break the footer layout —
     // reserve the same box and fail silently rather than showing a
     // broken-image icon in the header row of the footer.
-    return <div className="h-[10px] w-[32px]" aria-hidden="true" />;
+    return <div className="h-[30px] w-[32px]" aria-hidden="true" />;
   }
 
   return (
     <Image
-      src="/logo/logo.png"
-      alt="Mori Prep Logo"
+      src="/logo/logo-96.png"
+      alt="Mori Prep"
       width={32}
-      height={10}
+      height={30}
       className="grayscale hover:grayscale-30 hover:opacity-80 transition-all"
       onError={() => setIsError(true)}
     />
@@ -33,22 +33,22 @@ function FooterLogo() {
 
 export function Footer() {
   return (
-    <footer className="bg-white w-full py-12 md:py-16 px-[clamp(1.25rem,4vw,2.5rem)] flex justify-center font-sans border-t border-[#efece8]">
-      <div className="max-w-6xl w-full flex flex-col gap-10 md:gap-12 md:flex-row md:justify-between md:items-start">
+    <footer className="bg-white w-full py-12 lg:py-16 px-[clamp(1.25rem,4vw,2.5rem)] flex justify-center font-sans border-t border-[#efece8]">
+      <div className="max-w-6xl w-full flex flex-col gap-10 lg:gap-12 lg:flex-row lg:justify-between lg:items-start">
         {/* Top row on mobile: Logo + Socials side by side */}
-        <div className="flex items-center justify-between md:block md:flex-shrink-0 md:pt-[2px]">
+        <div className="flex items-center justify-between lg:block lg:flex-shrink-0 lg:pt-[2px]">
           <Link href="/">
             <FooterLogo />
           </Link>
 
           {/* Socials shown here only on mobile, next to logo */}
-          <ul className="flex items-center gap-5 text-[#a3a3a3] md:hidden">
+          <ul className="flex items-center gap-5 text-[#a3a3a3] lg:hidden">
             <li>
               <a
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://instagram.com/moriprep.xyz"
-                className="hover:text-[#111] transition-colors"
+                className="-m-2 inline-flex p-2 hover:text-[#111] transition-colors"
               >
                 <svg
                   width="18"
@@ -69,7 +69,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://www.linkedin.com/company/bytecodemn"
-                className="hover:text-[#111] transition-colors"
+                className="-m-2 inline-flex p-2 hover:text-[#111] transition-colors"
               >
                 <svg
                   width="18"
@@ -90,7 +90,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://www.tiktok.com/@moriprep.xyz"
-                className="hover:text-[#111] transition-colors"
+                className="-m-2 inline-flex p-2 hover:text-[#111] transition-colors"
               >
                 <svg
                   width="18"
@@ -110,14 +110,14 @@ export function Footer() {
         </div>
 
         {/* Nav columns: 2-col grid on mobile, flex row on desktop */}
-        <nav className="grid grid-cols-2 gap-x-8 gap-y-10 md:flex md:flex-1 md:flex-nowrap md:ml-[10%] md:gap-20 lg:gap-24">
-          <div className="flex flex-col gap-4 md:gap-5 min-w-[120px]">
+        <nav className="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-10 lg:flex lg:flex-1 lg:flex-nowrap lg:ml-[10%] lg:gap-20 lg:gap-24">
+          <div className="flex flex-col gap-4 lg:gap-5 min-w-[120px]">
             <h3 className="text-[#111] font-medium text-[15px]">Product</h3>
-            <ul className="flex flex-col gap-3 md:gap-3.5 text-[#a3a3a3] text-[15px]">
+            <ul className="flex flex-col gap-3 lg:gap-3.5 text-[#a3a3a3] text-[15px]">
               <li>
                 <Link
                   href="/question-rush"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   Practice
                 </Link>
@@ -125,7 +125,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/lessons"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   Lessons
                 </Link>
@@ -133,7 +133,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/blog"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   Blog
                 </Link>
@@ -141,15 +141,15 @@ export function Footer() {
             </ul>
           </div>
 
-          <div className="flex flex-col gap-4 md:gap-5 min-w-[120px]">
+          <div className="flex flex-col gap-4 lg:gap-5 min-w-[120px]">
             <h3 className="text-[#111] font-medium text-[15px]">
               Organization
             </h3>
-            <ul className="flex flex-col gap-3 md:gap-3.5 text-[#a3a3a3] text-[15px]">
+            <ul className="flex flex-col gap-3 lg:gap-3.5 text-[#a3a3a3] text-[15px]">
               <li>
                 <Link
                   href="/info/story"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   About
                 </Link>
@@ -157,7 +157,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/blog"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   Blog
                 </Link>
@@ -165,7 +165,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/contact"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   Contact
                 </Link>
@@ -173,13 +173,13 @@ export function Footer() {
             </ul>
           </div>
 
-          <div className="flex flex-col gap-4 md:gap-5 min-w-[120px]">
+          <div className="flex flex-col gap-4 lg:gap-5 min-w-[120px]">
             <h3 className="text-[#111] font-medium text-[15px]">Legal</h3>
-            <ul className="flex flex-col gap-3 md:gap-3.5 text-[#a3a3a3] text-[15px]">
+            <ul className="flex flex-col gap-3 lg:gap-3.5 text-[#a3a3a3] text-[15px]">
               <li>
                 <Link
                   href="/info/privacy-policy"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   Privacy Policy
                 </Link>
@@ -187,7 +187,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/info/terms"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   Terms of Service
                 </Link>
@@ -195,7 +195,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/info/cookie-policy"
-                  className="hover:text-[#111] transition-colors"
+                  className="-my-1 inline-block py-1 hover:text-[#111] transition-colors"
                 >
                   Cookie Policy
                 </Link>
@@ -205,20 +205,20 @@ export function Footer() {
         </nav>
 
         {/* Bottom row on mobile: just copyright (socials moved up top). Desktop: original right column */}
-        <div className="flex items-center justify-between pt-8 border-t border-[#f0f0f0] md:pt-0 md:border-0 md:flex-col md:items-end md:gap-5 md:justify-start">
+        <div className="flex items-center justify-between pt-8 border-t border-[#f0f0f0] lg:pt-0 lg:border-0 lg:flex-col lg:items-end lg:gap-5 lg:justify-start">
           <p className="flex flex-col items-end text-right text-[15px] font-medium text-[#a3a3a3]">
             <span>© 2026 Mori Prep</span>
             <span>Powered by Bytecode</span>
           </p>
 
           {/* Socials shown here only on desktop */}
-          <ul className="hidden md:flex items-center gap-5 text-[#a3a3a3]">
+          <ul className="hidden lg:flex items-center gap-5 text-[#a3a3a3]">
             <li>
               <a
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://instagram.com/moriprep.xyz"
-                className="hover:text-[#111] transition-colors"
+                className="-m-2 inline-flex p-2 hover:text-[#111] transition-colors"
               >
                 <svg
                   width="18"
@@ -239,7 +239,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://www.linkedin.com/company/bytecodemn"
-                className="hover:text-[#111] transition-colors"
+                className="-m-2 inline-flex p-2 hover:text-[#111] transition-colors"
               >
                 <svg
                   width="18"
@@ -260,7 +260,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://www.tiktok.com/@moriprep.xyz"
-                className="hover:text-[#111] transition-colors"
+                className="-m-2 inline-flex p-2 hover:text-[#111] transition-colors"
               >
                 <svg
                   width="18"

@@ -34,11 +34,18 @@ export async function POST(request: NextRequest) {
     );
 
     const answeredRef = doc(db, "userAnsweredQuestions", authenticatedUserId);
-    await setDoc(answeredRef, {
-      userId: authenticatedUserId, // Server-enforced ownership
-      answeredQuestions: answeredQuestionsObj,
-      lastUpdated: new Date().toISOString(),
-    });
+    // Merge, never replace: the question bank writes answers one at a time
+    // (and keeps `markedQuestions` here), so a full overwrite from another
+    // tab or the math page would erase them.
+    await setDoc(
+      answeredRef,
+      {
+        userId: authenticatedUserId, // Server-enforced ownership
+        answeredQuestions: answeredQuestionsObj,
+        lastUpdated: new Date().toISOString(),
+      },
+      { merge: true },
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
