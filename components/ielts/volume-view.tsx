@@ -7,13 +7,14 @@ import {
   loadIeltsAttempts,
   type IeltsAttempt,
 } from "@/lib/ielts/attempts";
-import type { IeltsModule, IeltsTestSummary } from "@/types/ielts";
+import type { IeltsModule, IeltsTestSummary, IeltsVolume } from "@/types/ielts";
 import { HUES } from "components/mp/kit";
 import "components/mp/mp.css";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   Clock3,
   FileText,
   Headphones,
@@ -23,6 +24,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "hooks/use-reduced-motion";
 import { formatBand, MODULE_META } from "./module-meta";
+import { VolumeCover } from "./volume-cover";
 
 const ICONS = {
   reading: FileText,
@@ -45,7 +47,7 @@ export function VolumeView({
   tests,
 }: {
   module: IeltsModule;
-  volume: number;
+  volume: IeltsVolume;
   tests: IeltsTestSummary[];
 }) {
   const reduceMotion = useReducedMotion();
@@ -65,6 +67,7 @@ export function VolumeView({
   }, [ready, uid, tests]);
 
   const minutes = tests.reduce((sum, t) => sum + t.durationMin, 0);
+  const doneCount = tests.filter((t) => last.has(t.id)).length;
 
   return (
     <main className="mp min-h-screen bg-white px-4 py-8 font-sans antialiased md:px-8 lg:px-12">
@@ -82,56 +85,50 @@ export function VolumeView({
           className="mb-8 inline-flex items-center gap-2 text-[13px] font-medium text-[#86868b] transition-colors hover:text-[#1d1d1f]"
         >
           <ArrowLeft className="h-4 w-4" />
-          All volumes
+          All books
         </Link>
 
-        <section className="grid items-center gap-8 rounded-[32px] bg-[#f5f5f7] p-5 md:grid-cols-[240px_1fr] md:p-8">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[18px] bg-[#184A7C] shadow-[0_24px_50px_-24px_rgba(24,74,124,0.55)]">
-            <div className="absolute left-[10%] top-[8%] text-[10px] font-semibold uppercase tracking-[0.2em] text-white/72">
-              IELTS
-            </div>
-            <div className="absolute left-[10%] right-[8%] top-[22%]">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f2c94c]">
-                ACADEMIC
-              </p>
-              <p className="mt-2 text-[38px] font-medium leading-[0.92] tracking-[-0.05em] text-white">
-                {meta.label}
-                <br />
-                practice
-              </p>
-            </div>
-            <div className="absolute bottom-[7%] left-[10%] right-[8%] flex items-end justify-between">
-              <span className="text-[10px] font-medium uppercase leading-relaxed tracking-[0.14em] text-white/65">
-                Practice
-                <br />
-                series
-              </span>
-              <span className="text-[48px] font-medium leading-none tracking-[-0.06em] text-white">
-                {volume}
-              </span>
-            </div>
-          </div>
+        <section className="grid items-center gap-8 rounded-[32px] bg-[#f5f5f7] p-5 md:grid-cols-[220px_1fr] md:p-8">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.5 }}
+            className="mx-auto w-[180px] overflow-hidden rounded-[16px] shadow-[0_26px_50px_-24px_rgba(0,0,0,0.5)] md:w-full"
+          >
+            <VolumeCover volume={volume} size="hero" />
+          </motion.div>
 
           <div>
             <p className="mp-eyebrow" style={{ color: hue.c }}>
-              IELTS Academic · Volume {volume}
+              {volume.title} · {meta.label}
             </p>
-            <h1 className="mt-3 text-[38px] font-medium leading-[1.04] tracking-[-0.04em] text-[#1d1d1f] md:text-[52px]">
-              {meta.label}, volume {volume}.
+            <h1 className="mt-3 text-[38px] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f] md:text-[52px]">
+              {volume.series === "cambridge"
+                ? `${meta.label}, book ${volume.number}.`
+                : `${meta.label}, our originals.`}
             </h1>
             <p className="mt-4 max-w-xl text-[16px] leading-[1.65] text-[#86868b]">
               {LEDE[module]}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <span className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-[13px] text-[#545459]">
-                <Clock3 className="h-4 w-4" style={{ color: hue.c }} />{" "}
-                {minutes} minutes
-              </span>
-              <span className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-[13px] text-[#545459]">
-                <Icon className="h-4 w-4" style={{ color: hue.c }} />{" "}
+                <Icon className="h-4 w-4" style={{ color: hue.c }} />
                 {tests.length} {tests.length === 1 ? "test" : "tests"}
               </span>
+              <span className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-[13px] text-[#545459]">
+                <Clock3 className="h-4 w-4" style={{ color: hue.c }} />
+                {minutes} minutes in all
+              </span>
+              {doneCount > 0 && (
+                <span className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-[13px] text-[#545459]">
+                  <CheckCircle2 className="h-4 w-4" style={{ color: HUES.green.c }} />
+                  {doneCount} of {tests.length} done
+                </span>
+              )}
             </div>
+            {volume.attribution && (
+              <p className="mt-5 text-[12px] text-[#86868b]">{volume.attribution}</p>
+            )}
           </div>
         </section>
 
@@ -142,7 +139,7 @@ export function VolumeView({
             return (
               <Link
                 key={t.id}
-                href={`/ielts/${module}/${volume}/${t.testNo}`}
+                href={`/ielts/${module}/${volume.number}/${t.testNo}`}
                 className="mp-card mp-lift group flex items-center gap-4 !py-4"
               >
                 <span

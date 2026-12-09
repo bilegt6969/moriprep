@@ -1,0 +1,946 @@
+{
+ "converted": [
+  {
+   "test": "Cambridge 20 Reading Test 1",
+   "id": "reading-c20-t1"
+  },
+  {
+   "test": "Cambridge 20 Reading Test 2",
+   "id": "reading-c20-t2"
+  },
+  {
+   "test": "Cambridge 20 Reading Test 3",
+   "id": "reading-c20-t3"
+  },
+  {
+   "test": "Cambridge 20 Reading Test 4",
+   "id": "reading-c20-t4"
+  },
+  {
+   "test": "Cambridge 19 Reading Test 1",
+   "id": "reading-c19-t1"
+  },
+  {
+   "test": "Cambridge 19 Reading Test 2",
+   "id": "reading-c19-t2"
+  },
+  {
+   "test": "Cambridge 19 Reading Test 3",
+   "id": "reading-c19-t3"
+  },
+  {
+   "test": "Cambridge 19 Reading Test 4",
+   "id": "reading-c19-t4"
+  },
+  {
+   "test": "Cambridge 18 Reading Test 1",
+   "id": "reading-c18-t1"
+  },
+  {
+   "test": "Cambridge 18 Reading Test 2",
+   "id": "reading-c18-t2"
+  },
+  {
+   "test": "Cambridge 18 Reading Test 3",
+   "id": "reading-c18-t3"
+  },
+  {
+   "test": "Cambridge 18 Reading Test 4",
+   "id": "reading-c18-t4"
+  },
+  {
+   "test": "Cambridge 17 Reading Test 1",
+   "id": "reading-c17-t1"
+  },
+  {
+   "test": "Cambridge 17 Reading Test 2",
+   "id": "reading-c17-t2"
+  },
+  {
+   "test": "Cambridge 17 Reading Test 3",
+   "id": "reading-c17-t3"
+  },
+  {
+   "test": "Cambridge 17 Reading Test 4",
+   "id": "reading-c17-t4"
+  },
+  {
+   "test": "Cambridge 16 Reading Test 1",
+   "id": "reading-c16-t1"
+  },
+  {
+   "test": "Cambridge 16 Reading Test 2",
+   "id": "reading-c16-t2"
+  },
+  {
+   "test": "Cambridge 15 Reading Test 1",
+   "id": "reading-c15-t1"
+  },
+  {
+   "test": "Cambridge 15 Reading Test 2",
+   "id": "reading-c15-t2"
+  },
+  {
+   "test": "Cambridge 15 Reading Test 3",
+   "id": "reading-c15-t3"
+  },
+  {
+   "test": "Cambridge 14 Reading Test 1",
+   "id": "reading-c14-t1"
+  },
+  {
+   "test": "Cambridge 14 Reading Test 2",
+   "id": "reading-c14-t2"
+  },
+  {
+   "test": "Cambridge 14 Reading Test 3",
+   "id": "reading-c14-t3"
+  },
+  {
+   "test": "Cambridge 14 Reading Test 4",
+   "id": "reading-c14-t4"
+  },
+  {
+   "test": "Cambridge 13 Reading Test 2",
+   "id": "reading-c13-t2"
+  },
+  {
+   "test": "Cambridge 13 Reading Test 3",
+   "id": "reading-c13-t3"
+  },
+  {
+   "test": "Cambridge 13 Reading Test 4",
+   "id": "reading-c13-t4"
+  },
+  {
+   "test": "Cambridge 12 Reading Test 1",
+   "id": "reading-c12-t1"
+  },
+  {
+   "test": "Cambridge 12 Reading Test 2",
+   "id": "reading-c12-t2"
+  },
+  {
+   "test": "Cambridge 12 Reading Test 3",
+   "id": "reading-c12-t3"
+  },
+  {
+   "test": "Cambridge 12 Reading Test 4",
+   "id": "reading-c12-t4"
+  },
+  {
+   "test": "Cambridge 11 Reading Test 1",
+   "id": "reading-c11-t1"
+  },
+  {
+   "test": "Cambridge 11 Reading Test 4",
+   "id": "reading-c11-t4"
+  },
+  {
+   "test": "Cambridge 10 Reading Test 3",
+   "id": "reading-c10-t3"
+  },
+  {
+   "test": "Cambridge 10 Reading Test 4",
+   "id": "reading-c10-t4"
+  },
+  {
+   "test": "Cambridge 9 Reading Test 2",
+   "id": "reading-c9-t2"
+  },
+  {
+   "test": "Cambridge 9 Reading Test 4",
+   "id": "reading-c9-t4"
+  },
+  {
+   "test": "Cambridge 7 Reading Test 3",
+   "id": "reading-c7-t3"
+  },
+  {
+   "test": "Cambridge 7 Reading Test 4",
+   "id": "reading-c7-t4"
+  },
+  {
+   "test": "Cambridge 6 Reading Test 1",
+   "id": "reading-c6-t1"
+  },
+  {
+   "test": "Cambridge 6 Reading Test 2",
+   "id": "reading-c6-t2"
+  },
+  {
+   "test": "Cambridge 5 Reading Test 4",
+   "id": "reading-c5-t4"
+  },
+  {
+   "test": "Cambridge 4 Reading Test 3",
+   "id": "reading-c4-t3"
+  },
+  {
+   "test": "Cambridge 4 Reading Test 4",
+   "id": "reading-c4-t4"
+  },
+  {
+   "test": "Cambridge 2 Reading Test 2",
+   "id": "reading-c2-t2"
+  },
+  {
+   "test": "Cambridge 2 Reading Test 3",
+   "id": "reading-c2-t3"
+  }
+ ],
+ "skipped": [
+  {
+   "test": "Cambridge 20 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 20 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 20 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 20 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 20 Writing Test 125",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 20 Writing Test 126",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 20 Writing Test 127",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 20 Writing Test 128",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 19 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 19 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 19 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 19 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 19 Writing Test 121",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 19 Writing Test 122",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 19 Writing Test 123",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 19 Writing Test 124",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 18 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 18 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 18 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 18 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 18 Writing Test 117",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 18 Writing Test 118",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 18 Writing Test 119",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 18 Writing Test 120",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 17 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 17 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 17 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 17 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 17 Writing Test 113",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 17 Writing Test 114",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 17 Writing Test 115",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 17 Writing Test 116",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 16 Reading Test 3",
+   "reason": "validator: question 20: accepted answer \"micro organisms\" breaks the group's word limit"
+  },
+  {
+   "test": "Cambridge 16 Reading Test 4",
+   "reason": "question 1: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 16 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 16 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 16 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 16 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 16 Writing Test 109",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 16 Writing Test 110",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 16 Writing Test 111",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 16 Writing Test 112",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 15 Reading Test 4",
+   "reason": "validator: question 7: accepted answer \"leaves and bark\" breaks the group's word limit"
+  },
+  {
+   "test": "Cambridge 15 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 15 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 15 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 15 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 15 Writing Test 105",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 15 Writing Test 106",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 15 Writing Test 107",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 15 Writing Test 108",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 14 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 14 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 14 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 14 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 14 Writing Test 101",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 14 Writing Test 102",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 14 Writing Test 103",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 14 Writing Test 104",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 13 Reading Test 1",
+   "reason": "question 24: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 13 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 13 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 13 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 13 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 13 Writing Test 97",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 13 Writing Test 98",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 13 Writing Test 99",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 13 Writing Test 100",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 12 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 12 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 12 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 12 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 12 Writing Test 93",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 12 Writing Test 94",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 12 Writing Test 95",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 12 Writing Test 96",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 11 Reading Test 2",
+   "reason": "question 20: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 11 Reading Test 3",
+   "reason": "question 9: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 11 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 11 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 11 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 11 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 11 Writing Test 89",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 11 Writing Test 90",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 11 Writing Test 91",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 11 Writing Test 92",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 10 Reading Test 1",
+   "reason": "no answer key for question 34"
+  },
+  {
+   "test": "Cambridge 10 Reading Test 2",
+   "reason": "validator: question 23: accepted answer \"books and activities\" breaks the group's word limit"
+  },
+  {
+   "test": "Cambridge 10 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 10 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 10 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 10 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 10 Writing Test 85",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 10 Writing Test 86",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 10 Writing Test 87",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 10 Writing Test 88",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 9 Reading Test 1",
+   "reason": "validator: question 18: accepted answer \"several billion years\" breaks the group's word limit"
+  },
+  {
+   "test": "Cambridge 9 Reading Test 3",
+   "reason": "question 23: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 9 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 9 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 9 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 9 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 9 Writing Test 81",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 9 Writing Test 82",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 9 Writing Test 83",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 9 Writing Test 84",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 8 Reading Test 1",
+   "reason": "question 9: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 8 Reading Test 2",
+   "reason": "question 1: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 8 Reading Test 3",
+   "reason": "validator: question 7: key \"B\" is not in the group's options"
+  },
+  {
+   "test": "Cambridge 8 Reading Test 4",
+   "reason": "question 37: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 8 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 8 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 8 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 8 Writing Test 77",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 8 Writing Test 78",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 8 Writing Test 79",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 8 Writing Test 80",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 7 Reading Test 1",
+   "reason": "validator: question 38: key \"H\" is not in the group's options"
+  },
+  {
+   "test": "Cambridge 7 Reading Test 2",
+   "reason": "validator: question 30: key \"1\" is not in the group's options"
+  },
+  {
+   "test": "Cambridge 7 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 7 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 7 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 7 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 7 Writing Test 73",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 7 Writing Test 74",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 7 Writing Test 75",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 7 Writing Test 76",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 6 Reading Test 3",
+   "reason": "question 38: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 6 Reading Test 4",
+   "reason": "word-box summary without its word box"
+  },
+  {
+   "test": "Cambridge 6 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 6 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 6 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 6 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 6 Writing Test 69",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 6 Writing Test 70",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 6 Writing Test 71",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 6 Writing Test 72",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 5 Reading Test 1",
+   "reason": "word-box summary without its word box"
+  },
+  {
+   "test": "Cambridge 5 Reading Test 2",
+   "reason": "question 4: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 5 Reading Test 3",
+   "reason": "validator: question 5: key \"B\" is not in the group's options"
+  },
+  {
+   "test": "Cambridge 5 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 5 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 5 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 5 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 5 Writing Test 65",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 5 Writing Test 66",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 5 Writing Test 67",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 5 Writing Test 68",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 4 Reading Test 1",
+   "reason": "question 30: multiple choice without options"
+  },
+  {
+   "test": "Cambridge 4 Reading Test 2",
+   "reason": "word-box summary without its word box"
+  },
+  {
+   "test": "Cambridge 4 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 4 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 4 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 4 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 4 Writing Test 61",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 4 Writing Test 62",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 4 Writing Test 63",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 4 Writing Test 64",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 3 Reading Test 1",
+   "reason": "validator: group g31: needs instructions"
+  },
+  {
+   "test": "Cambridge 3 Reading Test 2",
+   "reason": "question 6: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 3 Reading Test 3",
+   "reason": "validator: group g22: needs instructions"
+  },
+  {
+   "test": "Cambridge 3 Reading Test 4",
+   "reason": "multi-letter answer packed into one question"
+  },
+  {
+   "test": "Cambridge 3 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 3 Writing Test 57",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 3 Writing Test 58",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 3 Writing Test 59",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 3 Writing Test 60",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 2 Reading Test 1",
+   "reason": "question 6: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 2 Reading Test 4",
+   "reason": "question 26: matching item without text"
+  },
+  {
+   "test": "Cambridge 2 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 2 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 2 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 2 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 2 Writing Test 53",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 2 Writing Test 54",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 2 Writing Test 55",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 2 Writing Test 56",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 1 Reading Test 1",
+   "reason": "found 2 passages, expected 3"
+  },
+  {
+   "test": "Cambridge 1 Reading Test 2",
+   "reason": "question 20: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 1 Reading Test 3",
+   "reason": "question 7: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 1 Reading Test 4",
+   "reason": "question 6: no text (diagram/table not captured)"
+  },
+  {
+   "test": "Cambridge 1 Listening Test 1",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 1 Listening Test 2",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 1 Listening Test 3",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 1 Listening Test 4",
+   "reason": "listening: no audio or transcript in the export"
+  },
+  {
+   "test": "Cambridge 1 Writing Test 49",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 1 Writing Test 50",
+   "reason": "writing: not from the Cambridge books"
+  },
+  {
+   "test": "Cambridge 1 Writing Test 51",
+   "reason": "writing: not from the Cambridge books"
+  }
+ ]
+}

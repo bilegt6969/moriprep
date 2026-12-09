@@ -25,7 +25,8 @@ describe("IELTS content", () => {
         .map((f) => `${dir}/${f.replace(/\.ts$/, "")}`),
     );
     // Each registered test lives at <module>/v<volume>-t<testNo>.ts.
-    const registered = IELTS_TESTS.map(
+    // (Generated Cambridge tests are checked separately below.)
+    const registered = IELTS_TESTS.filter((t) => t.volume >= 100).map(
       (t) => `${t.module}/v${t.volume}-t${t.testNo}`,
     );
     expect(files.sort()).toEqual(registered.sort());
@@ -56,8 +57,25 @@ describe("IELTS content", () => {
   });
 
   it("lists volumes with per-module counts", () => {
-    const v1 = listVolumes().find((v) => v.number === 1);
-    expect(v1?.modules).toEqual({ reading: 1, listening: 1, writing: 1 });
+    const originals = listVolumes().find((v) => v.number === 100);
+    expect(originals?.modules).toEqual({ reading: 1, listening: 1, writing: 1 });
+    expect(originals?.title).toBe("Mori Prep Originals");
     expect(getTest("reading-v1-t1")?.title).toBe("The Return of the Dark Sky");
+  });
+
+  it("registers every generated Cambridge test", () => {
+    const dir = path.join(DATA_DIR, "cambridge/reading");
+    const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+    const cambridge = IELTS_TESTS.filter((t) => t.volume < 100);
+    expect(cambridge).toHaveLength(files.length);
+    for (const t of cambridge) {
+      expect(files).toContain(`b${t.volume}-t${t.testNo}.json`);
+      expect(t.module).toBe("reading");
+      expect(t.source).toMatchObject({ kind: "licensed" });
+      expect(t.source.attribution).toMatch(/Cambridge University Press/);
+      expect(listVolumes().find((v) => v.number === t.volume)?.title).toBe(
+        `Cambridge IELTS ${t.volume}`,
+      );
+    }
   });
 });

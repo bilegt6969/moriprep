@@ -150,7 +150,7 @@ const navGroups: NavGroup[] = [
       { label: "Overview", href: "/overview", icon: G.overview },
       { label: "Question Rush", href: "/question-rush", icon: G.rush },
       { label: "Practice Test", href: "/practice-test", icon: G.test },
-      { label: "IELTS", href: "/ielts", icon: G.ielts, comingSoon: true },
+      { label: "IELTS", href: "/ielts", icon: G.ielts },
     ],
   },
   {

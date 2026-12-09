@@ -1,7 +1,8 @@
 import type { IeltsTest } from "@/types/ielts";
-import listeningV1T1 from "./listening/v1-t1";
-import readingV1T1 from "./reading/v1-t1";
-import writingV1T1 from "./writing/v1-t1";
+import { CAMBRIDGE_TESTS } from "./cambridge";
+import listeningV100T1 from "./listening/v100-t1";
+import readingV100T1 from "./reading/v100-t1";
+import writingV100T1 from "./writing/v100-t1";
 
 /**
  * Every IELTS test the app serves. To add one, create a module next to the
@@ -10,9 +11,13 @@ import writingV1T1 from "./writing/v1-t1";
  *
  * Only original content, or content we hold a written licence for, belongs
  * here (see `source` in types/ielts.ts).
+ *
+ * Volumes 1-20 are the Cambridge IELTS books (data/ielts/cambridge, generated
+ * by scripts/convert-cambridge-ielts.py). Our own tests live in volume 100.
  */
 export const IELTS_TESTS: IeltsTest[] = [
-  readingV1T1,
-  listeningV1T1,
-  writingV1T1,
+  ...CAMBRIDGE_TESTS,
+  readingV100T1,
+  listeningV100T1,
+  writingV100T1,
 ];

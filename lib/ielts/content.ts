@@ -5,6 +5,7 @@
  */
 
 import { IELTS_TESTS } from "@/data/ielts";
+import { volumeInfo } from "@/data/ielts/volumes";
 import type {
   IeltsModule,
   IeltsTest,
@@ -75,11 +76,17 @@ export function listTests(filter?: {
   ).map(summarizeTest);
 }
 
+export function getVolume(number: number): IeltsVolume | null {
+  return listVolumes().find((v) => v.number === number) ?? null;
+}
+
 export function listVolumes(): IeltsVolume[] {
   const byNumber = new Map<number, IeltsVolume>();
   for (const t of TESTS) {
     const v = byNumber.get(t.volume) ?? {
       number: t.volume,
+      ...volumeInfo(t.volume),
+      attribution: t.source.attribution,
       modules: { reading: 0, listening: 0, writing: 0 },
     };
     v.modules[t.module] += 1;

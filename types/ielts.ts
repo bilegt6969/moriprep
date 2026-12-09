@@ -166,6 +166,13 @@ export interface IeltsTestSummary {
 
 export interface IeltsVolume {
   number: number;
+  /** "Cambridge IELTS 20", "Mori Prep Originals". */
+  title: string;
+  /** "Book 20", "Originals". */
+  shortTitle: string;
+  series: "cambridge" | "original";
+  /** Who holds the rights, shown in the library footer. */
+  attribution?: string;
   /** How many tests each module has in this volume. */
   modules: Record<IeltsModule, number>;
 }

@@ -54,3 +54,7 @@ next-env.d.ts
 .pnpm-store/
 # Local design reference captures (third-party, never commit)
 .reference/
+
+# Generated IELTS content (scripts/convert-cambridge-ielts.py)
+!data/ielts/cambridge/**/*.json
+!data/ielts/cambridge/*.json
