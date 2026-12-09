@@ -95,6 +95,11 @@ export function IeltsLibrary({
   const cambridgeTests = tests.filter((t) => volumeOf.get(t.volume)?.series === "cambridge");
   const questionCount = cambridgeTests.reduce((s, t) => s + t.questionCount, 0);
 
+  const fan = volumes
+    .filter((v) => v.series === "cambridge")
+    .sort((a, b) => b.number - a.number)
+    .slice(0, 3);
+
   const q = query.trim().toLowerCase();
   const visible = volumes
     .filter((v) => shelf === "all" || v.series === shelf)
@@ -126,8 +131,9 @@ export function IeltsLibrary({
           initial={reduceMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: EASE }}
-          className="mb-10 md:mb-12"
+          className="mb-10 grid items-center gap-10 md:mb-12 lg:grid-cols-[minmax(0,1fr)_340px]"
         >
+          <div>
           <p className="mp-eyebrow mb-3" style={{ color: "#0e9aa7" }}>
             IELTS Academic
           </p>
@@ -153,6 +159,8 @@ export function IeltsLibrary({
               </div>
             ))}
           </dl>
+          </div>
+          <CoverFan volumes={fan} reduceMotion={reduceMotion} />
         </motion.header>
 
         <AnimatePresence initial={false}>
@@ -171,6 +179,7 @@ export function IeltsLibrary({
               >
                 <div className="w-14 shrink-0 overflow-hidden rounded-[10px] shadow-[0_8px_18px_-10px_rgba(0,0,0,0.45)]">
                   <VolumeCover
+                    size="thumb"
                     volume={{
                       number: resume.test.volume,
                       series: resume.volume?.series ?? "cambridge",
@@ -363,5 +372,46 @@ export function IeltsLibrary({
         </footer>
       </div>
     </main>
+  );
+}
+
+/**
+ * The newest three books, fanned like a hand of cards. Hovering spreads the
+ * fan; a critically damped spring keeps it calm.
+ */
+function CoverFan({
+  volumes,
+  reduceMotion,
+}: {
+  volumes: IeltsVolume[];
+  reduceMotion: boolean;
+}) {
+  if (volumes.length < 3) return null;
+  // Back to front: third-newest on the left, newest on top in the middle.
+  const cards = [
+    { v: volumes[2], rest: { x: -78, rotate: -11, y: 14 }, open: { x: -112, rotate: -15, y: 18 } },
+    { v: volumes[1], rest: { x: 78, rotate: 11, y: 14 }, open: { x: 112, rotate: 15, y: 18 } },
+    { v: volumes[0], rest: { x: 0, rotate: 0, y: 0 }, open: { x: 0, rotate: 0, y: -8 } },
+  ];
+  return (
+    <motion.div
+      aria-hidden="true"
+      initial="rest"
+      animate="rest"
+      whileHover={reduceMotion ? undefined : "open"}
+      className="relative hidden h-[300px] items-center justify-center lg:flex"
+    >
+      {cards.map(({ v, rest, open }) => (
+        <motion.div
+          key={v.number}
+          variants={{ rest, open }}
+          transition={{ type: "spring", bounce: 0, duration: 0.5 }}
+          className="absolute w-[168px] overflow-hidden rounded-[14px] shadow-[0_30px_50px_-24px_rgba(18,18,18,0.5),0_2px_6px_rgba(18,18,18,0.12)]"
+          style={{ transformOrigin: "50% 110%" }}
+        >
+          <VolumeCover volume={v} />
+        </motion.div>
+      ))}
+    </motion.div>
   );
 }

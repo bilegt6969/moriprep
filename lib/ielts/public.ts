@@ -33,5 +33,6 @@ export function summarizeTest(test: IeltsTest): IeltsTestSummary {
     durationMin: test.durationMin,
     questionCount: questionCount(test),
     sectionCount: test.sections.length,
+    sectionTitles: test.sections.map((s) => s.title ?? s.label),
   };
 }

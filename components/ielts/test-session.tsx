@@ -15,9 +15,19 @@ import type {
   IeltsResponses,
   PublicIeltsTest,
 } from "@/types/ielts";
-import { HUES, MpRing, MpSegmented } from "components/mp/kit";
+import { HUES, MpRing, MpSegmented, SPRING } from "components/mp/kit";
+import { volumeInfo } from "@/data/ielts/volumes";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "hooks/use-reduced-motion";
 import "components/mp/mp.css";
-import { ArrowLeft, Clock3, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  RotateCcw,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListeningPlayer } from "./listening-player";
@@ -47,7 +57,11 @@ export function TestSession({
   const [result, setResult] = useState<GradeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [pane, setPane] = useState<"passage" | "questions">("passage");
+  const reduceMotion = useReducedMotion();
   const topRef = useRef<HTMLDivElement>(null);
+  const passageRef = useRef<HTMLElement>(null);
+  const questionsRef = useRef<HTMLDivElement>(null);
   // Auto-submit once per sitting, so a failed request can't retry in a loop.
   const autoSubmitted = useRef(false);
 
@@ -188,10 +202,14 @@ export function TestSession({
       s.groups.some((g) => g.questions.some((q) => q.n === n)),
     );
     if (idx >= 0) setSectionIdx(idx);
+    setPane("questions");
     // Wait a frame for the section to render before scrolling.
     requestAnimationFrame(() => {
       const el = document.getElementById(`q-${n}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "center",
+      });
       el
         ?.querySelector<HTMLElement>("input, select")
         ?.focus({ preventScroll: true });
@@ -202,13 +220,91 @@ export function TestSession({
   const review = phase === "review" && result ? result.results : null;
   const timerTone =
     left <= 60 ? "#c02626" : left <= 300 ? HUES.orange.d : "var(--mp-ink)";
+  const book = volumeInfo(test.volume);
+  const sectionNums = (i: number) =>
+    test.sections[i].groups.flatMap((g) => g.questions.map((q) => q.n));
+  const doneIn = (i: number) =>
+    sectionNums(i).filter((n) => (responses[String(n)] ?? "").trim()).length;
+  const correctIn = (i: number) =>
+    sectionNums(i).filter((n) => review?.[String(n)]?.correct).length;
+  const pickSection = (i: number) => {
+    setSectionIdx(i);
+    setPane(test.module === "reading" ? "passage" : "questions");
+    passageRef.current?.scrollTo({ top: 0 });
+    questionsRef.current?.scrollTo({ top: 0 });
+  };
+
+  const tabs = test.sections.length > 1 && (
+    <div
+      role="tablist"
+      aria-label="Sections"
+      className="flex w-full gap-1 rounded-full bg-[var(--mp-panel)] p-1 xl:w-auto"
+    >
+      {test.sections.map((s, i) => {
+        const on = i === sectionIdx;
+        const total = sectionNums(i).length;
+        return (
+          <button
+            key={s.id}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => pickSection(i)}
+            className={`relative flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-semibold transition-colors duration-150 sm:gap-2 sm:px-3.5 sm:text-[13px] xl:flex-none ${
+              on ? "text-[var(--mp-ink)]" : "text-[var(--mp-muted)] [@media(hover:hover)]:hover:text-[var(--mp-ink)]"
+            }`}
+          >
+            {on && (
+              <motion.span
+                layoutId="ielts-section-tab"
+                transition={reduceMotion ? { duration: 0 } : SPRING}
+                className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.1)]"
+              />
+            )}
+            <span className="relative">{s.label}</span>
+            <span className="relative hidden text-[11px] font-medium tabular-nums text-[var(--mp-muted)] min-[420px]:inline">
+              {review ? `${correctIn(i)}/${total}` : `${doneIn(i)}/${total}`}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const groups = (
+    <div className="space-y-3">
+      {section.groups.map((g) => (
+        <QuestionGroupView
+          key={g.id}
+          group={g}
+          responses={responses}
+          setAnswers={setAnswers}
+          review={review}
+          disabled={phase !== "active"}
+        />
+      ))}
+    </div>
+  );
+
+  const nav = (
+    <QuestionNav
+      questions={sectionNums(sectionIdx)}
+      responses={responses}
+      review={review}
+      onPick={goTo}
+      label={section.label}
+      hasPrev={sectionIdx > 0}
+      hasNext={sectionIdx < test.sections.length - 1}
+      onPrev={() => pickSection(sectionIdx - 1)}
+      onNext={() => pickSection(sectionIdx + 1)}
+    />
+  );
 
   return (
     <div ref={topRef} className="mp -mt-2 scroll-mt-20 font-sans antialiased">
-      {/* Top bar */}
-      {/* Sticky offsets count from the app shell's content edge (its pt-16 is already applied). */}
-      <div className="sticky top-2 z-20 mb-6">
-        <div className="flex items-center gap-3 rounded-full bg-white/85 py-2 pl-2 pr-2 shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_8px_24px_-12px_rgba(18,18,18,0.18)] backdrop-blur-xl">
+      {/* Top bar. Sticky offsets count from the app shell's content edge. */}
+      <div className="sticky top-2 z-20 mb-3">
+        <div className="relative flex items-center gap-3 overflow-hidden rounded-full bg-white/85 py-2 pl-2 pr-2 shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_8px_24px_-12px_rgba(18,18,18,0.18)] backdrop-blur-xl backdrop-saturate-150">
           <Link
             href={backHref}
             aria-label="Leave the test"
@@ -216,20 +312,21 @@ export function TestSession({
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 xl:max-w-[18rem]">
             <p className="truncate text-[14px] font-semibold leading-tight">
               {test.title}
             </p>
             <p className="truncate text-[12px] text-[var(--mp-muted)]">
-              <span style={{ color: HUES[meta.hue].d }}>{meta.label}</span> ·
-              Volume {test.volume} · Test {test.testNo}
+              <span style={{ color: HUES[meta.hue].d }}>{meta.label}</span> ·{" "}
+              {book.title} · Test {test.testNo}
             </p>
           </div>
+          <div className="hidden min-w-0 flex-1 justify-center xl:flex">{tabs}</div>
 
           {phase === "review" && result ? (
             <>
               <span className="hidden text-[13px] font-semibold tabular-nums sm:inline">
-                {result.score}/{result.total}
+                {result.score}/{result.total} · band {formatBand(result.band)}
               </span>
               <button
                 type="button"
@@ -259,12 +356,26 @@ export function TestSession({
                 {phase === "submitting"
                   ? "Marking…"
                   : confirming
-                    ? `Submit, ${questions.length - answered} unanswered`
+                    ? `Submit, ${questions.length - answered} blank`
                     : "Submit"}
               </button>
             </>
           )}
+          {/* Overall progress, as a hairline along the bottom of the bar. */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-6 bottom-0 h-[2px] overflow-hidden rounded-full bg-[var(--mp-line)]"
+          >
+            <span
+              className="block h-full rounded-full transition-[width] duration-300 ease-out"
+              style={{
+                width: `${(answered / Math.max(1, questions.length)) * 100}%`,
+                background: HUES[meta.hue].c,
+              }}
+            />
+          </span>
         </div>
+        {tabs && <div className="mt-2 flex xl:hidden">{tabs}</div>}
         {error && (
           <p
             role="alert"
@@ -279,49 +390,68 @@ export function TestSession({
       <div aria-busy={phase === "loading"}>
         {result && <ResultCard result={result} module={test.module} />}
 
-        {test.sections.length > 1 && (
-          <div className="mb-6">
-            <MpSegmented
-              label="Section"
-              value={section.id}
-              onChange={(id) =>
-                setSectionIdx(test.sections.findIndex((s) => s.id === id))
-              }
-              options={test.sections.map((s) => ({
-                value: s.id,
-                label: s.label,
-              }))}
-            />
-          </div>
-        )}
-
         {test.module === "reading" ? (
-          <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
-            <article className="lg:sticky lg:top-[4.75rem] lg:max-h-[calc(100dvh-15rem)] lg:self-start lg:overflow-y-auto lg:pr-3">
-              <p className="mp-eyebrow" style={{ color: HUES[meta.hue].c }}>
-                {section.label}
-              </p>
-              {section.title && (
-                <h1 className="mp-h2 mt-1.5">{section.title}</h1>
-              )}
-              <Blocks
-                blocks={section.body ?? []}
-                className="mt-5 text-[16px] leading-[1.75] text-[var(--mp-ink-2)]"
-              />
-            </article>
-            <div className="min-w-0 divide-y divide-[var(--mp-line)]">
-              {section.groups.map((g) => (
-                <QuestionGroupView
-                  key={g.id}
-                  group={g}
-                  responses={responses}
-                  setAnswers={setAnswers}
-                  review={review}
-                  disabled={phase !== "active"}
+          <>
+            {/* Phones: one pane at a time, switched from a floating pill. */}
+            <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center lg:hidden">
+              <div className="pointer-events-auto rounded-full bg-white/80 p-1 shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_12px_32px_-12px_rgba(18,18,18,0.35)] backdrop-blur-xl backdrop-saturate-150">
+                <MpSegmented
+                  label="Show"
+                  value={pane}
+                  onChange={(v) => {
+                    setPane(v);
+                    topRef.current?.scrollIntoView({ block: "start" });
+                  }}
+                  options={[
+                    { value: "passage", label: "Passage" },
+                    {
+                      value: "questions",
+                      label: `Questions ${doneIn(sectionIdx)}/${sectionNums(sectionIdx).length}`,
+                    },
+                  ]}
                 />
-              ))}
+              </div>
             </div>
-          </div>
+            <div className="grid gap-3 pb-20 lg:h-[calc(100dvh-11rem)] lg:pb-0 lg:min-h-[32rem] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+              <article
+                ref={passageRef}
+                className={`${pane === "passage" ? "block" : "hidden"} rounded-[28px] bg-white px-5 py-7 shadow-[0_0_0_1px_rgba(18,18,18,0.06)] md:px-10 md:py-10 lg:block lg:overflow-y-auto lg:overscroll-contain`}
+              >
+                <div className="mx-auto max-w-[66ch]">
+                  <p className="mp-eyebrow" style={{ color: HUES[meta.hue].c }}>
+                    {section.label}
+                  </p>
+                  {section.title && (
+                    <h1 className="mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[36px]">
+                      {section.title}
+                    </h1>
+                  )}
+                  <Blocks
+                    blocks={section.body ?? []}
+                    className="mt-7 text-[17px] leading-[1.75] text-[var(--mp-ink-2)]"
+                  />
+                  {sectionIdx < test.sections.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setPane("questions")}
+                      className="mp-btn mp-btn--soft mp-press mt-10 lg:hidden"
+                    >
+                      Answer questions {sectionNums(sectionIdx)[0]}–
+                      {sectionNums(sectionIdx).at(-1)}
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </article>
+              <div
+                ref={questionsRef}
+                className={`${pane === "questions" ? "flex" : "hidden"} min-w-0 flex-col rounded-[28px] bg-[var(--mp-panel)] p-2 md:p-3 lg:flex lg:overflow-y-auto lg:overscroll-contain`}
+              >
+                <div className="flex-1">{groups}</div>
+                {nav}
+              </div>
+            </div>
+          </>
         ) : (
           <div className="mx-auto max-w-[760px]">
             <p className="mp-eyebrow" style={{ color: HUES[meta.hue].c }}>
@@ -336,28 +466,12 @@ export function TestSession({
                 revealTranscript={phase === "review"}
               />
             )}
-            <div className="mt-8 divide-y divide-[var(--mp-line)]">
-              {section.groups.map((g) => (
-                <QuestionGroupView
-                  key={g.id}
-                  group={g}
-                  responses={responses}
-                  setAnswers={setAnswers}
-                  review={review}
-                  disabled={phase !== "active"}
-                />
-              ))}
+            <div className="mt-6 rounded-[28px] bg-[var(--mp-panel)] p-2 md:p-3">
+              {groups}
+              {nav}
             </div>
           </div>
         )}
-
-        <QuestionNav
-          questions={questions.map((q) => q.n)}
-          responses={responses}
-          review={review}
-          onPick={goTo}
-          answered={answered}
-        />
       </div>
     </div>
   );
@@ -372,30 +486,32 @@ function ResultCard({
 }) {
   const hue = MODULE_META[module].hue;
   return (
-    <div className="mp-card mb-8 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+    <div className="mb-3 flex items-center gap-5 rounded-[28px] bg-[var(--mp-panel)] p-4 md:gap-6 md:px-6">
       <MpRing
         value={result.total ? result.score / result.total : 0}
         hue={hue}
-        size={112}
-        stroke={10}
+        size={76}
+        stroke={8}
       >
         <div className="text-center">
-          <p className="mp-num text-[28px] leading-none">{result.score}</p>
-          <p className="mt-1 text-[12px] font-medium text-[var(--mp-muted)]">
+          <p className="mp-num text-[20px] leading-none">{result.score}</p>
+          <p className="mt-0.5 text-[11px] font-medium text-[var(--mp-muted)]">
             of {result.total}
           </p>
         </div>
       </MpRing>
       <div className="min-w-0">
-        <p className="mp-eyebrow" style={{ color: HUES[hue].c }}>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.06em]" style={{ color: HUES[hue].d }}>
           {result.bandScaled ? "Estimated band" : "Band score"}
         </p>
-        <p className="mp-display !text-[56px]">{formatBand(result.band)}</p>
-        <p className="mt-2 max-w-[44ch] text-[14px] text-[var(--mp-muted)]">
+        <p className="text-[40px] font-semibold leading-none tracking-[-0.04em] tabular-nums">
+          {formatBand(result.band)}
+        </p>
+        <p className="mt-1.5 text-[13px] text-[var(--mp-muted)]">
           {result.bandScaled
-            ? `Scaled from ${result.total} questions to the 40-question band table, so treat it as a rough guide.`
+            ? `Scaled from ${result.total} questions, so treat it as a rough guide.`
             : "From the published raw-score table."}{" "}
-          Review each question below.
+          Green is the right answer; red is where you went wrong.
         </p>
       </div>
     </div>
@@ -407,21 +523,38 @@ function QuestionNav({
   responses,
   review,
   onPick,
-  answered,
+  label,
+  hasPrev,
+  hasNext,
+  onPrev,
+  onNext,
 }: {
   questions: number[];
   responses: IeltsResponses;
   review: GradeResult["results"] | null;
   onPick: (n: number) => void;
-  answered: number;
+  label: string;
+  hasPrev: boolean;
+  hasNext: boolean;
+  onPrev: () => void;
+  onNext: () => void;
 }) {
   return (
-    <nav aria-label="Questions" className="sticky bottom-0 z-10 mt-12">
-      <div className="flex items-center gap-3 rounded-[22px] bg-white/85 p-2 shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_8px_24px_-12px_rgba(18,18,18,0.18)] backdrop-blur-xl">
-        <p className="hidden shrink-0 pl-2 text-[12px] font-medium tabular-nums text-[var(--mp-muted)] sm:block">
-          {answered}/{questions.length}
-        </p>
-        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
+    <nav
+      aria-label={`${label} questions`}
+      className="z-10 mt-3 pt-1 lg:sticky lg:bottom-0"
+    >
+      <div className="flex items-center gap-1.5 rounded-[22px] bg-white/85 p-1.5 shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_8px_24px_-12px_rgba(18,18,18,0.2)] backdrop-blur-xl backdrop-saturate-150">
+        <button
+          type="button"
+          onClick={onPrev}
+          disabled={!hasPrev}
+          aria-label="Previous section"
+          className="mp-press grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--mp-ink-2)] disabled:opacity-30 [@media(hover:hover)]:hover:bg-[var(--mp-panel)]"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="flex min-w-0 flex-1 [justify-content:safe_center] gap-0.5 overflow-x-auto [scrollbar-width:none]">
           {questions.map((n) => {
             const r = review?.[String(n)];
             const done = (responses[String(n)] ?? "").trim() !== "";
@@ -431,20 +564,29 @@ function QuestionNav({
                 : "bg-[#fdecec] text-[#c02626]"
               : done
                 ? "bg-[var(--mp-ink)] text-white"
-                : "text-[var(--mp-ink-2)] ring-1 ring-inset ring-[var(--mp-line)]";
+                : "text-[var(--mp-ink-2)] [@media(hover:hover)]:hover:bg-[var(--mp-panel)]";
             return (
               <button
                 key={n}
                 type="button"
                 onClick={() => onPick(n)}
-                aria-label={`Question ${n}${r ? (r.correct ? ", correct" : ", incorrect") : done ? ", answered" : ""}`}
-                className={`mp-press grid h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1 text-[12px] font-semibold tabular-nums transition-colors ${tone}`}
+                aria-label={`Go to question ${n}${r ? (r.correct ? ", correct" : ", incorrect") : done ? ", answered" : ""}`}
+                className={`mp-press grid h-7 min-w-7 shrink-0 place-items-center rounded-full px-1 text-[12px] font-semibold tabular-nums transition-colors duration-150 ${tone}`}
               >
                 {n}
               </button>
             );
           })}
         </div>
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={!hasNext}
+          aria-label="Next section"
+          className="mp-press grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--mp-ink-2)] disabled:opacity-30 [@media(hover:hover)]:hover:bg-[var(--mp-panel)]"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
     </nav>
   );

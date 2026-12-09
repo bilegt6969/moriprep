@@ -132,49 +132,90 @@ export function VolumeView({
           </div>
         </section>
 
-        <section aria-label="Tests" className="mt-10 grid gap-3">
-          {tests.map((t) => {
+        <section
+          aria-label="Tests"
+          className="mt-8 grid gap-3 md:grid-cols-2"
+        >
+          {tests.map((t, i) => {
             const attempt = last.get(t.id);
             const resuming = inProgress.has(t.id);
             return (
-              <Link
+              <motion.div
                 key={t.id}
-                href={`/ielts/${module}/${volume.number}/${t.testNo}`}
-                className="mp-card mp-lift group flex items-center gap-4 !py-4"
+                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.35,
+                  delay: reduceMotion ? 0 : 0.06 + i * 0.04,
+                  ease: [0.23, 1, 0.32, 1],
+                }}
               >
-                <span
-                  aria-hidden="true"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] text-[15px] font-semibold tabular-nums"
-                  style={{ background: hue.t, color: hue.d }}
+                <Link
+                  href={`/ielts/${module}/${volume.number}/${t.testNo}`}
+                  className="group flex h-full flex-col rounded-[26px] bg-white p-5 shadow-[0_0_0_1px_rgba(18,18,18,0.07),0_1px_2px_rgba(18,18,18,0.04)] transition-[box-shadow,transform] duration-200 ease-out active:scale-[0.985] md:p-6 [@media(hover:hover)]:hover:shadow-[0_0_0_1px_rgba(18,18,18,0.09),0_18px_40px_-24px_rgba(18,18,18,0.35)]"
                 >
-                  {t.testNo}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-semibold tracking-[-0.015em]">
-                    {t.title}
-                  </span>
-                  <span className="mt-0.5 block text-[13px] text-[var(--mp-muted)]">
-                    Test {t.testNo} · {t.durationMin} min ·{" "}
-                    {module === "writing"
-                      ? `${t.sectionCount} tasks`
-                      : `${t.questionCount} questions`}
-                    {attempt && (
-                      <>
-                        {" · "}
-                        <span className="font-medium text-[var(--mp-ink-2)]">
-                          {attempt.score !== undefined
-                            ? `Last ${attempt.score}/${attempt.total}, band ${formatBand(attempt.band ?? 0)}`
-                            : "Written"}
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--mp-muted)]">
+                        Test {t.testNo}
+                      </p>
+                      <p className="mt-1 text-[13px] text-[var(--mp-muted)] tabular-nums">
+                        {t.durationMin} min ·{" "}
+                        {module === "writing"
+                          ? `${t.sectionCount} ${t.sectionCount === 1 ? "task" : "tasks"}`
+                          : `${t.questionCount} questions`}
+                      </p>
+                    </div>
+                    {attempt ? (
+                      <span
+                        className="rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums"
+                        style={{ background: HUES.green.t, color: HUES.green.d }}
+                      >
+                        {attempt.score !== undefined
+                          ? `Band ${formatBand(attempt.band ?? 0)}`
+                          : "Written"}
+                      </span>
+                    ) : resuming ? (
+                      <span
+                        className="rounded-full px-2.5 py-1 text-[12px] font-semibold"
+                        style={{ background: HUES.orange.t, color: HUES.orange.d }}
+                      >
+                        In progress
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <ol className="mt-5 flex-1 space-y-2.5">
+                    {t.sectionTitles.map((title, k) => (
+                      <li key={k} className="flex gap-3">
+                        <span
+                          className="mt-[1px] grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums"
+                          style={{ background: hue.t, color: hue.d }}
+                        >
+                          {k + 1}
                         </span>
-                      </>
-                    )}
-                  </span>
-                </span>
-                <span className="mp-btn mp-btn--sm mp-btn--soft shrink-0">
-                  {resuming ? "Resume" : attempt ? "Retake" : "Start"}
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 [@media(hover:hover)]:group-hover:translate-x-0.5" />
-                </span>
-              </Link>
+                        <span className="min-w-0 text-[15px] font-medium leading-snug tracking-[-0.01em] text-[var(--mp-ink)] first-letter:uppercase">
+                          {title}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="mt-6 flex items-center justify-between border-t border-[var(--mp-line)] pt-4">
+                    <span className="text-[13px] text-[var(--mp-muted)] tabular-nums">
+                      {attempt?.score !== undefined
+                        ? `Last ${attempt.score}/${attempt.total}`
+                        : resuming
+                          ? "Answers saved"
+                          : "Not started"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--mp-ink)]">
+                      {resuming ? "Resume" : attempt ? "Retake" : "Start"}
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out [@media(hover:hover)]:group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                </Link>
+              </motion.div>
             );
           })}
         </section>

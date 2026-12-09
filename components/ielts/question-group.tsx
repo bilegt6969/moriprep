@@ -7,7 +7,7 @@ import type {
   QuestionGroup,
   QuestionResult,
 } from "@/types/ielts";
-import { Check, X } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Blocks, Inline } from "./rich-text";
 
@@ -47,7 +47,7 @@ function Num({ n, result }: { n: number; result?: QuestionResult }) {
       : "bg-[#fdecec] text-[#c02626]";
   return (
     <span
-      className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-lg px-1.5 text-[13px] font-semibold tabular-nums ${tone}`}
+      className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-full px-1.5 text-[12px] font-semibold tabular-nums ${tone}`}
     >
       {n}
     </span>
@@ -92,7 +92,7 @@ function QuestionRow({
   children: ReactNode;
 }) {
   return (
-    <div id={`q-${n}`} className="flex scroll-mt-28 gap-3">
+    <div id={`q-${n}`} className="flex scroll-mt-28 gap-2.5 sm:gap-3">
       <Num n={n} result={result} />
       <div className="min-w-0 flex-1 pt-[3px]">{children}</div>
     </div>
@@ -108,6 +108,7 @@ function ChoiceList({
   type = "radio",
   isChecked,
   showKey = true,
+  result,
 }: {
   name: string;
   options: IeltsOption[];
@@ -117,6 +118,7 @@ function ChoiceList({
   type?: "radio" | "checkbox";
   isChecked?: (key: string) => boolean;
   showKey?: boolean;
+  result?: QuestionResult;
 }) {
   return (
     <div
@@ -128,10 +130,16 @@ function ChoiceList({
         return (
           <label
             key={o.key}
-            className={`flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-[15px] leading-snug ring-1 transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--mp-blue)] ${
-              checked
-                ? "bg-[var(--mp-panel)] ring-[var(--mp-ink)]"
-                : "ring-[var(--mp-line)] [@media(hover:hover)]:hover:bg-[var(--mp-panel)]"
+            className={`mp-press flex cursor-pointer items-start gap-3 rounded-2xl px-3 py-2.5 text-[15px] leading-snug ring-1 transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--mp-blue)] ${
+              result
+                ? (reviewTone(o.key, checked, result) ?? "").includes("17864b")
+                  ? "bg-[var(--mp-green-t)] ring-[#17864b]/40"
+                  : checked
+                    ? "bg-[#fdecec] ring-[#c02626]/40"
+                    : "ring-[var(--mp-line)] opacity-70"
+                : checked
+                  ? "bg-[var(--mp-panel)] ring-[var(--mp-ink)]"
+                  : "ring-[var(--mp-line)] [@media(hover:hover)]:hover:bg-[var(--mp-panel)]"
             } ${disabled ? "cursor-default" : ""}`}
           >
             <input
@@ -145,10 +153,11 @@ function ChoiceList({
             {showKey && (
               <span
                 aria-hidden="true"
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-md text-[12px] font-semibold transition-colors ${
-                  checked
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold transition-colors ${
+                  reviewTone(o.key, checked, result) ??
+                  (checked
                     ? "bg-[var(--mp-ink)] text-white"
-                    : "bg-[var(--mp-panel)] text-[var(--mp-ink-2)]"
+                    : "bg-[var(--mp-panel)] text-[var(--mp-ink-2)]")
                 }`}
               >
                 {o.key}
@@ -171,11 +180,15 @@ function OptionsBox({
 }) {
   return (
     <div className="mt-4 rounded-2xl bg-[var(--mp-panel)] px-4 py-3.5">
-      {title && <p className="mb-2 text-[13px] font-semibold">{title}</p>}
-      <dl className="grid gap-1.5 text-[14px]">
+      {title && (
+        <p className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--mp-muted)]">
+          {title}
+        </p>
+      )}
+      <dl className="grid gap-2 text-[14px] leading-snug">
         {options.map((o) => (
           <div key={o.key} className="flex gap-3">
-            <dt className="w-8 shrink-0 font-semibold tabular-nums text-[var(--mp-ink-2)]">
+            <dt className="w-7 shrink-0 font-semibold tabular-nums text-[var(--mp-ink)]">
               {o.key}
             </dt>
             <dd className="min-w-0">{o.text}</dd>
@@ -185,6 +198,118 @@ function OptionsBox({
     </div>
   );
 }
+
+/**
+ * After marking: the right key in green, a wrong pick in red, the rest muted.
+ * Undefined while the test is still being taken.
+ */
+function reviewTone(key: string, picked: boolean, result?: QuestionResult) {
+  if (!result) return undefined;
+  const right = result.answer
+    .split(/[^A-Za-z0-9]+/)
+    .some((k) => k.toUpperCase() === key.toUpperCase());
+  if (right)
+    return picked
+      ? "bg-[#17864b] text-white ring-[#17864b]"
+      : "bg-[var(--mp-green-t)] text-[#17864b] ring-[#17864b]/40";
+  if (picked) return "bg-[#c02626] text-white ring-[#c02626]";
+  return "bg-white text-[var(--mp-faint)] ring-[var(--mp-line)]";
+}
+
+/**
+ * One tap per answer: the option keys as a row of chips. Long lists (more
+ * than a dozen keys) fall back to a styled select so the row doesn't wrap
+ * into a wall.
+ */
+function KeyPicker({
+  n,
+  options,
+  value,
+  onChange,
+  disabled,
+  result,
+}: {
+  n: number;
+  options: IeltsOption[];
+  value: string;
+  onChange: (key: string) => void;
+  disabled: boolean;
+  result?: QuestionResult;
+}) {
+  if (options.length > 12) {
+    return (
+      <div className="relative mt-2.5 inline-flex">
+        <select
+          value={value}
+          disabled={disabled}
+          aria-label={`Question ${n}`}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-9 min-w-[7rem] appearance-none rounded-full bg-white pl-3.5 pr-8 text-[14px] font-semibold ring-1 ring-[var(--mp-line)] transition-shadow focus:outline-none focus:ring-2 focus:ring-[var(--mp-blue)] disabled:opacity-100"
+        >
+          <option value="">Choose</option>
+          {options.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.key}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mp-muted)]"
+        />
+      </div>
+    );
+  }
+  return (
+    <div
+      role="radiogroup"
+      aria-label={`Question ${n}`}
+      className="mt-2.5 flex flex-wrap gap-1 sm:gap-1.5"
+    >
+      {options.map((o) => {
+        const on = value === o.key;
+        const tone = reviewTone(o.key, on, result);
+        return (
+          <label
+            key={o.key}
+            title={o.text}
+            className={`mp-press grid h-8 min-w-8 cursor-pointer place-items-center rounded-full px-2 text-[13px] sm:h-9 sm:min-w-9 sm:px-2.5 font-semibold tabular-nums ring-1 transition-[background-color,color,box-shadow] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--mp-blue)] ${
+              tone ??
+              (on
+                ? "bg-[var(--mp-ink)] text-white ring-[var(--mp-ink)]"
+                : "bg-white text-[var(--mp-ink-2)] ring-[var(--mp-line)] [@media(hover:hover)]:hover:ring-[rgba(18,18,18,0.18)]")
+            } ${disabled ? "cursor-default" : ""}`}
+          >
+            <input
+              type="radio"
+              className="sr-only"
+              name={`q${n}`}
+              checked={on}
+              disabled={disabled}
+              onChange={() => onChange(o.key)}
+            />
+            {o.key}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** True when the options are just "Paragraph A", "Section B": nothing to read. */
+const labelOnly = (options: IeltsOption[]) =>
+  options.every((o) => /^(paragraph|section)\s+[a-z]$/i.test(o.text.trim()));
+
+const TYPE_LABEL: Record<QuestionGroup["type"], string> = {
+  tfng: "True / False / Not Given",
+  ynng: "Yes / No / Not Given",
+  "mcq-single": "Multiple choice",
+  "mcq-multi": "Multiple choice",
+  matching: "Matching",
+  "matching-headings": "Matching headings",
+  completion: "Completion",
+  "short-answer": "Short answer",
+};
 
 function TextAnswer({
   n,
@@ -270,7 +395,7 @@ export function QuestionGroupView({
       }));
       body = (
         <>
-          <dl className="mt-3 grid gap-1 text-[13px] text-[var(--mp-muted)]">
+          <dl className="mt-3 grid gap-1 rounded-2xl bg-[var(--mp-panel)] px-4 py-3 text-[13px] text-[var(--mp-muted)]">
             {TFNG_HELP[group.type].map(([k, v]) => (
               <div key={k} className="flex gap-2">
                 <dt className="w-[5.5rem] shrink-0 font-semibold text-[var(--mp-ink-2)]">
@@ -291,14 +416,22 @@ export function QuestionGroupView({
                 >
                   {choices.map((c) => {
                     const on = value(q.n) === c.key;
+                    const r = res(q.n);
+                    const tone = r
+                      ? r.answer.toUpperCase() === c.key
+                        ? on
+                          ? "bg-[#17864b] text-white ring-[#17864b]"
+                          : "bg-[var(--mp-green-t)] text-[#17864b] ring-[#17864b]/40"
+                        : on
+                          ? "bg-[#c02626] text-white ring-[#c02626]"
+                          : "text-[var(--mp-faint)] ring-[var(--mp-line)]"
+                      : on
+                        ? "bg-[var(--mp-ink)] text-white ring-[var(--mp-ink)]"
+                        : "text-[var(--mp-ink-2)] ring-[var(--mp-line)] [@media(hover:hover)]:hover:bg-[var(--mp-panel)]";
                     return (
                       <label
                         key={c.key}
-                        className={`mp-press inline-flex h-9 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-semibold ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--mp-blue)] ${
-                          on
-                            ? "bg-[var(--mp-ink)] text-white ring-[var(--mp-ink)]"
-                            : "text-[var(--mp-ink-2)] ring-[var(--mp-line)] [@media(hover:hover)]:hover:bg-[var(--mp-panel)]"
-                        }`}
+                        className={`mp-press inline-flex h-9 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-semibold ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--mp-blue)] ${tone}`}
                       >
                         <input
                           type="radio"
@@ -336,6 +469,7 @@ export function QuestionGroupView({
                 value={value(q.n)}
                 onChange={(k) => set(q.n, k)}
                 disabled={locked}
+                result={res(q.n)}
               />
               <Verdict result={res(q.n)} />
             </QuestionRow>
@@ -404,33 +538,26 @@ export function QuestionGroupView({
     }
 
     case "matching":
-    case "matching-headings":
+    case "matching-headings": {
+      const options = group.options ?? [];
+      const plain = labelOnly(options);
       body = (
         <>
-          <OptionsBox
-            title={group.optionsTitle}
-            options={group.options ?? []}
-          />
-          <div className="mt-5 space-y-4">
+          {!plain && (
+            <OptionsBox title={group.optionsTitle} options={options} />
+          )}
+          <div className="mt-5 space-y-5">
             {group.questions.map((q) => (
               <QuestionRow key={q.n} n={q.n} result={res(q.n)}>
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <p className="text-[15px] leading-relaxed">{q.prompt}</p>
-                  <select
-                    value={value(q.n)}
-                    disabled={locked}
-                    aria-label={`Question ${q.n}`}
-                    onChange={(e) => set(q.n, e.target.value)}
-                    className="h-9 min-w-[6.5rem] rounded-lg bg-white px-2.5 text-[14px] font-semibold ring-1 ring-[var(--mp-line)] focus:outline-none focus:ring-2 focus:ring-[var(--mp-blue)] disabled:opacity-100"
-                  >
-                    <option value="">Choose</option>
-                    {(group.options ?? []).map((o) => (
-                      <option key={o.key} value={o.key}>
-                        {o.key}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <p className="text-[15px] leading-relaxed">{q.prompt}</p>
+                <KeyPicker
+                  n={q.n}
+                  options={options}
+                  value={value(q.n)}
+                  onChange={(k) => set(q.n, k)}
+                  disabled={locked}
+                  result={res(q.n)}
+                />
                 <Verdict result={res(q.n)} />
               </QuestionRow>
             ))}
@@ -438,6 +565,7 @@ export function QuestionGroupView({
         </>
       );
       break;
+    }
 
     case "completion": {
       const blank = (n: number) => (
@@ -466,7 +594,7 @@ export function QuestionGroupView({
       );
       body = group.template ? (
         <>
-          <div className="mt-4 rounded-2xl px-4 py-4 ring-1 ring-[var(--mp-line)] md:px-5">
+          <div className="mt-4 rounded-2xl bg-[var(--mp-panel)] px-4 py-4 md:px-5">
             {group.template.title && (
               <p className="mp-h3 mb-3">{group.template.title}</p>
             )}
@@ -514,14 +642,22 @@ export function QuestionGroupView({
   }
 
   return (
-    <section aria-labelledby={`${group.id}-title`} className="py-7 first:pt-0">
-      <h3
-        id={`${group.id}-title`}
-        className="text-[15px] font-semibold tracking-[-0.01em]"
-      >
-        {rangeLabel(group)}
-      </h3>
-      <p className="mt-1 text-[14px] leading-relaxed text-[var(--mp-ink-2)]">
+    <section
+      aria-labelledby={`${group.id}-title`}
+      className="rounded-[24px] bg-white p-4 shadow-[0_0_0_1px_rgba(18,18,18,0.05),0_1px_2px_rgba(18,18,18,0.04)] sm:p-5 md:p-6"
+    >
+      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        <h3
+          id={`${group.id}-title`}
+          className="text-[17px] font-semibold tracking-[-0.02em]"
+        >
+          {rangeLabel(group)}
+        </h3>
+        <span className="text-[12px] font-medium text-[var(--mp-muted)]">
+          {TYPE_LABEL[group.type]}
+        </span>
+      </div>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--mp-muted)]">
         <Inline text={group.instructions} />
       </p>
       {body}

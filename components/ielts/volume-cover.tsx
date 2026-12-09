@@ -95,83 +95,72 @@ function Motif({ n, theme }: { n: number; theme: Theme }) {
   }
 }
 
-/** A 4:5 cover. `size` scales the type for the shelf or the volume header. */
+/**
+ * A 4:5 cover built around the book number: small series label, a big
+ * numeral, the motif in the lower half, and a short footer. Nothing overlaps
+ * at any size.
+ */
 export function VolumeCover({
   volume,
   size = "shelf",
 }: {
   volume: Pick<IeltsVolume, "number" | "series">;
-  size?: "shelf" | "hero";
+  size?: "shelf" | "hero" | "thumb";
 }) {
   const theme = coverTheme(volume);
   const original = volume.series === "original";
   const hero = size === "hero";
+  const thumb = size === "thumb";
   return (
     <div
       aria-hidden="true"
-      className="relative aspect-[4/5] w-full overflow-hidden rounded-[14px]"
+      className="relative aspect-[4/5] w-full overflow-hidden rounded-[inherit] [container-type:inline-size]"
       style={{ backgroundColor: theme.bg }}
     >
-      {/* Spine highlight: light catching the edge of the board. */}
-      <div className="absolute inset-y-0 left-0 w-[6%] bg-gradient-to-r from-black/20 via-white/10 to-transparent" />
+      {/* Light falling across the board from the top left. */}
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_0%_0%,rgba(255,255,255,0.16),transparent_60%)]" />
+      {/* Spine. */}
+      <div className="absolute inset-y-0 left-0 w-[7%] bg-gradient-to-r from-black/25 via-white/[0.07] to-transparent" />
       <div className="absolute inset-y-0 left-[7.5%] w-px bg-white/15" />
-      <Motif n={original ? 3 : volume.number} theme={theme} />
 
+      {/* The motif fills the lower third; its own offsets are reset here. */}
+      <div className="absolute inset-x-[12%] bottom-[8%] h-[30%] opacity-85 [&>*]:!bottom-0 [&>*]:!left-0 [&>*]:!h-full [&>*]:!w-full">
+        <Motif n={original ? 3 : volume.number} theme={theme} />
+      </div>
+
+      {!thumb && (
+        <p
+          className="absolute left-[12%] top-[9%] font-semibold uppercase text-white/75"
+          style={{ fontSize: hero ? 11 : "max(8px, 5cqi)", letterSpacing: "0.18em" }}
+        >
+          {original ? "Mori Prep" : "Cambridge IELTS"}
+        </p>
+      )}
       <p
-        className={`absolute left-[12%] top-[8%] font-semibold uppercase tracking-[0.2em] text-white/70 ${hero ? "text-[11px]" : "text-[9px] sm:text-[10px]"}`}
+        className="absolute left-[10%] font-semibold leading-[0.82] text-white tabular-nums"
+        style={{
+          top: thumb ? "14%" : "17%",
+          fontSize: thumb ? "46cqi" : "40cqi",
+          letterSpacing: "-0.07em",
+        }}
       >
-        {original ? "Mori Prep" : "Cambridge"}
+        {original ? "M" : volume.number}
       </p>
-      <div className="absolute left-[12%] right-[8%] top-[20%]">
+      {!thumb && (
         <p
-          className={`font-semibold uppercase tracking-[0.2em] ${hero ? "text-[11px]" : "text-[9px]"}`}
-          style={{ color: theme.ink }}
+          className="absolute font-medium"
+          style={{
+            left: "12%",
+            top: "57%",
+            color: theme.ink,
+            fontSize: hero ? 12 : "max(8px, 5.2cqi)",
+            letterSpacing: "0.02em",
+          }}
         >
-          IELTS Academic
+          {original ? "Original tests" : "Academic"}
         </p>
-        <p
-          className={`mt-2 font-medium leading-[0.95] tracking-[-0.045em] text-white ${hero ? "text-[36px]" : "text-[20px] sm:text-[24px] md:text-[26px]"}`}
-        >
-          {original ? (
-            <>
-              Original
-              <br />
-              tests
-            </>
-          ) : (
-            <>
-              Practice
-              <br />
-              tests
-            </>
-          )}
-        </p>
-      </div>
-      <div className="absolute bottom-[7%] left-[12%] right-[8%] flex items-end justify-between">
-        <p
-          className={`font-medium uppercase leading-[1.35] tracking-[0.14em] text-white/65 ${hero ? "text-[10px]" : "text-[8px] sm:text-[9px]"}`}
-        >
-          {original ? (
-            <>
-              Written
-              <br />
-              in-house
-            </>
-          ) : (
-            <>
-              With
-              <br />
-              answers
-            </>
-          )}
-        </p>
-        <span
-          className={`font-medium leading-none tracking-[-0.06em] text-white tabular-nums ${hero ? "text-[56px]" : "text-[34px] sm:text-[42px]"}`}
-        >
-          {original ? "M" : volume.number}
-        </span>
-      </div>
-      <div className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-white/10" />
+      )}
+      <div className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/10" />
     </div>
   );
 }

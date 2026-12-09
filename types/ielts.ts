@@ -162,6 +162,8 @@ export interface IeltsTestSummary {
   durationMin: number;
   questionCount: number;
   sectionCount: number;
+  /** Passage titles (or section labels) in order. */
+  sectionTitles: string[];
 }
 
 export interface IeltsVolume {
