@@ -60,6 +60,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Every saved answer: the navbar streak listens with
+    // where("userId", "==", uid). Written only by /api/user/answers.
+    match /userAnswers/{documentId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
     // Live answered/marked map kept in sync by use-live-question-progress.
     match /userAnsweredQuestions/{userId} {
       allow read, write: if isOwner(userId);
