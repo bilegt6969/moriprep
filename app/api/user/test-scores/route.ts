@@ -1,6 +1,12 @@
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
-import { db } from "@/lib/firebase";
-import { arrayUnion, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import {
+  arrayUnion,
+  db,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+} from "@/lib/firebase-server";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {

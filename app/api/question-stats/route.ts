@@ -1,5 +1,9 @@
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
-import { db, doc, getDoc } from "@/lib/firebase";
+import {
+  db,
+  doc,
+  getDoc,
+} from "@/lib/firebase-server";
 import { readFileSync, statSync } from "fs";
 import { NextRequest, NextResponse } from "next/server";
 import path from "path";
@@ -308,11 +312,6 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.log(
-        "joint bucket answered:",
-        bucket?.answered,
-        "vs distinct client count: 29 (from rw page log)",
-      );
       log("Filtered user stats:", bucket);
       return NextResponse.json(bucket);
     }

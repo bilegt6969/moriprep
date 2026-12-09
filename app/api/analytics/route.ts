@@ -1,15 +1,15 @@
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
 import { computeStreak } from "@/lib/streak";
 import { allSkills, domainSkills } from "@/lib/dsat/domain-skills";
-import { db } from "@/lib/firebase";
 import {
-    collection,
-    doc,
-    getDoc,
-    getDocs,
-    query,
-    where,
-} from "firebase/firestore";
+  collection,
+  db,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+} from "@/lib/firebase-server";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {

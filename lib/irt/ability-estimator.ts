@@ -132,16 +132,24 @@ export function estimateAbilityEAP(
     (_, i) => -thetaRange + (2 * thetaRange * i) / (numPoints - 1),
   );
 
-  // Calculate likelihood for each theta
-  const likelihoods = thetas.map((theta) => {
+  // Calculate likelihood for each theta. Work in log space and subtract the
+  // maximum before exponentiating: with a few hundred responses the raw
+  // likelihood underflows to 0 everywhere and the estimate became NaN.
+  const logLikelihoods = thetas.map((theta) => {
     let logLikelihood = 0;
     for (const response of responses) {
-      const p = probabilityCorrect(theta, response.parameters);
-      const logP = response.correct ? Math.log(p) : Math.log(1 - p);
-      logLikelihood += logP;
+      const p = Math.min(
+        1 - 1e-12,
+        Math.max(1e-12, probabilityCorrect(theta, response.parameters)),
+      );
+      logLikelihood += response.correct ? Math.log(p) : Math.log(1 - p);
     }
-    return Math.exp(logLikelihood);
+    return logLikelihood;
   });
+  const maxLogLikelihood = Math.max(...logLikelihoods);
+  const likelihoods = logLikelihoods.map((l) =>
+    Math.exp(l - maxLogLikelihood),
+  );
 
   // Multiply by prior (standard normal)
   const prior = thetas.map(

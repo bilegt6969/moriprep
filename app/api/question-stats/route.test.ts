@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 // Mock Firebase
-vi.mock("@/lib/firebase", () => ({
+vi.mock("@/lib/firebase-server", () => ({
   db: null,
   doc: vi.fn(),
   getDoc: vi.fn(),

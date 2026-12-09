@@ -5,7 +5,6 @@ import PassageContent from "@/components/dsat/question-rush/PassageContent";
 import {
     saveQuestionReport,
     saveUserProgress,
-    updateUserStats,
 } from "@/lib/dsat/questions-api";
 import { domainSkills } from "@/lib/dsat/domain-skills";
 import { QUESTION_RUSH_LAST_SESSION_KEY } from "@/lib/dsat/practice-session";
@@ -1008,7 +1007,6 @@ function RWPracticePageContent() {
               timeSpent,
               selectedQuestion,
             );
-            await updateUserStats(isCorrect, timeSpent);
           } catch (error) {
             console.error("Error saving to Firebase:", error);
           }

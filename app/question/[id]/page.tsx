@@ -1,6 +1,6 @@
 "use client";
 
-import { saveUserProgress, updateUserStats } from "@/lib/dsat/questions-api";
+import { saveUserProgress } from "@/lib/dsat/questions-api";
 import { auth } from "@/lib/firebase";
 import { Attempt, DSATQuestion } from "@/types/dsat";
 import { onAuthStateChanged } from "firebase/auth";
@@ -226,7 +226,6 @@ function QuestionDetailPageContent({
               timeSpent,
               question,
             );
-            await updateUserStats(isCorrect, timeSpent);
           } catch (error) {
             console.error("Error saving to Firebase:", error);
           }
