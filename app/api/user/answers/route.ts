@@ -1,6 +1,12 @@
 import { verifyIdToken } from "@/lib/auth/server";
-import { db } from "@/lib/firebase";
-import { addDoc, collection, getDocs, query, where } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  db,
+  getDocs,
+  query,
+  where,
+} from "@/lib/firebase-server";
 import { NextRequest, NextResponse } from "next/server";
 
 async function getAuthenticatedUserId(

@@ -350,19 +350,18 @@ export default function AccountPage() {
   const handleDownloadData = async () => {
     if (!auth?.currentUser) return;
     try {
-      const userData = await getUserProfile();
-      const { getUserProgress } = await import("@/lib/dsat/questions-api");
-      const progress = await getUserProgress();
-
-      const data = {
-        profile: userData,
-        progress,
-        exportedAt: new Date().toISOString(),
-      };
-
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: "application/json",
+      // Full export from the server: profile, progress, stats, bookmarks,
+      // sessions and reports (previously only profile + progress).
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch("/api/user/export", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
       });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body?.error || "Export failed");
+      }
+      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -389,9 +388,23 @@ export default function AccountPage() {
     if (!doubleConfirmed) return;
 
     try {
-      const { deleteDoc } = await import("firebase/firestore");
-      await deleteDoc(doc(db, "users", auth.currentUser.uid));
-      await auth.currentUser.delete();
+      // The server deletes every stored record and then the auth user, so a
+      // failure can't leave a half-deleted account behind.
+      const token = await auth.currentUser.getIdToken(true);
+      const response = await fetch("/api/user/account", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw Object.assign(new Error("Failed to delete account."), {
+          code:
+            body?.error === "requires-recent-login"
+              ? "auth/requires-recent-login"
+              : undefined,
+        });
+      }
+      await signOut(auth).catch(() => {});
       router.push("/");
     } catch (error: any) {
       console.error("Delete account error:", error);

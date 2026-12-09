@@ -45,6 +45,8 @@ import {
   House,
   LogOut,
   Newspaper,
+  NotebookPen,
+  Route,
   Settings,
   Trophy,
   Users,
@@ -107,6 +109,8 @@ const G = {
   resources: glyph(FolderDown),
   blog: glyph(Newspaper),
   history: glyph(History),
+  review: glyph(NotebookPen),
+  plan: glyph(Route),
   leaderboard: glyph(Trophy),
   analytics: glyph(BarChart3),
   community: glyph(Users),
@@ -170,6 +174,8 @@ const navGroups: NavGroup[] = [
   {
     label: "progress",
     items: [
+      { label: "Study Plan", href: "/plan", icon: G.plan },
+      { label: "Mistakes", href: "/review", icon: G.review },
       { label: "History", href: "/history", icon: G.history },
       { label: "Leaderboard", href: "/leaderboard", icon: G.leaderboard },
       { label: "Analytics", href: "/analytics", icon: G.analytics },

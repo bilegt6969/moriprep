@@ -1,6 +1,12 @@
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
-import { db } from "@/lib/firebase";
-import { doc, getDoc, increment, setDoc, updateDoc } from "firebase/firestore";
+import {
+  db,
+  doc,
+  getDoc,
+  increment,
+  setDoc,
+  updateDoc,
+} from "@/lib/firebase-server";
 import { NextRequest, NextResponse } from "next/server";
 
 function sanitizeFieldName(name: string): string {

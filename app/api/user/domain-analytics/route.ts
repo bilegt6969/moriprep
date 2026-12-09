@@ -1,6 +1,11 @@
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
-import { db } from "@/lib/firebase";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import {
+  collection,
+  db,
+  getDocs,
+  query,
+  where,
+} from "@/lib/firebase-server";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {

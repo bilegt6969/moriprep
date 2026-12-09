@@ -8,7 +8,7 @@ vi.mock("@/lib/auth/server", () => ({
 }));
 
 // Mock Firebase client
-vi.mock("@/lib/firebase", () => ({
+vi.mock("@/lib/firebase-server", () => ({
   db: {},
   doc: vi.fn(),
   getDoc: vi.fn(),

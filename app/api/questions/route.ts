@@ -514,9 +514,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(filtered);
   } catch (error) {
     console.error("Error fetching questions:", error);
-    console.error("Error details:", JSON.stringify(error, null, 2));
     return NextResponse.json(
-      { error: "Failed to fetch questions", details: String(error) },
+      { error: "Failed to fetch questions" },
       { status: 500 },
     );
   }

@@ -1,6 +1,15 @@
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
-import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  db,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from "@/lib/firebase-server";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -16,7 +25,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { startTime, endTime, duration, questionsAttempted, domainsStudied } = body;
 
-    if (!startTime || !endTime || !duration) {
+    const durationNum = Number(duration);
+    if (
+      !startTime ||
+      !endTime ||
+      !Number.isFinite(durationNum) ||
+      durationNum <= 0 ||
+      Number.isNaN(new Date(startTime).getTime()) ||
+      Number.isNaN(new Date(endTime).getTime())
+    ) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 },
@@ -33,9 +50,11 @@ export async function POST(request: NextRequest) {
       userId: authenticatedUserId,
       startTime: new Date(startTime),
       endTime: new Date(endTime),
-      duration: Number(duration),
+      duration: Math.min(durationNum, 24 * 60 * 60 * 1000),
       questionsAttempted: Number(questionsAttempted) || 0,
-      domainsStudied: domainsStudied || [],
+      domainsStudied: Array.isArray(domainsStudied)
+        ? domainsStudied.slice(0, 20).map((d) => String(d).slice(0, 120))
+        : [],
       createdAt: new Date(),
     });
 
@@ -46,7 +65,9 @@ export async function POST(request: NextRequest) {
     if (userDoc.exists()) {
       const userData = userDoc.data();
       await updateDoc(userRef, {
-        totalStudyTime: (userData.totalStudyTime || 0) + Number(duration),
+        totalStudyTime:
+          (userData.totalStudyTime || 0) +
+          Math.min(durationNum, 24 * 60 * 60 * 1000),
         sessionsCompleted: (userData.sessionsCompleted || 0) + 1,
       });
     }
@@ -74,8 +95,7 @@ export async function GET(request: NextRequest) {
     }
 
     const authenticatedUserId = await verifyAuthToken(request);
-    const { getDocs, query, where } = await import("firebase/firestore");
-
+    
     const q = query(
       collection(db, "userSessions"),
       where("userId", "==", authenticatedUserId),

@@ -111,36 +111,6 @@ export async function getUserProgress(): Promise<UserProgress[]> {
 }
 
 /**
- * Update user stats on the server
- */
-export async function updateUserStats(
-  isCorrect: boolean,
-  timeSpent: number,
-): Promise<void> {
-  const token = await getIdToken();
-  if (!token) {
-    throw new Error("User not authenticated");
-  }
-
-  const response = await fetch("/api/user-stats", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      isCorrect,
-      timeSpent,
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || "Failed to update stats");
-  }
-}
-
-/**
  * Get user stats from the server
  */
 export async function getUserStats(): Promise<UserStats | null> {

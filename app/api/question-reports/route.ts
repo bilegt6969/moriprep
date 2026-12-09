@@ -1,6 +1,11 @@
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
-import { db } from "@/lib/firebase";
-import { collection, doc, setDoc } from "firebase/firestore";
+import {
+  collection,
+  db,
+  doc,
+  setDoc,
+} from "@/lib/firebase-server";
+import { rateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -16,6 +21,14 @@ export async function POST(request: NextRequest) {
     // Authenticate the request
     const authenticatedUserId = await verifyAuthToken(request);
 
+    const limited = rateLimit(`report:${authenticatedUserId}`, 10, 60 * 60_000);
+    if (!limited.ok) {
+      return NextResponse.json(
+        { error: "You've sent a lot of reports. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(limited.retryAfter) } },
+      );
+    }
+
     // Parse request body
     const body = await request.json();
     const { questionId, reportType, details } = body;
@@ -29,9 +42,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Sanitize inputs
-    const sanitizedQuestionId = String(questionId).trim();
-    const sanitizedReportType = String(reportType).trim();
-    const sanitizedDetails = String(details).trim();
+    const sanitizedQuestionId = String(questionId).trim().slice(0, 200);
+    const sanitizedReportType = String(reportType).trim().slice(0, 60);
+    const sanitizedDetails = String(details).trim().slice(0, 2000);
 
     // Create report with server-controlled userId
     const reportRef = doc(collection(db, "questionReports"));

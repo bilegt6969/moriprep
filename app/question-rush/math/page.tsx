@@ -8,7 +8,6 @@ import { isMathAnswerCorrect } from "@/lib/dsat/math-answer";
 import {
   saveAnsweredQuestions,
   saveUserProgress,
-  updateUserStats,
 } from "@/lib/dsat/questions-api";
 import { DSATQuestion } from "@/types/dsat";
 import { onAuthStateChanged } from "firebase/auth";
@@ -615,7 +614,6 @@ function MathPracticeContent() {
         timeSpent,
         currentQuestion,
       );
-      updateUserStats(correct, timeSpent);
     } else {
       // Save to localStorage for guest users
       const localProgress = JSON.parse(
@@ -753,7 +751,6 @@ function MathPracticeContent() {
         timeSpent,
         currentQuestion,
       );
-      updateUserStats(correct, timeSpent);
     }
   };
 
