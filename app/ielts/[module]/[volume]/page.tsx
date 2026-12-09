@@ -1,6 +1,6 @@
 import { VolumeView } from "@/components/ielts/volume-view";
 import { MODULE_META } from "@/components/ielts/module-meta";
-import { getVolume, listTests } from "@/lib/ielts/content";
+import { getVolume, listTests, listVolumes } from "@/lib/ielts/content";
 import { isIeltsModule, parsePositiveInt } from "@/lib/ielts/routes";
 import { notFound } from "next/navigation";
 
@@ -23,5 +23,14 @@ export default async function IeltsVolumePage({ params }: { params: Params }) {
   const info = getVolume(v);
   if (!tests.length || !info) notFound();
 
-  return <VolumeView module={module} volume={info} tests={tests} />;
+  // Other books to keep browsing: newest Cambridge books first, then ours.
+  const others = listVolumes()
+    .filter((o) => o.number !== v)
+    .sort((a, b) =>
+      a.series === b.series ? b.number - a.number : a.series === "cambridge" ? -1 : 1,
+    );
+
+  return (
+    <VolumeView module={module} volume={info} tests={tests} others={others} />
+  );
 }

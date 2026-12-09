@@ -20,19 +20,22 @@ import { volumeInfo } from "@/data/ielts/volumes";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "hooks/use-reduced-motion";
 import "components/mp/mp.css";
+import "./ielts.css";
 import {
   ArrowLeft,
   ArrowRight,
   ChevronLeft,
+  Highlighter,
   ChevronRight,
   Clock3,
   RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListeningPlayer } from "./listening-player";
-import { formatBand, formatClock, MODULE_META } from "./module-meta";
+import { formatBand, formatClock, MODULE_META, prettyTitle, testTitle } from "./module-meta";
 import { QuestionGroupView } from "./question-group";
+import { clearMarkAt, highlightSelection } from "./highlight";
 import { Blocks } from "./rich-text";
 
 type Phase = "loading" | "active" | "submitting" | "review";
@@ -60,7 +63,25 @@ export function TestSession({
   const [pane, setPane] = useState<"passage" | "questions">("passage");
   const reduceMotion = useReducedMotion();
   const topRef = useRef<HTMLDivElement>(null);
-  const passageRef = useRef<HTMLElement>(null);
+  const passageRef = useRef<HTMLDivElement>(null);
+  const [marking, setMarking] = useState(false);
+  const [textSize, setTextSizeState] = useState(1);
+  // Bumped on retake so the passages remount without old highlights.
+  const [sitting, setSitting] = useState(0);
+  useEffect(() => {
+    const saved = Number(window.localStorage.getItem("ieltsTextSize"));
+    if ([0, 1, 2].includes(saved)) setTextSizeState(saved);
+  }, []);
+  const setTextSize = (size: number) => {
+    setTextSizeState(size);
+    window.localStorage.setItem("ieltsTextSize", String(size));
+  };
+  const onPassageMouseUp = () => {
+    if (marking && passageRef.current) highlightSelection(passageRef.current);
+  };
+  const onPassageClick = (e: React.MouseEvent) => {
+    if (marking) clearMarkAt(e.target);
+  };
   const questionsRef = useRef<HTMLDivElement>(null);
   // Auto-submit once per sitting, so a failed request can't retry in a loop.
   const autoSubmitted = useRef(false);
@@ -192,6 +213,7 @@ export function TestSession({
     setNow(start);
     setResult(null);
     setSectionIdx(0);
+    setSitting((n) => n + 1);
     autoSubmitted.current = false;
     setPhase("active");
     topRef.current?.scrollIntoView({ block: "start" });
@@ -314,7 +336,10 @@ export function TestSession({
           </Link>
           <div className="min-w-0 flex-1 xl:max-w-[18rem]">
             <p className="truncate text-[14px] font-semibold leading-tight">
-              {test.title}
+              {testTitle({
+                title: test.title,
+                sectionTitles: test.sections.map((s) => s.title ?? s.label),
+              })}
             </p>
             <p className="truncate text-[12px] text-[var(--mp-muted)]">
               <span style={{ color: HUES[meta.hue].d }}>{meta.label}</span> ·{" "}
@@ -414,32 +439,85 @@ export function TestSession({
             </div>
             <div className="grid gap-3 pb-20 lg:h-[calc(100dvh-11rem)] lg:pb-0 lg:min-h-[32rem] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
               <article
-                ref={passageRef}
-                className={`${pane === "passage" ? "block" : "hidden"} rounded-[28px] bg-white px-5 py-7 shadow-[0_0_0_1px_rgba(18,18,18,0.06)] md:px-10 md:py-10 lg:block lg:overflow-y-auto lg:overscroll-contain`}
+                className={`${pane === "passage" ? "flex" : "hidden"} min-h-0 flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(18,18,18,0.06)] lg:flex`}
               >
-                <div className="mx-auto max-w-[66ch]">
-                  <p className="mp-eyebrow" style={{ color: HUES[meta.hue].c }}>
-                    {section.label}
+                {/* Reader bar: where you are, plus the reading tools. */}
+                <div className="flex items-center gap-2 border-b border-[var(--mp-line)] px-4 py-2.5 md:px-6">
+                  <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--mp-muted)]">
+                    <span style={{ color: HUES[meta.hue].d }}>{section.label}</span>
+                    {section.title ? ` · ${prettyTitle(section.title)}` : ""}
                   </p>
-                  {section.title && (
-                    <h1 className="mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[36px]">
-                      {section.title}
-                    </h1>
+                  <div
+                    role="group"
+                    aria-label="Text size"
+                    className="flex items-center rounded-full bg-[var(--mp-panel)] p-0.5"
+                  >
+                    {[0, 1, 2].map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        aria-label={["Small text", "Medium text", "Large text"][size]}
+                        aria-pressed={textSize === size}
+                        onClick={() => setTextSize(size)}
+                        className={`grid h-7 w-8 place-items-center rounded-full font-semibold transition-[background-color,color,box-shadow] duration-150 ${
+                          textSize === size
+                            ? "bg-white text-[var(--mp-ink)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+                            : "text-[var(--mp-muted)]"
+                        }`}
+                        style={{ fontSize: [11, 13, 16][size] }}
+                      >
+                        A
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={marking}
+                    onClick={() => setMarking((m) => !m)}
+                    className={`mp-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-[background-color,color] duration-150 ${
+                      marking
+                        ? "bg-[#ffe066] text-[#5c4400]"
+                        : "bg-[var(--mp-panel)] text-[var(--mp-ink-2)]"
+                    }`}
+                  >
+                    <Highlighter className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Highlight</span>
+                  </button>
+                </div>
+                <div
+                  ref={passageRef}
+                  onMouseUp={onPassageMouseUp}
+                  onClick={onPassageClick}
+                  data-marking={marking || undefined}
+                  className="ielts-passage min-h-0 flex-1 px-5 py-7 md:px-10 md:py-9 lg:overflow-y-auto lg:overscroll-contain"
+                >
+                  {test.sections.map((s, i) => (
+                    <div key={`${s.id}-${sitting}`} hidden={i !== sectionIdx}>
+                      <PassageBody
+                        label={s.label}
+                        title={s.title ? prettyTitle(s.title) : undefined}
+                        body={s.body}
+                        textSize={textSize}
+                      />
+                    </div>
+                  ))}
+                  {marking && (
+                    <p className="mx-auto mt-8 max-w-[66ch] text-[12px] text-[var(--mp-muted)]">
+                      Select text to highlight it. Click a highlight to remove it.
+                    </p>
                   )}
-                  <Blocks
-                    blocks={section.body ?? []}
-                    className="mt-7 text-[17px] leading-[1.75] text-[var(--mp-ink-2)]"
-                  />
                   {sectionIdx < test.sections.length - 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setPane("questions")}
-                      className="mp-btn mp-btn--soft mp-press mt-10 lg:hidden"
-                    >
-                      Answer questions {sectionNums(sectionIdx)[0]}–
-                      {sectionNums(sectionIdx).at(-1)}
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
+                    <div className="mx-auto max-w-[66ch]">
+                      <button
+                        type="button"
+                        onClick={() => setPane("questions")}
+                        className="mp-btn mp-btn--soft mp-press mt-10 lg:hidden"
+                      >
+                        Answer questions {sectionNums(sectionIdx)[0]}–
+                        {sectionNums(sectionIdx).at(-1)}
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    </div>
                   )}
                 </div>
               </article>
@@ -591,3 +669,37 @@ function QuestionNav({
     </nav>
   );
 }
+
+/**
+ * One passage. Memoised so the once-a-second timer never re-renders it:
+ * highlights live in its DOM and would otherwise be at risk.
+ */
+const PassageBody = memo(function PassageBody({
+  label,
+  title,
+  body,
+  textSize,
+}: {
+  label: string;
+  title?: string;
+  body?: PublicIeltsTest["sections"][number]["body"];
+  textSize: number;
+}) {
+  return (
+    <div className="mx-auto max-w-[66ch]">
+      {/* The reader bar above already names the passage. */}
+      <h1 className="sr-only">{label}</h1>
+      {title && (
+        <h2 className="text-[28px] font-bold leading-[1.1] tracking-[-0.03em] text-[var(--mp-ink)] md:text-[34px]">
+          {title}
+        </h2>
+      )}
+      <Blocks
+        blocks={body ?? []}
+        className={`${title ? "mt-6" : ""} text-[var(--mp-ink-2)] ${
+          ["text-[15px] leading-[1.7]", "text-[17px] leading-[1.75]", "text-[20px] leading-[1.75]"][textSize]
+        }`}
+      />
+    </div>
+  );
+});

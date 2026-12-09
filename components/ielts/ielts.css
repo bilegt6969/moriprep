@@ -1,0 +1,16 @@
+/* IELTS passage highlighter (components/ielts/highlight.ts). */
+.ielts-passage mark.ielts-mark {
+  background: #ffe066;
+  color: inherit;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #ffe066;
+}
+.ielts-passage[data-marking] {
+  cursor: text;
+}
+.ielts-passage[data-marking] mark.ielts-mark {
+  cursor: pointer;
+}
+.ielts-passage[data-marking] ::selection {
+  background: rgba(255, 224, 102, 0.6);
+}
