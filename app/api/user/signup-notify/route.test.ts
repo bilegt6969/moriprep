@@ -176,7 +176,8 @@ describe("POST /api/user/signup-notify", () => {
       fetchMock.mock.calls.find((c) => c[0].includes("resend"))![1].body,
     );
     expect(mail.to).toEqual(["me@gmail.com"]);
-    expect(mail.subject).toContain("New Mori Prep user");
+    expect(mail.subject).toBe("New user: <b>Bat</b>");
+    expect(mail.html).toContain("&lt;b&gt;Bat&lt;/b&gt;");
     expect(mail.text).toContain("bat@example.com");
 
     expect(mocks.update).toHaveBeenCalledWith({

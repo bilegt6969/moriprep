@@ -1,3 +1,5 @@
+import { renderSignupAlertEmail } from "@/lib/email-templates";
+
 /**
  * Server-only senders for new-signup announcements (Discord, Telegram,
  * email). Each channel turns on when its environment variables are set:
@@ -24,12 +26,6 @@ export interface Announcement {
 
 const COLOR_NEW = 0x5865f2;
 const COLOR_ONBOARDED = 0x57f287;
-
-function headline(a: Announcement) {
-  return a.stage === "signup"
-    ? `🎉 New Mori Prep user: ${a.name}`
-    : `✅ ${a.name} finished onboarding`;
-}
 
 async function call(
   label: string,
@@ -99,7 +95,9 @@ export async function sendDiscord(
   );
   if (!res) return null;
   if (editing) return messageId!;
-  const message = (await res.json().catch(() => null)) as { id?: string } | null;
+  const message = (await res.json().catch(() => null)) as {
+    id?: string;
+  } | null;
   return message?.id ?? "";
 }
 
@@ -122,12 +120,16 @@ export async function sendTelegram(
   if (!token || !chatId) return null;
 
   const status =
-    a.stage === "signup" ? "Onboarding not finished yet." : "✅ Finished onboarding.";
+    a.stage === "signup"
+      ? "Onboarding not finished yet."
+      : "✅ Finished onboarding.";
   const text = [
     `<b>🎉 New Mori Prep user</b>`,
     `<i>${status}</i>`,
     "",
-    ...a.fields.map((f) => `<b>${escapeHtml(f.name)}:</b> ${escapeHtml(f.value)}`),
+    ...a.fields.map(
+      (f) => `<b>${escapeHtml(f.name)}:</b> ${escapeHtml(f.value)}`,
+    ),
   ].join("\n");
 
   const editing = !!messageId;
@@ -167,14 +169,7 @@ export async function sendEmail(a: Announcement): Promise<string | null> {
   const from =
     process.env.SIGNUP_NOTIFY_EMAIL_FROM || "Mori Prep <onboarding@resend.dev>";
 
-  const rows = a.fields
-    .map(
-      (f) =>
-        `<tr><td style="padding:4px 16px 4px 0;color:#666;white-space:nowrap">${escapeHtml(f.name)}</td>` +
-        `<td style="padding:4px 0">${escapeHtml(f.value)}</td></tr>`,
-    )
-    .join("");
-  const title = headline(a);
+  const { subject, html, text } = renderSignupAlertEmail(a);
 
   const res = await call("Signup email", "https://api.resend.com/emails", {
     method: "POST",
@@ -184,13 +179,13 @@ export async function sendEmail(a: Announcement): Promise<string | null> {
     },
     body: JSON.stringify({
       from,
-      to: to.split(",").map((s) => s.trim()).filter(Boolean),
-      subject: title,
-      html:
-        `<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:14px">` +
-        `<h2 style="margin:0 0 12px">${escapeHtml(title)}</h2>` +
-        `<table style="border-collapse:collapse">${rows}</table></div>`,
-      text: [title, "", ...a.fields.map((f) => `${f.name}: ${f.value}`)].join("\n"),
+      to: to
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      subject,
+      html,
+      text,
     }),
   });
   if (!res) return null;
