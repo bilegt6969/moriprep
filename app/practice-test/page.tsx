@@ -25,7 +25,6 @@ import {
   Command,
   Copy,
   Check,
-  FileText,
   Highlighter,
   History,
   Info,
@@ -41,8 +40,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { HUES, MpIcon, MpPage, MpSection, Rise, type Hue } from "components/mp/kit";
-import { Globe2, Sparkles } from "lucide-react";
+import { HUES, MpPage, MpSection, Rise, SECTION_HUE } from "components/mp/kit";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -64,63 +62,72 @@ const AUGUST_TEST_DURATION_MINUTES = Math.round(
   (AUGUST_TEST_QUESTION_COUNT * 64) / 54,
 );
 
-// Available practice tests
-const PRACTICE_TESTS = [
+type SectionKey = "rw" | "math";
+
+/** One timed block of a test, in the order the student sits it. */
+type TestPart = { section: SectionKey; minutes: number };
+
+type PracticeTestItem = {
+  id: string;
+  name: string;
+  description: string;
+  questions?: number;
+  parts?: TestPart[];
+  comingSoon?: boolean;
+};
+
+// Available practice tests. parts mirror the runner below: the October test
+// runs four timed modules, the August test one long Reading and Writing timer.
+const PRACTICE_TESTS: PracticeTestItem[] = [
   {
     id: "october-sat",
     name: "October 2026 SAT",
     description:
-      "Full-length SAT practice test with adaptive Reading & Writing and Math modules",
-    sections: ["Reading & Writing", "Math"],
-    duration: "2h 14m",
+      "Reading and Writing, then Math. The second module of each section adapts to how you did on the first.",
     questions: 98,
-    iconName: "FileText",
-    accent: "#0080FF",
-    hue: "purple",
+    parts: [
+      { section: "rw", minutes: SAT_TIMING.rw.module1 },
+      { section: "rw", minutes: SAT_TIMING.rw.module2 },
+      { section: "math", minutes: SAT_TIMING.math.module1 },
+      { section: "math", minutes: SAT_TIMING.math.module2 },
+    ],
   },
   {
     id: "august-sat",
     name: "August 2026 SAT",
-    description: "Reading & Writing practice test from August 2026",
-    sections: ["Reading & Writing"],
-    duration: "3h 58m",
+    description:
+      "Reading and Writing questions from August 2026, in one long timed sitting.",
     questions: AUGUST_TEST_QUESTION_COUNT,
-    iconName: "FileText",
-    accent: "#10B981",
-    hue: "green",
+    parts: [{ section: "rw", minutes: AUGUST_TEST_DURATION_MINUTES }],
   },
   {
     id: "march-sat",
     name: "March 2024 SAT",
-    description: "Official College Board practice test from March 2024",
-    sections: ["Reading & Writing", "Math"],
-    duration: "2h 14m",
-    questions: 98,
-    iconName: "FileText",
-    accent: "#10B981",
-    hue: "blue",
+    description: "Official College Board practice test from March 2024.",
     comingSoon: true,
   },
   {
     id: "custom-test",
     name: "Custom Practice",
     description:
-      "Build your own practice test by selecting specific domains and skills",
-    sections: ["Reading & Writing", "Math"],
-    duration: "Flexible",
-    questions: "Variable",
-    iconName: "Play",
-    accent: "#F966AC",
-    hue: "pink",
+      "Build your own practice test by choosing the domains and skills.",
     comingSoon: true,
   },
 ];
 
-// Section pill dot colors: Reading & Writing = green, Math = blue
-const sectionDot = (section: string) =>
-  /math/i.test(section) ? HUES.blue.c : HUES.green.c;
+const SECTION_LABEL: Record<SectionKey, string> = {
+  rw: "Reading and Writing",
+  math: "Math",
+};
 
-type PracticeTestItem = (typeof PRACTICE_TESTS)[number];
+/** 134 -> "2 h 14 min", 45 -> "45 min". */
+const formatDuration = (minutes: number) => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+};
+
 type SectionName = "Reading and Writing" | "Math";
 
 // Skeleton Loading Components
@@ -236,6 +243,10 @@ function SkeletonLoader() {
   );
 }
 
+/**
+ * A practice test, drawn as what the student will sit: each timed module is a
+ * block sized by its minutes, grouped by section.
+ */
 function PracticeTestCard({
   test,
   onStart,
@@ -243,44 +254,83 @@ function PracticeTestCard({
   test: PracticeTestItem;
   onStart: () => void;
 }) {
-  const hue = (test.hue ?? "blue") as Hue;
-  const h = HUES[hue];
+  const parts = test.parts ?? [];
+  const totalMinutes = parts.reduce((sum, part) => sum + part.minutes, 0);
+  const sections = parts.reduce<{ section: SectionKey; parts: TestPart[] }[]>(
+    (groups, part) => {
+      const last = groups[groups.length - 1];
+      if (last?.section === part.section) last.parts.push(part);
+      else groups.push({ section: part.section, parts: [part] });
+      return groups;
+    },
+    [],
+  );
+  const titleId = `${test.id}-title`;
+
   return (
     <Rise as="article" className="mp-card flex flex-col">
-      <div className="flex items-start justify-between gap-3">
-        <MpIcon icon={FileText} hue={hue} size={44} />
-        <span className="mp-chip bg-white !text-[12px] text-[var(--mp-muted)] shadow-[0_0_0_1px_var(--mp-line)]">
-          <Clock className="h-3.5 w-3.5" style={{ color: h.c }} />
-          {test.duration}
-        </span>
-      </div>
-      <h3 className="mt-7 text-[26px] font-semibold leading-tight tracking-[-0.035em]">{test.name}</h3>
-      <p className="mt-2 max-w-[38ch] text-[15px] leading-snug text-[var(--mp-muted)]">{test.description}</p>
+      <h3
+        id={titleId}
+        className="text-[22px] font-semibold leading-[1.15] tracking-[-0.03em] md:text-[24px]"
+      >
+        {test.name}
+      </h3>
+      <p className="mt-2 max-w-[44ch] text-pretty text-[15px] leading-[1.45] text-[var(--mp-muted)]">
+        {test.description}
+      </p>
 
-      <div className="mp-inset mt-6 grid grid-cols-2 divide-x divide-[var(--mp-line)]">
-        <div className="px-5 py-4">
-          <p className="text-[12.5px] font-medium text-[var(--mp-muted)]">Questions</p>
-          <p className="mt-0.5 text-[22px] font-semibold tracking-[-0.03em] tabular-nums">{test.questions}</p>
-        </div>
-        <div className="px-5 py-4">
-          <p className="text-[12.5px] font-medium text-[var(--mp-muted)]">Sections</p>
-          <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13.5px] font-semibold">
-            {test.sections.map((section) => (
-              <span key={section} className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full" style={{ background: sectionDot(section) }} />
-                {/math/i.test(section) ? "Math" : "R&W"}
-              </span>
-            ))}
-          </p>
-        </div>
+      <div className="mt-8 flex gap-3">
+        {sections.map((group, index) => {
+          const hue = HUES[SECTION_HUE[group.section]];
+          const minutes = group.parts.reduce((sum, part) => sum + part.minutes, 0);
+          return (
+            <div
+              key={`${group.section}-${index}`}
+              className="min-w-0"
+              style={{ flexGrow: minutes, flexBasis: 0 }}
+            >
+              <div className="flex gap-1" aria-hidden="true">
+                {group.parts.map((part, partIndex) => (
+                  <span
+                    key={partIndex}
+                    className="flex h-9 min-w-0 items-center rounded-[10px] px-2.5 text-[12.5px] font-semibold tabular-nums text-[var(--mp-ink-2)]"
+                    style={{
+                      flexGrow: part.minutes,
+                      flexBasis: 0,
+                      background: hue.t,
+                      boxShadow: `inset 0 0 0 1px ${hue.c}33`,
+                    }}
+                  >
+                    <span className="truncate">{formatDuration(part.minutes)}</span>
+                  </span>
+                ))}
+              </div>
+              <p className="mt-3 truncate text-[14px] font-semibold tracking-[-0.01em]">
+                {SECTION_LABEL[group.section]}
+              </p>
+              <p className="mt-0.5 text-[13px] text-[var(--mp-muted)]">
+                {group.parts.length > 1
+                  ? `${group.parts.length} modules`
+                  : "One sitting"}
+                <span className="sr-only">, {formatDuration(minutes)}</span>
+              </p>
+            </div>
+          );
+        })}
       </div>
 
-      <div className="mt-auto pt-7">
-        <button type="button" onClick={onStart} className="mp-btn mp-btn--ink mp-press w-full justify-between !pr-2">
+      <div className="mt-auto flex flex-col gap-4 pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[15px] tabular-nums tracking-[-0.012em]">
+          <span className="font-semibold">{test.questions} questions</span>
+          <span className="text-[var(--mp-muted)]"> in {formatDuration(totalMinutes)}</span>
+        </p>
+        <button
+          type="button"
+          onClick={onStart}
+          aria-describedby={titleId}
+          className="mp-btn mp-btn--ink mp-press w-full sm:w-auto"
+        >
           Start test
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-white/15">
-            <ArrowRight className="h-4 w-4" />
-          </span>
         </button>
       </div>
     </Rise>
@@ -312,7 +362,8 @@ function PracticeTestSelection() {
         />
       </Rise>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {/* Two columns only once a card is wide enough for its module blocks. */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {available.map((test) => (
           <PracticeTestCard
             key={test.id}
@@ -323,36 +374,48 @@ function PracticeTestSelection() {
       </div>
 
       <MpSection title="On the way." sub="New tests land here as soon as they're ready.">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <ul className="divide-y divide-[var(--mp-line)] border-y border-[var(--mp-line)]">
           {soon.map((test) => (
-            <div key={test.id} className="mp-card flex items-start gap-4">
-              <MpIcon icon={test.iconName === "Play" ? Sparkles : FileText} hue={(test.hue ?? "blue") as Hue} size={36} soft />
+            <li
+              key={test.id}
+              className="flex flex-col gap-1 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
+            >
               <div className="min-w-0">
                 <p className="mp-h3">{test.name}</p>
-                <p className="mt-1 text-[13.5px] leading-snug text-[var(--mp-muted)]">{test.description}</p>
-                <span className="mt-3 inline-block rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--mp-muted)]">
-                  Coming soon
-                </span>
+                <p className="mt-1 text-[14px] leading-snug text-[var(--mp-muted)]">
+                  {test.description}
+                </p>
               </div>
-            </div>
-          ))}
-          <Link
-            href="/ielts"
-            className="mp-card mp-press group flex items-start gap-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-teal)]"
-          >
-            <MpIcon icon={Globe2} hue="teal" size={36} />
-            <div className="min-w-0">
-              <p className="mp-h3">IELTS Academic</p>
-              <p className="mt-1 text-[13.5px] leading-snug text-[var(--mp-muted)]">
-                Reading, Listening and Writing practice, marked the moment you submit. Speaking is next.
-              </p>
-              <span className="mt-3 inline-flex items-center gap-1 text-[13.5px] font-semibold" style={{ color: HUES.teal.d }}>
-                Open IELTS
-                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <span className="shrink-0 text-[13.5px] font-medium text-[var(--mp-muted)]">
+                Coming soon
               </span>
-            </div>
-          </Link>
-        </div>
+            </li>
+          ))}
+          <li>
+            <Link
+              href="/ielts"
+              className="group -mx-3 flex flex-col gap-1 rounded-[14px] px-3 py-5 outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[var(--mp-teal)] sm:flex-row sm:items-center sm:justify-between sm:gap-8 [@media(hover:hover)]:hover:bg-[var(--mp-panel)]"
+            >
+              <div className="min-w-0">
+                <p className="mp-h3">IELTS Academic</p>
+                <p className="mt-1 text-[14px] leading-snug text-[var(--mp-muted)]">
+                  Reading, Listening and Writing practice, marked the moment you submit. Speaking is
+                  next.
+                </p>
+              </div>
+              <span
+                className="inline-flex shrink-0 items-center gap-1 text-[13.5px] font-semibold"
+                style={{ color: HUES.teal.d }}
+              >
+                Open IELTS
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                />
+              </span>
+            </Link>
+          </li>
+        </ul>
       </MpSection>
 
       <Rise className="mt-12 md:mt-16">
