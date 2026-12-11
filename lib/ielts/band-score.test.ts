@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateBand, rawToBand } from "./band-score";
+import { bandFor, nextBand, rawRangeFor, rawToBand } from "./band-score";
 
 describe("rawToBand", () => {
   it("follows the published listening table at the boundaries", () => {
@@ -29,17 +29,32 @@ describe("rawToBand", () => {
   });
 });
 
-describe("estimateBand", () => {
-  it("is exact for a 40-question test", () => {
-    expect(estimateBand("reading", 30, 40)).toEqual({ band: 7, scaled: false });
+describe("bandFor", () => {
+  it("reads a full 40-question paper from the published table", () => {
+    expect(bandFor("reading", 30, 40)).toEqual({ band: 7, basis: "official" });
+    expect(bandFor("listening", 10, 40)).toEqual({ band: 4, basis: "official" });
   });
 
-  it("scales shorter tests to 40 and says so", () => {
-    // 12/16 -> 30/40 -> band 7
-    expect(estimateBand("reading", 12, 16)).toEqual({ band: 7, scaled: true });
+  it("marks bands below 4 as estimates, since none are published", () => {
+    expect(bandFor("reading", 9, 40)).toEqual({ band: 3.5, basis: "estimate" });
   });
 
-  it("returns 0 for an empty test", () => {
-    expect(estimateBand("listening", 0, 0)).toEqual({ band: 0, scaled: false });
+  it("gives no band for a short practice set", () => {
+    expect(bandFor("reading", 12, 16)).toBeNull();
+    expect(bandFor("listening", 0, 0)).toBeNull();
+  });
+});
+
+describe("rawRangeFor and nextBand", () => {
+  it("gives the raw range behind a band", () => {
+    expect(rawRangeFor("reading", 7)).toEqual([30, 32]);
+    expect(rawRangeFor("listening", 9)).toEqual([39, 40]);
+    expect(rawRangeFor("reading", 4)).toEqual([10, 12]);
+  });
+
+  it("says how far the next band is", () => {
+    expect(nextBand("reading", 30)).toEqual({ band: 7.5, more: 3 });
+    expect(nextBand("listening", 31)).toEqual({ band: 7.5, more: 1 });
+    expect(nextBand("reading", 40)).toBeNull();
   });
 });

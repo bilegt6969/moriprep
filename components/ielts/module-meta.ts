@@ -1,4 +1,5 @@
-import type { IeltsModule } from "@/types/ielts";
+import type { IeltsDraft } from "@/lib/ielts/attempts";
+import type { IeltsModule, IeltsTestSummary, IeltsVolume } from "@/types/ielts";
 import type { Hue } from "components/mp/kit";
 
 export const MODULE_META: Record<IeltsModule, { label: string; hue: Hue }> = {
@@ -32,6 +33,9 @@ export function prettyTitle(title: string): string {
 
 const PLACEHOLDER = /^(reading test|passage|section)\s+\d+$/i;
 
+/** "Passage 2" and the like: a label, not a real title. */
+export const isPlaceholder = (title: string) => PLACEHOLDER.test(title.trim());
+
 /** A test's display name: its first real passage title. */
 export function testTitle(t: { title: string; sectionTitles?: string[] }): string {
   if (!PLACEHOLDER.test(t.title.trim())) return prettyTitle(t.title);
@@ -42,4 +46,22 @@ export function testTitle(t: { title: string; sectionTitles?: string[] }): strin
 /** Passage titles, with placeholders dropped. */
 export function passageTitles(sectionTitles: string[]): string[] {
   return sectionTitles.filter((s) => !PLACEHOLDER.test(s.trim())).map(prettyTitle);
+}
+
+export const testHref = (
+  t: Pick<IeltsTestSummary, "module" | "volume" | "testNo">,
+) => `/ielts/${t.module}/${t.volume}/${t.testNo}`;
+
+const MODULE_ORDER: IeltsModule[] = ["reading", "listening", "writing"];
+
+/** A book's page, opened on its first module that has tests. */
+export function volumeHref(v: Pick<IeltsVolume, "number" | "modules">) {
+  const m = MODULE_ORDER.find((x) => v.modules[x] > 0) ?? "reading";
+  return `/ielts/${m}/${v.number}`;
+}
+
+/** Whole minutes left on a paused draft, rounded up. */
+export function draftMinutesLeft(draft: IeltsDraft, durationMin: number) {
+  const left = Math.max(0, durationMin * 60 - (draft.elapsedSec ?? 0));
+  return Math.ceil(left / 60);
 }

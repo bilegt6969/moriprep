@@ -195,7 +195,8 @@ export interface GradeResult {
   score: number;
   total: number;
   results: Record<string, QuestionResult>;
-  band: number;
-  /** True when the test has fewer than 40 questions and the band is scaled. */
-  bandScaled: boolean;
+  /** Null for anything but a full 40-question paper. */
+  band: number | null;
+  /** `estimate` below band 4, where no table is published. */
+  bandBasis: "official" | "estimate" | null;
 }

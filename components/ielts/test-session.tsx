@@ -2,20 +2,24 @@
 
 import { useAuthUid } from "@/hooks/use-auth-uid";
 import {
+  attemptBand,
   clearDraft,
+  latestAttempts,
   loadDraft,
+  loadIeltsAttempts,
   newIeltsAttemptId,
   saveDraft,
   saveIeltsAttempt,
-  secondsLeft,
+  type IeltsAttempt,
 } from "@/lib/ielts/attempts";
+import { nextBand, rawRangeFor } from "@/lib/ielts/band-score";
 import { eachQuestion } from "@/lib/ielts/structure";
 import type {
   GradeResult,
   IeltsResponses,
   PublicIeltsTest,
 } from "@/types/ielts";
-import { HUES, MpRing, MpSegmented, SPRING } from "components/mp/kit";
+import { HUES, MpBar, MpRing, MpSegmented, SPRING } from "components/mp/kit";
 import { volumeInfo } from "@/data/ielts/volumes";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "hooks/use-reduced-motion";
@@ -34,11 +38,23 @@ import Link from "next/link";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListeningPlayer } from "./listening-player";
 import { formatBand, formatClock, MODULE_META, prettyTitle, testTitle } from "./module-meta";
+import { PaperIntro, shortDate, usePaperClock } from "./paper-intro";
 import { QuestionGroupView } from "./question-group";
 import { clearMarkAt, highlightSelection } from "./highlight";
 import { Blocks } from "./rich-text";
 
-type Phase = "loading" | "active" | "submitting" | "review";
+type Phase = "loading" | "ready" | "active" | "submitting" | "review";
+
+const TYPE_NAME: Record<string, string> = {
+  tfng: "True / False / Not Given",
+  ynng: "Yes / No / Not Given",
+  "mcq-single": "Multiple choice",
+  "mcq-multi": "Multiple choice",
+  matching: "Matching",
+  "matching-headings": "Matching headings",
+  completion: "Completion",
+  "short-answer": "Short answer",
+};
 
 /** Runs a reading or listening test: timer, answers, marking and review. */
 export function TestSession({
@@ -55,7 +71,13 @@ export function TestSession({
   const [phase, setPhase] = useState<Phase>("loading");
   const [responses, setResponses] = useState<IeltsResponses>({});
   const [startedAt, setStartedAt] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
+  // Seconds already on the clock when this sitting began (from a draft).
+  const [clockFrom, setClockFrom] = useState(0);
+  const [draftLeft, setDraftLeft] = useState<number | null>(null);
+  const [last, setLast] = useState<IeltsAttempt | null>(null);
+  const elapsed = usePaperClock(phase === "active", clockFrom);
+  const elapsedRef = useRef(0);
+  elapsedRef.current = elapsed;
   const [sectionIdx, setSectionIdx] = useState(0);
   const [result, setResult] = useState<GradeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,48 +108,102 @@ export function TestSession({
   // Auto-submit once per sitting, so a failed request can't retry in a loop.
   const autoSubmitted = useRef(false);
 
-  // Restore a draft once we know whose it is, or start the clock.
+  const fullSec = test.durationMin * 60;
+
+  // Once we know whose paper it is: any paused draft, and the last attempt.
+  // Nothing is timed until the student presses Start.
   useEffect(() => {
     if (!ready) return;
     const draft = loadDraft(test.id, uid);
-    const start = draft?.startedAt ?? Date.now();
     setResponses(draft?.responses ?? {});
-    setStartedAt(start);
-    if (!draft)
-      saveDraft(
-        { testId: test.id, startedAt: start, responses: {}, essays: {} },
-        uid,
-      );
-    setPhase("active");
-  }, [ready, uid, test.id]);
+    setStartedAt(draft?.startedAt ?? 0);
+    setDraftLeft(draft ? Math.max(0, fullSec - (draft.elapsedSec ?? 0)) : null);
+    setClockFrom(draft?.elapsedSec ?? 0);
+    setLast(latestAttempts(loadIeltsAttempts(uid)).get(test.id) ?? null);
+    setPhase("ready");
+  }, [ready, uid, test.id, fullSec]);
 
+  const persist = useCallback(
+    (next: IeltsResponses, start: number) =>
+      saveDraft(
+        {
+          testId: test.id,
+          startedAt: start,
+          elapsedSec: elapsedRef.current,
+          responses: next,
+          essays: {},
+        },
+        uid,
+      ),
+    [test.id, uid],
+  );
+
+  // Keep the saved clock current, so leaving the page pauses it here.
   useEffect(() => {
-    if (phase !== "active") return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [phase]);
+    if (phase === "active" && startedAt) persist(responses, startedAt);
+    // Only the clock moving should trigger this save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elapsed]);
 
   const setAnswers = useCallback(
     (entries: IeltsResponses) => {
       setResponses((prev) => {
         const next = { ...prev, ...entries };
-        saveDraft(
-          { testId: test.id, startedAt, responses: next, essays: {} },
-          uid,
-        );
+        persist(next, startedAt);
         return next;
       });
       setConfirming(false);
     },
-    [test.id, startedAt, uid],
+    [persist, startedAt],
   );
+
+  const begin = (fresh: boolean) => {
+    const start = fresh || !startedAt ? Date.now() : startedAt;
+    const from = fresh ? 0 : clockFrom;
+    if (fresh) {
+      clearDraft(test.id, uid);
+      setResponses({});
+    }
+    elapsedRef.current = from;
+    saveDraft(
+      {
+        testId: test.id,
+        startedAt: start,
+        elapsedSec: from,
+        responses: fresh ? {} : responses,
+        essays: {},
+      },
+      uid,
+    );
+    setStartedAt(start);
+    setClockFrom(from);
+    setResult(null);
+    setSectionIdx(0);
+    setSitting((n) => n + 1);
+    autoSubmitted.current = false;
+    setPhase("active");
+    topRef.current?.scrollIntoView({ block: "start" });
+  };
+
+  const reviewLast = () => {
+    if (!last?.results || typeof last.score !== "number") return;
+    setResponses(last.responses ?? {});
+    const band = attemptBand(last);
+    setResult({
+      score: last.score,
+      total: last.total ?? questions.length,
+      results: last.results,
+      band,
+      bandBasis: band === null ? null : last.bandBasis === "estimate" ? "estimate" : "official",
+    });
+    setSectionIdx(0);
+    setPhase("review");
+  };
 
   const answered = questions.filter(({ n }) =>
     (responses[String(n)] ?? "").trim(),
   ).length;
-  const left = startedAt
-    ? secondsLeft(startedAt, test.durationMin, now)
-    : test.durationMin * 60;
+  const left = Math.max(0, fullSec - elapsed);
 
   const submit = useCallback(async () => {
     setPhase("submitting");
@@ -155,20 +231,19 @@ export function TestSession({
           testNo: test.testNo,
           title: test.title,
           date: new Date().toISOString(),
-          durationSec: Math.min(
-            test.durationMin * 60,
-            Math.round((Date.now() - startedAt) / 1000),
-          ),
+          durationSec: Math.min(fullSec, elapsedRef.current),
           responses,
           score: graded.score,
           total: graded.total,
-          band: graded.band,
-          bandScaled: graded.bandScaled,
+          ...(graded.band !== null
+            ? { band: graded.band, bandBasis: graded.bandBasis ?? "official" }
+            : {}),
           results: graded.results,
         },
         uid,
       );
       clearDraft(test.id, uid);
+      setDraftLeft(null);
       setResult(graded);
       setPhase("review");
       topRef.current?.scrollIntoView({ block: "start" });
@@ -178,20 +253,15 @@ export function TestSession({
       );
       setPhase("active");
     }
-  }, [responses, startedAt, test, uid]);
+  }, [responses, test, uid, fullSec]);
 
   // Time's up: hand the paper in, as an examiner would.
   useEffect(() => {
-    if (
-      phase === "active" &&
-      startedAt &&
-      left === 0 &&
-      !autoSubmitted.current
-    ) {
+    if (phase === "active" && left === 0 && !autoSubmitted.current) {
       autoSubmitted.current = true;
       void submit();
     }
-  }, [phase, startedAt, left, submit]);
+  }, [phase, left, submit]);
 
   const onSubmitClick = () => {
     if (answered < questions.length && !confirming) {
@@ -201,23 +271,7 @@ export function TestSession({
     void submit();
   };
 
-  const retake = () => {
-    clearDraft(test.id, uid);
-    const start = Date.now();
-    saveDraft(
-      { testId: test.id, startedAt: start, responses: {}, essays: {} },
-      uid,
-    );
-    setResponses({});
-    setStartedAt(start);
-    setNow(start);
-    setResult(null);
-    setSectionIdx(0);
-    setSitting((n) => n + 1);
-    autoSubmitted.current = false;
-    setPhase("active");
-    topRef.current?.scrollIntoView({ block: "start" });
-  };
+  const retake = () => begin(true);
 
   const goTo = (n: number) => {
     const idx = test.sections.findIndex((s) =>
@@ -256,7 +310,7 @@ export function TestSession({
     questionsRef.current?.scrollTo({ top: 0 });
   };
 
-  const tabs = test.sections.length > 1 && (
+  const tabs = test.sections.length > 1 && phase !== "loading" && phase !== "ready" && (
     <div
       role="tablist"
       aria-label="Sections"
@@ -319,6 +373,7 @@ export function TestSession({
       hasNext={sectionIdx < test.sections.length - 1}
       onPrev={() => pickSection(sectionIdx - 1)}
       onNext={() => pickSection(sectionIdx + 1)}
+      sticky={test.module === "reading"}
     />
   );
 
@@ -342,24 +397,19 @@ export function TestSession({
               })}
             </p>
             <p className="truncate text-[12px] text-[var(--mp-muted)]">
-              <span style={{ color: HUES[meta.hue].d }}>{meta.label}</span> ·{" "}
-              {book.title} · Test {test.testNo}
+              <span style={{ color: HUES[meta.hue].d }}>{meta.label}</span>
+              {", "}
+              {book.title}, Test {test.testNo}
             </p>
           </div>
           <div className="hidden min-w-0 flex-1 justify-center xl:flex">{tabs}</div>
 
-          {phase === "review" && result ? (
+          {phase === "loading" || phase === "ready" ? null : phase === "review" && result ? (
             <>
-              <span className="hidden text-[13px] font-semibold tabular-nums sm:inline">
-                {result.score}/{result.total} · band {formatBand(result.band)}
+              <span className="whitespace-nowrap px-2 text-[13px] font-semibold tabular-nums">
+                {result.score} of {result.total}
+                {result.band !== null ? `, band ${formatBand(result.band)}` : ""}
               </span>
-              <button
-                type="button"
-                onClick={retake}
-                className="mp-btn mp-btn--soft mp-btn--sm mp-press"
-              >
-                <RotateCcw className="h-3.5 w-3.5" /> Retake
-              </button>
             </>
           ) : (
             <>
@@ -411,9 +461,55 @@ export function TestSession({
         )}
       </div>
 
-      {/* Shown straight away; inputs unlock once the saved draft is restored. */}
-      <div aria-busy={phase === "loading"}>
-        {result && <ResultCard result={result} module={test.module} />}
+      {phase === "loading" || phase === "ready" ? (
+        <div aria-busy={phase === "loading"}>
+          <PaperIntro
+            module={test.module}
+            heading={`${book.title}, Test ${test.testNo}`}
+            lede={
+              test.module === "reading"
+                ? `${questions.length} questions in ${test.durationMin} minutes. Read each passage and answer as you go; you can move between passages at any time.`
+                : `${questions.length} questions in ${test.durationMin} minutes. Play each recording, then answer. On test day you hear each recording once.`
+            }
+            rows={test.sections.map((s, i) => {
+              const ns = sectionNums(i);
+              return {
+                label: s.label,
+                title: s.title ? prettyTitle(s.title) : undefined,
+                detail: ns.length === 1 ? `Question ${ns[0]}` : `Questions ${ns[0]}–${ns.at(-1)}`,
+              };
+            })}
+            draftLeftSec={draftLeft}
+            onStart={() => begin(false)}
+            onStartOver={() => begin(true)}
+            last={
+              last && typeof last.score === "number" && last.results
+                ? {
+                    summary: `${shortDate(last.date)}: ${last.score} of ${last.total}${
+                      attemptBand(last) !== null ? `, band ${formatBand(attemptBand(last)!)}` : ""
+                    }`,
+                    onReview: reviewLast,
+                  }
+                : null
+            }
+            notes={[
+              "Answers save as you type. Leave whenever you need to: the clock pauses and picks up where you left it.",
+              "When the time runs out, the paper is handed in as it is.",
+              questions.length === 40
+                ? `Marked the moment you submit, with the band from the official ${test.module === "reading" ? "Academic Reading" : "Listening"} table.`
+                : "Marked the moment you submit. This is a short set, so you get a score rather than a band.",
+            ]}
+          />
+        </div>
+      ) : (
+      <div>
+        {result && (
+          <ResultCard
+            result={result}
+            test={test}
+            onRetake={retake}
+          />
+        )}
 
         {test.module === "reading" ? (
           <>
@@ -445,7 +541,9 @@ export function TestSession({
                 <div className="flex items-center gap-2 border-b border-[var(--mp-line)] px-4 py-2.5 md:px-6">
                   <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--mp-muted)]">
                     <span style={{ color: HUES[meta.hue].d }}>{section.label}</span>
-                    {section.title ? ` · ${prettyTitle(section.title)}` : ""}
+                    {section.title ? (
+                      <span className="ml-2">{prettyTitle(section.title)}</span>
+                    ) : null}
                   </p>
                   <div
                     role="group"
@@ -532,7 +630,7 @@ export function TestSession({
           </>
         ) : (
           <div className="mx-auto max-w-[760px]">
-            <p className="mp-eyebrow" style={{ color: HUES[meta.hue].c }}>
+            <p className="mp-eyebrow mt-6" style={{ color: HUES[meta.hue].d }}>
               {section.label}
             </p>
             {section.title && (
@@ -540,6 +638,7 @@ export function TestSession({
             )}
             {section.audio && (
               <ListeningPlayer
+                key={`${section.id}-${sitting}`}
                 audio={section.audio}
                 revealTranscript={phase === "review"}
               />
@@ -551,48 +650,120 @@ export function TestSession({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
 
 function ResultCard({
   result,
-  module,
+  test,
+  onRetake,
 }: {
   result: GradeResult;
-  module: PublicIeltsTest["module"];
+  test: PublicIeltsTest;
+  onRetake: () => void;
 }) {
-  const hue = MODULE_META[module].hue;
+  const hue = MODULE_META[test.module].hue;
+  const scored = test.module === "writing" ? null : test.module;
+  const range =
+    scored && result.band !== null ? rawRangeFor(scored, result.band) : null;
+  const next =
+    scored && result.band !== null ? nextBand(scored, result.score) : null;
+  const table = test.module === "listening" ? "Listening" : "Academic Reading";
+
+  const right = (ns: number[]) => ns.filter((n) => result.results[String(n)]?.correct).length;
+  const bySection = test.sections.map((s) => {
+    const ns = s.groups.flatMap((g) => g.questions.map((q) => q.n));
+    return { label: s.label, right: right(ns), total: ns.length };
+  });
+  const typeTotals = new Map<string, { right: number; total: number }>();
+  for (const s of test.sections)
+    for (const g of s.groups) {
+      const name = TYPE_NAME[g.type] ?? g.type;
+      const ns = g.questions.map((q) => q.n);
+      const cur = typeTotals.get(name) ?? { right: 0, total: 0 };
+      typeTotals.set(name, { right: cur.right + right(ns), total: cur.total + ns.length });
+    }
+  const byType = [...typeTotals].sort((a, b) => a[1].right / a[1].total - b[1].right / b[1].total);
+
   return (
-    <div className="mb-3 flex items-center gap-5 rounded-[28px] bg-[var(--mp-panel)] p-4 md:gap-6 md:px-6">
-      <MpRing
-        value={result.total ? result.score / result.total : 0}
-        hue={hue}
-        size={76}
-        stroke={8}
-      >
-        <div className="text-center">
-          <p className="mp-num text-[20px] leading-none">{result.score}</p>
-          <p className="mt-0.5 text-[11px] font-medium text-[var(--mp-muted)]">
-            of {result.total}
-          </p>
+    <section aria-label="Your result" className="mp-card mb-3 !p-5 md:!p-7">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
+        <MpRing value={result.total ? result.score / result.total : 0} hue={hue} size={92} stroke={9}>
+          <div className="text-center">
+            <p className="mp-num text-[24px] leading-none">{result.score}</p>
+            <p className="mt-1 text-[11.5px] font-medium text-[var(--mp-muted)]">of {result.total}</p>
+          </div>
+        </MpRing>
+        <div className="min-w-0 flex-1 basis-[18rem]">
+          {result.band !== null ? (
+            <>
+              <p className="text-[14px] font-semibold" style={{ color: HUES[hue].d }}>
+                {result.bandBasis === "estimate" ? "Estimated band" : "Band"}
+              </p>
+              <p className="mp-num mt-0.5 text-[48px] leading-none tracking-[-0.04em]">
+                {formatBand(result.band)}
+              </p>
+              <p className="mt-2 max-w-[46ch] text-[14px] leading-snug text-[var(--mp-muted)]">
+                {result.bandBasis === "estimate"
+                  ? "IELTS publishes no table below band 4, so this one is an estimate."
+                  : range
+                    ? `On the official ${table} table, ${range[0]} to ${range[1]} correct is band ${formatBand(result.band)}.`
+                    : `From the official ${table} table.`}
+                {next ? ` ${next.more} more correct would make it ${formatBand(next.band)}.` : ""}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-[14px] font-semibold" style={{ color: HUES[hue].d }}>Score</p>
+              <p className="mp-num mt-0.5 text-[48px] leading-none tracking-[-0.04em]">
+                {result.score}
+                <span className="text-[24px] text-[var(--mp-muted)]"> of {result.total}</span>
+              </p>
+              <p className="mt-2 max-w-[46ch] text-[14px] leading-snug text-[var(--mp-muted)]">
+                This is a short practice set, so there is no band. Bands come
+                from full 40-question papers, like the Cambridge tests.
+              </p>
+            </>
+          )}
         </div>
-      </MpRing>
-      <div className="min-w-0">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.06em]" style={{ color: HUES[hue].d }}>
-          {result.bandScaled ? "Estimated band" : "Band score"}
-        </p>
-        <p className="text-[40px] font-semibold leading-none tracking-[-0.04em] tabular-nums">
-          {formatBand(result.band)}
-        </p>
-        <p className="mt-1.5 text-[13px] text-[var(--mp-muted)]">
-          {result.bandScaled
-            ? `Scaled from ${result.total} questions, so treat it as a rough guide.`
-            : "From the published raw-score table."}{" "}
-          Green is the right answer; red is where you went wrong.
-        </p>
+        <button type="button" onClick={onRetake} className="mp-btn mp-btn--ink mp-btn--sm mp-press">
+          <RotateCcw className="h-3.5 w-3.5" /> Take it again
+        </button>
       </div>
-    </div>
+
+      <div className="mt-6 grid gap-x-10 gap-y-6 border-t border-[var(--mp-line)] pt-5 md:grid-cols-2">
+        <div>
+          <h2 className="text-[14px] font-semibold">By {test.module === "reading" ? "passage" : "part"}</h2>
+          <ul className="mt-3 space-y-3">
+            {bySection.map((s) => (
+              <li key={s.label}>
+                <div className="flex items-baseline justify-between text-[14px]">
+                  <span className="text-[var(--mp-ink-2)]">{s.label}</span>
+                  <span className="font-semibold tabular-nums">{s.right} of {s.total}</span>
+                </div>
+                <MpBar value={s.total ? s.right / s.total : 0} hue={hue} className="mt-1.5" label={`${s.label}: ${s.right} of ${s.total}`} />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2 className="text-[14px] font-semibold">By question type, weakest first</h2>
+          <ul className="mt-3 divide-y divide-[var(--mp-line)] text-[14px]">
+            {byType.map(([name, t]) => (
+              <li key={name} className="flex items-baseline justify-between gap-4 py-2 first:pt-0">
+                <span className="text-[var(--mp-ink-2)]">{name}</span>
+                <span className="font-semibold tabular-nums">{t.right} of {t.total}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p className="mt-5 text-[13px] text-[var(--mp-muted)]">
+        Below, green is the right answer and red is where yours differed.
+      </p>
+    </section>
   );
 }
 
@@ -606,7 +777,9 @@ function QuestionNav({
   hasNext,
   onPrev,
   onNext,
+  sticky,
 }: {
+  sticky: boolean;
   questions: number[];
   responses: IeltsResponses;
   review: GradeResult["results"] | null;
@@ -620,9 +793,9 @@ function QuestionNav({
   return (
     <nav
       aria-label={`${label} questions`}
-      className="z-10 mt-3 pt-1 lg:sticky lg:bottom-0"
+      className={`z-10 mt-3 pt-1 ${sticky ? "lg:sticky lg:bottom-0" : ""}`}
     >
-      <div className="flex items-center gap-1.5 rounded-[22px] bg-white/85 p-1.5 shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_8px_24px_-12px_rgba(18,18,18,0.2)] backdrop-blur-xl backdrop-saturate-150">
+      <div className="flex items-center gap-1.5 rounded-[22px] bg-white p-1.5 shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_8px_24px_-12px_rgba(18,18,18,0.2)]">
         <button
           type="button"
           onClick={onPrev}

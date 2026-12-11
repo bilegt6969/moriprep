@@ -2,38 +2,41 @@
 
 import { useAuthUid } from "@/hooks/use-auth-uid";
 import {
+  attemptBand,
   latestAttempts,
   loadDraft,
   loadIeltsAttempts,
   type IeltsAttempt,
+  type IeltsDraft,
 } from "@/lib/ielts/attempts";
 import type { IeltsModule, IeltsTestSummary, IeltsVolume } from "@/types/ielts";
+import { HUES, MpPage, MpSection, Rise } from "components/mp/kit";
 import "components/mp/mp.css";
-import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useReducedMotion } from "hooks/use-reduced-motion";
-import { formatBand, MODULE_META, passageTitles, testTitle } from "./module-meta";
-import { coverTheme, VolumeCover } from "./volume-cover";
+import {
+  draftMinutesLeft,
+  formatBand,
+  MODULE_META,
+  passageTitles,
+  testHref,
+  volumeHref,
+} from "./module-meta";
 
-/*
- * A book's page, laid out like a store product page: cover and one primary
- * action up top, a strip of facts, the tests as a track list, then other
- * books to keep browsing.
- */
-
-const SPRING = { type: "spring", bounce: 0, duration: 0.45 } as const;
-
-const ABOUT: Record<IeltsModule, string> = {
-  reading:
-    "Three passages and 40 questions per test, timed at 60 minutes like the real paper. Every Academic question type, marked the moment you submit, with the band from the published raw-score table.",
-  listening:
-    "Four recordings and 40 questions. Hear each recording once and answer as you go, just like test day.",
-  writing:
-    "Task 1 and Task 2 under one clock, with a live word count and a self-check against the band descriptors.",
+const ABOUT: Record<IeltsModule, (n: number) => string> = {
+  reading: (n) =>
+    `${n === 1 ? "One Academic Reading test" : `${n} Academic Reading tests`}. Each has three passages, 40 questions and 60 minutes, and is banded with the official table the moment you submit.`,
+  listening: () =>
+    "Four parts and their questions. Play each recording and answer as you go, as on test day.",
+  writing: () =>
+    "Task 1 and Task 2 under one clock, with a live word count. Afterwards you rate your work on the four official criteria.",
 };
 
+const joinAnd = (xs: string[]) =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+
+/** A book: what's in it, where you are, and the tests as a list. */
 export function VolumeView({
   module,
   volume,
@@ -45,242 +48,155 @@ export function VolumeView({
   tests: IeltsTestSummary[];
   others: IeltsVolume[];
 }) {
-  const reduce = useReducedMotion();
   const { uid, ready } = useAuthUid();
   const [last, setLast] = useState<Map<string, IeltsAttempt>>(new Map());
-  const [drafts, setDrafts] = useState<Set<string>>(new Set());
+  const [drafts, setDrafts] = useState<Map<string, IeltsDraft>>(new Map());
   const meta = MODULE_META[module];
-  const theme = coverTheme(volume);
+  const hue = HUES[meta.hue];
 
   useEffect(() => {
     if (!ready) return;
     setLast(latestAttempts(loadIeltsAttempts(uid)));
-    setDrafts(new Set(tests.filter((t) => loadDraft(t.id, uid)).map((t) => t.id)));
+    const d = new Map<string, IeltsDraft>();
+    for (const t of tests) {
+      const draft = loadDraft(t.id, uid);
+      if (draft) d.set(t.id, draft);
+    }
+    setDrafts(d);
   }, [ready, uid, tests]);
 
-  const href = (t: IeltsTestSummary) => `/ielts/${module}/${volume.number}/${t.testNo}`;
   const inProgress = tests.find((t) => drafts.has(t.id));
   const next = inProgress ?? tests.find((t) => !last.has(t.id)) ?? tests[0];
   const primary = inProgress
     ? `Resume Test ${inProgress.testNo}`
     : last.has(next.id)
-      ? `Retake Test ${next.testNo}`
+      ? `Take Test ${next.testNo} again`
       : `Start Test ${next.testNo}`;
   const bands = tests
-    .map((t) => last.get(t.id)?.band)
-    .filter((b): b is number => typeof b === "number");
+    .map((t) => last.get(t.id))
+    .map((a) => (a ? attemptBand(a) : null))
+    .filter((b): b is number => b !== null);
   const best = bands.length ? Math.max(...bands) : null;
-  const questions = tests.reduce((s, t) => s + t.questionCount, 0);
   const doneCount = tests.filter((t) => last.has(t.id)).length;
 
-  const facts: [string, string, string][] = [
-    ["Tests", String(tests.length), tests.length === 1 ? "test" : "tests"],
-    module === "writing"
-      ? ["Tasks", String(tests.reduce((s, t) => s + t.sectionCount, 0)), "to write"]
-      : ["Questions", String(questions), "in all"],
-    ["Time", String(tests[0]?.durationMin ?? 60), "min each"],
-    ["Done", `${doneCount}/${tests.length}`, "tests"],
-    ["Best", best === null ? "—" : formatBand(best), "band"],
-  ];
-
   return (
-    <main className="mp min-h-screen bg-white pb-24 font-sans antialiased">
-      {/* Header on the book's own colour, fading into the page. */}
-      <div
-        className="relative isolate mx-auto max-w-[1180px] overflow-hidden rounded-b-[36px] md:mt-2 md:rounded-[36px]"
-        style={{
-          background: `radial-gradient(80% 120% at 15% 0%, ${theme.bg}38 0%, transparent 60%), linear-gradient(180deg, ${theme.bg}1a 0%, ${theme.bg}08 70%, ${theme.bg}00 100%)`,
-        }}
-      >
-        <div className="mx-auto w-full max-w-[1100px] px-4 pb-10 pt-6 md:px-8">
-          <Link
-            href="/ielts"
-            className="inline-flex items-center gap-0.5 rounded-full py-1 pr-2 text-[15px] font-medium text-[#0071e3] transition-opacity active:opacity-60"
-          >
-            <ChevronLeft className="h-5 w-5" />
-            IELTS
-          </Link>
+    <MpPage>
+      <Rise>
+        <Link
+          href="/ielts"
+          className="mp-press -ml-1 inline-flex items-center gap-0.5 rounded-full py-1 pr-2 text-[14px] font-medium text-[var(--mp-muted)] [@media(hover:hover)]:hover:text-[var(--mp-ink)]"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          All IELTS tests
+        </Link>
+      </Rise>
 
-          <div className="mt-6 grid items-end gap-8 sm:grid-cols-[200px_minmax(0,1fr)] md:grid-cols-[240px_minmax(0,1fr)] md:gap-12">
-            <motion.div
-              initial={reduce ? false : { opacity: 0, y: 14, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={SPRING}
-              className="mx-auto w-[180px] overflow-hidden rounded-[14px] shadow-[0_34px_56px_-26px_rgba(0,0,0,0.6),0_2px_6px_rgba(0,0,0,0.1)] sm:mx-0 sm:w-full"
-            >
-              <VolumeCover volume={volume} size="hero" />
-            </motion.div>
-
-            <motion.div
-              initial={reduce ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...SPRING, delay: reduce ? 0 : 0.05 }}
-              className="min-w-0 text-center sm:text-left"
-            >
-              <p className="text-[13px] font-semibold uppercase tracking-[0.08em]" style={{ color: theme.bg }}>
-                IELTS Academic · {meta.label}
-              </p>
-              <h1 className="mt-2 text-[34px] font-bold leading-[1.05] tracking-[-0.03em] text-[#1d1d1f] md:text-[48px]">
-                {volume.title}
-              </h1>
-              <p className="mt-2 text-[15px] text-[#86868b]">
-                {volume.series === "cambridge"
-                  ? "Cambridge University Press & Assessment"
-                  : "Written by the Mori Prep team"}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
-                <Link
-                  href={href(next)}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0071e3] px-6 text-[15px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(0,113,227,0.8)] transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] [@media(hover:hover)]:hover:bg-[#0077ed]"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  {primary}
-                </Link>
-                <span className="max-w-[28ch] truncate text-[13px] text-[#86868b]">
-                  {testTitle(next)}
-                </span>
-              </div>
-            </motion.div>
+      <Rise as="header" className="mb-10 mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 md:mb-12">
+        <div className="min-w-0 max-w-[42rem]">
+          <p className="mp-eyebrow mb-3" style={{ color: hue.d }}>
+            {meta.label}
+          </p>
+          <h1 className="mp-display">{volume.title}</h1>
+          <p className="mp-lede mt-4 max-w-[36rem]">{ABOUT[module](tests.length)}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <Link href={testHref(next)} className="mp-btn mp-btn--ink mp-press">
+              {primary}
+            </Link>
           </div>
         </div>
-      </div>
-
-      <div className="mx-auto w-full max-w-[1100px] px-4 md:px-8">
-        {/* Facts strip, App Store style: label, big value, caption. */}
-        <dl className="-mx-4 flex snap-x overflow-x-auto border-y border-[#e8e8ed] py-4 [scrollbar-width:none] sm:mx-0 [&::-webkit-scrollbar]:hidden">
-          {facts.map(([label, value, caption], i) => (
-            <div
-              key={label}
-              className={`flex min-w-[112px] flex-1 snap-start flex-col items-center px-4 text-center ${
-                i ? "border-l border-[#e8e8ed]" : ""
-              }`}
-            >
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868b]">
-                {label}
-              </dt>
-              <dd className="mt-1 text-[22px] font-bold leading-none tracking-[-0.02em] text-[#515154] tabular-nums">
-                {value}
+        {(doneCount > 0 || best !== null) && (
+          <dl className="flex gap-8">
+            <div>
+              <dt className="text-[13px] font-medium text-[var(--mp-muted)]">Done</dt>
+              <dd className="mp-num mt-1 text-[34px] leading-none">
+                {doneCount}
+                <span className="text-[18px] text-[var(--mp-muted)]"> of {tests.length}</span>
               </dd>
-              <dd className="mt-1 text-[12px] text-[#86868b]">{caption}</dd>
             </div>
-          ))}
-        </dl>
+            {best !== null && (
+              <div>
+                <dt className="text-[13px] font-medium text-[var(--mp-muted)]">Best band</dt>
+                <dd className="mp-num mt-1 text-[34px] leading-none" style={{ color: hue.d }}>
+                  {formatBand(best)}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </Rise>
 
-        {/* Tests as a track list. */}
-        <section aria-label="Tests" className="mt-10">
-          <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#1d1d1f]">
-            Tests
-          </h2>
-          <ol className="mt-3 divide-y divide-[#e8e8ed] border-y border-[#e8e8ed]">
-            {tests.map((t, i) => {
-              const a = last.get(t.id);
-              const drafting = drafts.has(t.id);
-              return (
-                <motion.li
-                  key={t.id}
-                  initial={reduce ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: reduce ? 0 : 0.08 + i * 0.04, ease: [0.23, 1, 0.32, 1] }}
+      <Rise as="section" aria-label="Tests">
+        <ul className="divide-y divide-[var(--mp-line)] border-y border-[var(--mp-line)]">
+          {tests.map((t) => {
+            const a = last.get(t.id);
+            const d = drafts.get(t.id);
+            const band = a ? attemptBand(a) : null;
+            const passages = passageTitles(t.sectionTitles);
+            const status = d
+              ? `${draftMinutesLeft(d, t.durationMin)} min left`
+              : a
+                ? band !== null
+                  ? `Band ${formatBand(band)}`
+                  : typeof a.score === "number"
+                    ? `${a.score} of ${a.total}`
+                    : "Written"
+                : `${t.durationMin} min`;
+            return (
+              <li key={t.id}>
+                <Link
+                  href={testHref(t)}
+                  className="group flex items-center gap-4 py-5 outline-none focus-visible:rounded-[14px] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] sm:gap-6"
                 >
-                  <Link
-                    href={href(t)}
-                    className="group -mx-3 flex items-center gap-4 rounded-[14px] px-3 py-4 transition-colors duration-150 active:bg-[#f2f2f4] [@media(hover:hover)]:hover:bg-[#f5f5f7]"
-                  >
-                    <span className="w-8 shrink-0 text-center text-[22px] font-semibold tracking-[-0.02em] text-[#c7c7cc] tabular-nums transition-colors group-hover:text-[#86868b]">
-                      {t.testNo}
+                  <span className="mp-num w-[4.5rem] shrink-0 text-[15px] text-[var(--mp-muted)]">
+                    Test {t.testNo}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="mp-h3 block truncate">
+                      {passages[0] ?? t.title}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[16px] font-semibold tracking-[-0.015em] text-[#1d1d1f]">
-                        {testTitle(t)}
-                      </p>
-                      <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[#86868b] sm:line-clamp-1">
-                        {(() => {
-                          const rest = passageTitles(t.sectionTitles).filter(
-                            (x) => x !== testTitle(t),
-                          );
-                          return rest.length ? `Also: ${rest.join(" · ")}` : `${t.durationMin} min`;
-                        })()}
-                      </p>
-                    </div>
-                    <div className="hidden shrink-0 text-right text-[13px] text-[#86868b] tabular-nums md:block">
-                      {t.durationMin} min
-                      <br />
-                      {module === "writing" ? `${t.sectionCount} tasks` : `${t.questionCount} questions`}
-                    </div>
-                    {a ? (
-                      <span className="shrink-0 rounded-full bg-[#e3f5e9] px-3 py-1 text-[13px] font-semibold text-[#1a7f3c] tabular-nums">
-                        {a.band !== undefined ? formatBand(a.band) : "Done"}
-                      </span>
-                    ) : drafting ? (
-                      <span className="shrink-0 rounded-full bg-[#fff1e0] px-3 py-1 text-[13px] font-semibold text-[#b25d00]">
-                        Paused
-                      </span>
-                    ) : (
-                      <span className="shrink-0 rounded-full bg-[#f2f2f4] px-3.5 py-1 text-[13px] font-semibold text-[#0071e3] transition-colors group-hover:bg-[#e8e8ed]">
-                        Start
+                    {passages.length > 1 && (
+                      <span className="mt-0.5 block text-[14px] leading-snug text-[var(--mp-muted)] sm:truncate">
+                        Also {joinAnd(passages.slice(1))}
                       </span>
                     )}
-                  </Link>
-                </motion.li>
-              );
-            })}
-          </ol>
-        </section>
-
-        <section aria-label="About" className="mt-10 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div>
-            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#1d1d1f]">
-              About this book
-            </h2>
-            <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-[#515154]">
-              {ABOUT[module]}
-            </p>
-          </div>
-          {volume.attribution && (
-            <div className="self-end rounded-[16px] bg-[#f5f5f7] px-4 py-3 text-[13px] leading-relaxed text-[#86868b]">
-              {volume.attribution}
-            </div>
-          )}
-        </section>
-
-        {others.length > 0 && (
-          <section aria-label="More books" className="mt-12">
-            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#1d1d1f]">
-              More books
-            </h2>
-            <div className="-mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 pt-1 [scrollbar-width:none] sm:gap-5 [&::-webkit-scrollbar]:hidden">
-              {others.map((v) => {
-                const m = (["reading", "listening", "writing"] as const).find(
-                  (x) => v.modules[x] > 0,
-                )!;
-                return (
-                  <Link
-                    key={v.number}
-                    href={`/ielts/${m}/${v.number}`}
-                    className="group w-[112px] shrink-0 snap-start sm:w-[128px]"
+                  </span>
+                  <span
+                    className="hidden shrink-0 text-[13.5px] font-medium tabular-nums sm:inline"
+                    style={{ color: band !== null ? hue.d : "var(--mp-muted)" }}
                   >
-                    <div className="overflow-hidden rounded-[10px] shadow-[0_10px_22px_-14px_rgba(0,0,0,0.55)] transition-transform duration-150 ease-out group-active:scale-[0.97]">
-                      <VolumeCover volume={v} />
-                    </div>
-                    <p className="mt-2 truncate text-[13px] font-semibold text-[#1d1d1f]">
-                      {v.title}
-                    </p>
-                  </Link>
-                );
-              })}
-              <Link
-                href="/ielts"
-                className="grid w-[112px] shrink-0 place-items-center rounded-[10px] bg-[#f5f5f7] text-[13px] font-semibold text-[#0071e3] sm:w-[128px]"
-                style={{ aspectRatio: "4 / 5" }}
-              >
-                <span className="flex items-center gap-0.5">
-                  All books <ChevronRight className="h-4 w-4" />
-                </span>
-              </Link>
-            </div>
-          </section>
+                    {status}
+                  </span>
+                  <span className="mp-btn mp-btn--soft mp-btn--sm shrink-0 transition-colors group-hover:bg-[#ececef]">
+                    {d ? "Resume" : a ? "Open" : "Start"}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {volume.attribution && (
+          <p className="mt-5 max-w-[70ch] text-[13px] leading-relaxed text-[var(--mp-muted)]">
+            {volume.attribution}
+          </p>
         )}
-      </div>
-    </main>
+      </Rise>
+
+      {others.length > 0 && (
+        <MpSection title="Other books">
+          <ul className="flex flex-wrap gap-2">
+            {others.map((v) => (
+              <li key={v.number}>
+                <Link
+                  href={volumeHref(v)}
+                  className="mp-press inline-flex h-10 items-center rounded-full bg-[var(--mp-panel)] px-4 text-[14px] font-semibold tabular-nums transition-colors [@media(hover:hover)]:hover:bg-[#ececef]"
+                >
+                  {v.series === "original" ? "Originals" : `Book ${v.number}`}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </MpSection>
+      )}
+    </MpPage>
   );
 }

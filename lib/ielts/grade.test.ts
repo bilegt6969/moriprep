@@ -19,8 +19,9 @@ describe("gradeTest", () => {
     const r = gradeTest(makeTest(), allRight);
     expect(r.score).toBe(8);
     expect(r.total).toBe(8);
-    expect(r.band).toBe(9);
-    expect(r.bandScaled).toBe(true);
+    // An 8-question set is not a full paper, so it gets no band.
+    expect(r.band).toBeNull();
+    expect(r.bandBasis).toBeNull();
   });
 
   it("marks blanks wrong and shows the key without notes", () => {

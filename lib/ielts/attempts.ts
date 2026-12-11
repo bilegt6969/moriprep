@@ -3,6 +3,7 @@ import type {
   IeltsResponses,
   QuestionResult,
 } from "@/types/ielts";
+import type { WritingCriterion } from "./writing";
 
 /**
  * IELTS attempts and in-progress drafts, kept in localStorage like the SAT
@@ -24,8 +25,16 @@ export interface IeltsAttempt {
   /** Reading and listening only. */
   score?: number;
   total?: number;
+  /**
+   * Reading and listening: from the published table (full papers only).
+   * Writing: the student's own rating against the band descriptors.
+   */
   band?: number;
+  bandBasis?: "official" | "estimate" | "self";
+  /** Old attempts scaled short tests to 40; their band is not shown. */
   bandScaled?: boolean;
+  /** Writing only: section id -> criterion -> band, as self-assessed. */
+  ratings?: Record<string, Partial<Record<WritingCriterion, number>>>;
   results?: Record<string, QuestionResult>;
   /** Writing only: section id -> essay. */
   essays?: Record<string, string>;
@@ -33,8 +42,14 @@ export interface IeltsAttempt {
 
 export interface IeltsDraft {
   testId: string;
-  /** Epoch ms when the timer started. */
+  /** Epoch ms when the paper was first opened. */
   startedAt: number;
+  /**
+   * Seconds the clock has run. It only runs while the paper is open, so a
+   * student who leaves comes back to the time they had, not to a paper
+   * that was handed in while they were away.
+   */
+  elapsedSec?: number;
   responses: IeltsResponses;
   essays: Record<string, string>;
 }
@@ -126,7 +141,7 @@ export function newIeltsAttemptId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** Seconds left on a timer that started at `startedAt`. */
+/** Seconds left on a timer that started at `startedAt` and never paused. */
 export function secondsLeft(
   startedAt: number,
   durationMin: number,
@@ -136,4 +151,10 @@ export function secondsLeft(
     0,
     Math.round((startedAt + durationMin * 60_000 - now) / 1000),
   );
+}
+
+/** The band to show for an attempt, if it has one worth showing. */
+export function attemptBand(a: IeltsAttempt): number | null {
+  if (typeof a.band !== "number" || a.bandScaled) return null;
+  return a.band;
 }

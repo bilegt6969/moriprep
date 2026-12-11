@@ -181,7 +181,7 @@ function OptionsBox({
   return (
     <div className="mt-4 rounded-2xl bg-[var(--mp-panel)] px-4 py-3.5">
       {title && (
-        <p className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--mp-muted)]">
+        <p className="mb-2.5 text-[13px] font-semibold text-[var(--mp-ink-2)]">
           {title}
         </p>
       )}

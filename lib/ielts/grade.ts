@@ -10,7 +10,7 @@ import {
   normalizeAnswer,
   stripKeyNotes,
 } from "./answer-match";
-import { estimateBand } from "./band-score";
+import { bandFor } from "./band-score";
 import { eachQuestion } from "./structure";
 
 const given = (responses: IeltsResponses, n: number) => {
@@ -79,8 +79,14 @@ export function gradeTest(
 
   const total = eachQuestion(test).length;
   const score = Object.values(results).filter((r) => r.correct).length;
-  const { band, scaled } = estimateBand(test.module, score, total);
-  return { score, total, results, band, bandScaled: scaled };
+  const b = bandFor(test.module, score, total);
+  return {
+    score,
+    total,
+    results,
+    band: b?.band ?? null,
+    bandBasis: b?.basis ?? null,
+  };
 }
 
 const MAX_RESPONSE_LENGTH = 200;
