@@ -7,6 +7,7 @@ import { PageTransition } from "components/page-transition";
 import { Providers } from "components/providers/tooltip-provider";
 import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
+import { Toaster } from "sonner";
 
 export function BodyWrapper({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -37,6 +38,7 @@ export function BodyWrapper({ children }: { children: ReactNode }) {
           ) : (
             <main>{children}</main>
           )}
+          <Toaster position="bottom-right" richColors closeButton />
         </CookieConsentProvider>
       </Providers>
       <Analytics />

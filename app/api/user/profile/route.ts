@@ -15,10 +15,10 @@ const STRING_FIELDS = new Set([
   "role",
   "preferredStudyTime",
 ]);
+// SAT totals: 400-1600 in steps of 10.
+const SAT_TOTAL_FIELDS = new Set(["bestTotalScore", "goalScore"]);
 const NUMBER_FIELDS = new Set([
   "graduationYear",
-  "bestTotalScore",
-  "goalScore",
   "dailyGoal",
   "currentStreak",
   "longestStreak",
@@ -45,6 +45,17 @@ function sanitizeProfileValue(field: string, value: unknown): unknown {
   }
   if (STRING_FIELDS.has(field)) {
     return typeof value === "string" ? value.trim().slice(0, 120) : INVALID;
+  }
+  if (SAT_TOTAL_FIELDS.has(field)) {
+    const n =
+      typeof value === "number"
+        ? value
+        : typeof value === "string" && /^\d{3,4}$/.test(value.trim())
+          ? Number(value.trim())
+          : Number.NaN;
+    return Number.isInteger(n) && n >= 400 && n <= 1600 && n % 10 === 0
+      ? n
+      : INVALID;
   }
   if (NUMBER_FIELDS.has(field)) {
     // Some screens send these as strings (e.g. graduationYear "2027"); keep

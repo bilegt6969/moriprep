@@ -24,6 +24,16 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+
+/** An SAT total: 400-1600 in steps of 10. Empty clears it (null); anything else is undefined. */
+function parseSatScore(raw: string): number | null | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (!/^\d{3,4}$/.test(trimmed)) return undefined;
+  const n = Number(trimmed);
+  return n >= 400 && n <= 1600 && n % 10 === 0 ? n : undefined;
+}
 
 // --- Reusable UI Components for the New Layout ---
 
@@ -67,24 +77,33 @@ const EditableInput = ({
   label?: string;
 }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [editValue, setEditValue] = useState(String(value || ""));
+  const [editValue, setEditValue] = useState(String(value ?? ""));
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setEditValue(String(value ?? ""));
+    }
+  }, [value, isEditing]);
 
   const handleSave = async () => {
     setIsSaving(true);
     try {
       await onSave(editValue);
       setIsEditing(false);
+      toast.success("Saved.");
     } catch (error) {
       console.error("Error saving:", error);
-      alert("Failed to save. Please try again.");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to save. Please try again.",
+      );
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleCancel = () => {
-    setEditValue(String(value || ""));
+    setEditValue(String(value ?? ""));
     setIsEditing(false);
   };
 
@@ -93,26 +112,29 @@ const EditableInput = ({
       <div className="flex items-center gap-2 w-full max-w-md">
         <input
           type="text"
+          aria-label={label || "Edit value"}
           value={editValue}
           onChange={(e) => setEditValue(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") handleSave();
             if (e.key === "Escape") handleCancel();
           }}
-          className="flex-1 bg-white border border-gray-300 text-[#111827] text-[14px] px-4 py-2.5 rounded-lg font-medium h-10 focus:outline-none focus:border-gray-500"
+          className="flex-1 bg-white border border-gray-300 text-[#111827] text-[14px] px-4 py-2.5 rounded-lg font-medium h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus:border-gray-500"
           autoFocus
         />
         <button
+          type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="h-10 px-4 py-2 bg-[#111827] text-white rounded-lg text-[14px] font-medium hover:bg-gray-800 disabled:opacity-50 transition-colors"
+          className="h-10 px-4 py-2 bg-[#111827] text-white rounded-lg text-[14px] font-medium hover:bg-gray-800 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
         >
-          {isSaving ? "Saving..." : "Save"}
+          {isSaving ? "Saving…" : "Save"}
         </button>
         <button
+          type="button"
           onClick={handleCancel}
           disabled={isSaving}
-          className="h-10 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-[14px] font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors"
+          className="h-10 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-[14px] font-medium hover:bg-gray-50 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
         >
           Cancel
         </button>
@@ -124,8 +146,9 @@ const EditableInput = ({
     <div className="flex items-center gap-2 w-full max-w-md">
       <StaticInput value={value} />
       <button
+        type="button"
         onClick={() => setIsEditing(true)}
-        className="h-10 px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors whitespace-nowrap"
+        className="h-10 px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 active:scale-[0.96] rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,transform] duration-150 whitespace-nowrap"
       >
         Edit
       </button>
@@ -174,11 +197,20 @@ export default function AccountPage() {
   const [domainAnalytics, setDomainAnalytics] = useState<any[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
 
-  // Active tab state (mostly visual for this implementation)
+  // Active tab state
   const [activeTab, setActiveTab] = useState("Account");
+  const [isEditingEmail, setIsEditingEmail] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
-    if (!auth) return;
+    if (!auth) {
+      setLoadingProfile(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth as Auth, (user) => {
       if (!user) {
         router.replace("/sign-in?next=/account");
@@ -246,12 +278,12 @@ export default function AccountPage() {
 
     // Validate file type and size
     if (!file.type.startsWith("image/")) {
-      alert("Please select an image file");
+      toast.error("Please select an image file.");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       // 5MB limit
-      alert("File size must be less than 5MB");
+      toast.error("File size must be less than 5 MB.");
       return;
     }
 
@@ -271,9 +303,10 @@ export default function AccountPage() {
 
       // Also update Firestore user document via API
       await updateUserProfile({ photoURL: downloadURL });
+      toast.success("Profile photo updated.");
     } catch (error) {
       console.error("Error uploading photo:", error);
-      alert("Failed to upload photo. Please try again.");
+      toast.error("Failed to upload photo. Please try again.");
     } finally {
       setUploadingPhoto(false);
       if (fileInputRef.current) {
@@ -288,9 +321,12 @@ export default function AccountPage() {
 
   const handleSaveName = async (newName: string) => {
     if (!auth?.currentUser) throw new Error("Not authenticated");
-    await updateUserProfile({ name: newName });
-    await updateProfile(auth.currentUser, { displayName: newName });
-    setUserName(newName);
+    const name = newName.trim().replace(/\s+/g, " ");
+    if (!name) throw new Error("Enter your name.");
+    if (name.length > 60) throw new Error("Use 60 characters or fewer.");
+    await updateUserProfile({ name });
+    await updateProfile(auth.currentUser, { displayName: name });
+    setUserName(name);
   };
 
   const handleSaveInstitution = async (newSchool: string) => {
@@ -316,34 +352,48 @@ export default function AccountPage() {
 
   const handleSaveTopScore = async (newScore: string) => {
     if (!auth?.currentUser) throw new Error("Not authenticated");
-    await updateUserProfile({ bestTotalScore: parseInt(newScore) || null });
+    const parsed = parseSatScore(newScore);
+    if (parsed === undefined) {
+      throw new Error("Enter an SAT score from 400 to 1600, like 1350.");
+    }
+    await updateUserProfile({ bestTotalScore: parsed });
     setOnboardingData((prev: any) => ({
       ...prev,
-      bestTotalScore: parseInt(newScore) || null,
+      bestTotalScore: parsed,
     }));
   };
 
   const handleSaveTargetScore = async (newScore: string) => {
     if (!auth?.currentUser) throw new Error("Not authenticated");
-    await updateUserProfile({ goalScore: parseInt(newScore) || null });
+    const parsed = parseSatScore(newScore);
+    if (parsed === undefined) {
+      throw new Error("Enter a target score from 400 to 1600, like 1450.");
+    }
+    await updateUserProfile({ goalScore: parsed });
     setOnboardingData((prev: any) => ({
       ...prev,
-      goalScore: parseInt(newScore) || null,
+      goalScore: parsed,
     }));
   };
 
-  const handleEmailUpdate = async () => {
-    const newEmail = prompt("Enter your new email address:");
-    if (!newEmail || !auth?.currentUser) return;
+  const handleEmailUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = pendingEmail.trim();
+    if (!trimmed || !auth?.currentUser) return;
+    setSavingEmail(true);
     try {
-      await updateEmail(auth.currentUser, newEmail);
-      setUserEmail(newEmail);
-      alert(
-        "Email updated successfully. Please check your inbox for verification.",
+      await updateEmail(auth.currentUser, trimmed);
+      setUserEmail(trimmed);
+      setIsEditingEmail(false);
+      setPendingEmail("");
+      toast.success(
+        "Email updated. Please check your inbox for a verification link.",
       );
     } catch (error: any) {
       console.error("Email update error:", error);
-      alert(error.message || "Failed to update email. Please try again.");
+      toast.error(error?.message || "Failed to update email. Please try again.");
+    } finally {
+      setSavingEmail(false);
     }
   };
 
@@ -370,23 +420,21 @@ export default function AccountPage() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      toast.success("Your data export has started.");
     } catch (error) {
       console.error("Download error:", error);
-      alert("Failed to download data. Please try again.");
+      toast.error("Failed to download data. Please try again.");
     }
   };
 
   const handleDeleteAccount = async () => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete your account? This action cannot be undone and will permanently delete all your data.",
-    );
-    if (!confirmed || !auth?.currentUser || !db) return;
+    if (deleteConfirmText.trim().toUpperCase() !== "DELETE") {
+      toast.error("Type DELETE to confirm account deletion.");
+      return;
+    }
+    if (!auth?.currentUser || !db) return;
 
-    const doubleConfirmed = window.confirm(
-      "This is your last chance. Type 'DELETE' to confirm account deletion.",
-    );
-    if (!doubleConfirmed) return;
-
+    setDeletingAccount(true);
     try {
       // The server deletes every stored record and then the auth user, so a
       // failure can't leave a half-deleted account behind.
@@ -405,21 +453,26 @@ export default function AccountPage() {
         });
       }
       await signOut(auth).catch(() => {});
+      toast.success("Your account has been deleted.");
       router.push("/");
     } catch (error: any) {
       console.error("Delete account error:", error);
-      if (error.code === "auth/requires-recent-login") {
-        alert(
-          "You need to re-login to delete your account for security reasons.",
+      if (error?.code === "auth/requires-recent-login") {
+        toast.error(
+          "Please sign out and sign back in recently before deleting your account.",
         );
       } else {
-        alert(error.message || "Failed to delete account. Please try again.");
+        toast.error(
+          error?.message || "Failed to delete account. Please try again.",
+        );
       }
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
   const handleFAQ = () => {
-    window.open("https://moriprep.xyz/faq", "_blank");
+    router.push("/#faq");
   };
 
   const handleContactSupport = () => {
@@ -459,10 +512,12 @@ export default function AccountPage() {
       <div className="w-full bg-white/80 backdrop-blur-xl flex justify-center sticky top-0 z-50 border-b border-black/5">
         <div className="w-full max-w-3xl px-2 py-3 flex justify-between items-center">
           <button
+            type="button"
             onClick={() => window.history.back()}
-            className="flex items-center gap-1.5 text-[17px] font-medium text-[#8e8e93] hover:text-[#2c2c2e] active:scale-95 transition-all"
+            className="flex items-center gap-1.5 text-[17px] font-medium text-[#6e6e73] hover:text-[#2c2c2e] active:scale-[0.96] transition-[color,transform] duration-150"
           >
             <svg
+              aria-hidden="true"
               width="20"
               height="20"
               viewBox="0 0 24 24"
@@ -482,14 +537,14 @@ export default function AccountPage() {
           >
             <img
               src="/morin.svg"
-              alt="Sainto Logo"
+              alt="Mori Prep"
               className="h-full w-auto object-contain opacity-80"
             />
           </Link>
         </div>
       </div>
 
-      <div className="w-full max-w-[800px] px-2 sm:px-10 pt-10 pb-24 flex-1">
+      <div className="w-full max-w-[800px] px-4 sm:px-10 pt-10 pb-24 flex-1">
         <AnimatePresence mode="wait">
           {loadingProfile ? (
             <motion.div
@@ -563,11 +618,13 @@ export default function AccountPage() {
 
                           {/* Upload Badge */}
                           <motion.button
+                            type="button"
+                            aria-label="Upload profile photo"
                             onClick={handleUploadClick}
                             disabled={uploadingPhoto}
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.95 }}
-                            className="absolute bottom-1.5 right-1.5 w-6 h-6 bg-white rounded-full flex items-center justify-center shadow-md text-gray-700 hover:text-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            whileHover={{ scale: 1.08 }}
+                            whileTap={{ scale: 0.96 }}
+                            className="absolute bottom-1.5 right-1.5 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-md text-gray-700 hover:text-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                           >
                             <AnimatePresence mode="wait">
                               {uploadingPhoto ? (
@@ -628,22 +685,62 @@ export default function AccountPage() {
                       title="Account Name"
                       description="Visible to you and invited members of your workspace."
                     >
-                      <EditableInput value={userName} onSave={handleSaveName} />
+                      <EditableInput label="Account Name" value={userName} onSave={handleSaveName} />
                     </SettingsSection>
 
                     <SettingsSection
                       title="Account Email"
                       description="Manage the email you use to sign in and receive updates."
                     >
-                      <div className="flex items-center gap-3">
-                        <StaticInput value={userEmail} />
-                        <button
-                          onClick={handleEmailUpdate}
-                          className="h-10 px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors whitespace-nowrap"
+                      {isEditingEmail ? (
+                        <form
+                          onSubmit={handleEmailUpdate}
+                          className="flex flex-wrap items-center gap-2 w-full max-w-md"
                         >
-                          Update
-                        </button>
-                      </div>
+                          <input
+                            type="email"
+                            aria-label="New email address"
+                            required
+                            autoFocus
+                            value={pendingEmail}
+                            onChange={(e) => setPendingEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            className="flex-1 min-w-[200px] bg-white border border-gray-300 text-[#111827] text-[14px] px-4 py-2.5 rounded-lg font-medium h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus:border-gray-500"
+                          />
+                          <button
+                            type="submit"
+                            disabled={savingEmail}
+                            className="h-10 px-4 py-2 bg-[#111827] text-white rounded-lg text-[14px] font-medium hover:bg-gray-800 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
+                          >
+                            {savingEmail ? "Saving…" : "Save"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingEmail}
+                            onClick={() => {
+                              setIsEditingEmail(false);
+                              setPendingEmail("");
+                            }}
+                            className="h-10 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-[14px] font-medium hover:bg-gray-50 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
+                          >
+                            Cancel
+                          </button>
+                        </form>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <StaticInput value={userEmail} />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingEmail(userEmail ?? "");
+                              setIsEditingEmail(true);
+                            }}
+                            className="h-10 px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 active:scale-[0.96] rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,transform] duration-150 whitespace-nowrap"
+                          >
+                            Update
+                          </button>
+                        </div>
+                      )}
                     </SettingsSection>
 
                     {onboardingData?.school && (
@@ -652,6 +749,7 @@ export default function AccountPage() {
                         description="The primary school or institution you are currently attending."
                       >
                         <EditableInput
+                          label="Institution"
                           value={onboardingData.school}
                           onSave={handleSaveInstitution}
                         />
@@ -670,6 +768,7 @@ export default function AccountPage() {
                               Role
                             </label>
                             <EditableInput
+                              label="Role"
                               value={
                                 onboardingData.role
                                   ? onboardingData.role
@@ -686,6 +785,7 @@ export default function AccountPage() {
                               Graduation Year
                             </label>
                             <EditableInput
+                              label="Graduation Year"
                               value={onboardingData.graduationYear}
                               onSave={handleSaveGraduationYear}
                             />
@@ -706,6 +806,7 @@ export default function AccountPage() {
                               Top Score
                             </label>
                             <EditableInput
+                              label="Top Score"
                               value={onboardingData.bestTotalScore}
                               onSave={handleSaveTopScore}
                             />
@@ -715,6 +816,7 @@ export default function AccountPage() {
                               Target Score
                             </label>
                             <EditableInput
+                              label="Target Score"
                               value={onboardingData.goalScore}
                               onSave={handleSaveTargetScore}
                             />
@@ -729,8 +831,9 @@ export default function AccountPage() {
                       isLast={true}
                     >
                       <button
+                        type="button"
                         onClick={handleLogout}
-                        className="h-10 px-5 py-2 bg-white border border-red-200 hover:border-red-300 hover:bg-red-50 text-red-600 rounded-lg text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all"
+                        className="h-10 px-5 py-2 bg-white border border-red-200 hover:border-red-300 hover:bg-red-50 active:scale-[0.96] text-red-600 rounded-lg text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,transform] duration-150"
                       >
                         Log out
                       </button>
@@ -747,7 +850,7 @@ export default function AccountPage() {
                     >
                       <div className="flex items-center gap-6">
                         <div className="text-center">
-                          <div className="text-3xl font-bold text-[#111827]">
+                          <div className="text-3xl font-bold tabular-nums text-[#111827]">
                             {streakData?.currentStreak || 0}
                           </div>
                           <div className="text-[13px] text-gray-500 mt-1">
@@ -756,7 +859,7 @@ export default function AccountPage() {
                         </div>
                         <div className="w-px h-12 bg-gray-200"></div>
                         <div className="text-center">
-                          <div className="text-3xl font-bold text-[#111827]">
+                          <div className="text-3xl font-bold tabular-nums text-[#111827]">
                             {streakData?.longestStreak || 0}
                           </div>
                           <div className="text-[13px] text-gray-500 mt-1">
@@ -861,12 +964,54 @@ export default function AccountPage() {
                       title="Delete Account"
                       description="Permanently delete your account and all associated data."
                     >
-                      <button
-                        onClick={handleDeleteAccount}
-                        className="h-10 px-5 py-2 bg-white border border-red-200 hover:border-red-300 hover:bg-red-50 text-red-600 rounded-lg text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors"
-                      >
-                        Delete Account
-                      </button>
+                      {showDeleteConfirm ? (
+                        <div className="max-w-md rounded-xl border border-red-200 bg-red-50/50 p-4 space-y-3">
+                          <p className="text-[13.5px] font-medium text-red-900">
+                            This permanently deletes your account and practice history. Type{" "}
+                            <span className="font-mono font-semibold">DELETE</span> to confirm.
+                          </p>
+                          <input
+                            type="text"
+                            aria-label="Type DELETE to confirm account deletion"
+                            value={deleteConfirmText}
+                            onChange={(e) => setDeleteConfirmText(e.target.value)}
+                            placeholder="Type DELETE"
+                            className="w-full bg-white border border-red-200 text-[#111827] text-[14px] px-3.5 py-2 rounded-lg font-medium h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                          />
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={handleDeleteAccount}
+                              disabled={
+                                deletingAccount ||
+                                deleteConfirmText.trim().toUpperCase() !== "DELETE"
+                              }
+                              className="h-9 px-4 bg-red-600 text-white rounded-lg text-[13.5px] font-medium hover:bg-red-700 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
+                            >
+                              {deletingAccount ? "Deleting…" : "Confirm deletion"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingAccount}
+                              onClick={() => {
+                                setShowDeleteConfirm(false);
+                                setDeleteConfirmText("");
+                              }}
+                              className="h-9 px-4 bg-white border border-gray-200 text-gray-700 rounded-lg text-[13.5px] font-medium hover:bg-gray-50 active:scale-[0.96] transition-[background-color,transform] duration-150"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowDeleteConfirm(true)}
+                          className="h-10 px-5 py-2 bg-white border border-red-200 hover:border-red-300 hover:bg-red-50 active:scale-[0.96] text-red-600 rounded-lg text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,transform] duration-150"
+                        >
+                          Delete Account
+                        </button>
+                      )}
                     </SettingsSection>
 
                     <SettingsSection
