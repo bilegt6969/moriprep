@@ -17,6 +17,7 @@ import { RoleSelection } from "./steps/role-selection";
 import { SatTestDates } from "./steps/sat-test-dates";
 import { SchoolSatStudents } from "./steps/school-sat-students";
 import { StudentsTutored } from "./steps/students-tutored";
+import { notifySignupProfile } from "@/lib/signup-notify";
 
 export type UserRole = "student" | "parent" | "tutor" | "teacher";
 
@@ -223,6 +224,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
     setCompleting(true);
     setSaveError("");
     if (await saveToFirebase()) {
+      // Add the answers to this account's Discord signup message.
+      if (auth?.currentUser) void notifySignupProfile(auth.currentUser);
       onCompleteRef.current?.();
       return;
     }
