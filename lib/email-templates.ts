@@ -114,7 +114,7 @@ export function renderCodeEmail(code: string) {
             <p style="margin:14px 0 0;font-family:${FONT};font-size:13px;line-height:1.38;color:${INK_3}">Works for 10 minutes</p>
           </td></tr>
         </table>
-        <p style="margin:32px 0 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${INK_2}">Didn't try to sign up? Ignore this email. Nobody can make an account with your address without this code.</p>`;
+        <p style="margin:32px 0 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${INK_2}">Didn't try to sign up for Mori Prep? You can ignore this email.</p>`;
 
   const footer = `<a href="${SITE_URL}" style="color:${INK_3};text-decoration:none">Mori Prep</a>, free Digital SAT prep.`;
 
@@ -125,7 +125,7 @@ export function renderCodeEmail(code: string) {
       body,
       footer,
     }),
-    text: `Finish creating your Mori Prep account\n\nYour code: ${spaced}\n\nIt works for 10 minutes. If you didn't sign up for Mori Prep, ignore this email: no account is made without the code.\n\n${SITE_URL}`,
+    text: `Finish creating your Mori Prep account\n\nYour code: ${spaced}\n\nIt works for 10 minutes. If you didn't try to sign up for Mori Prep, you can ignore this email.\n\n${SITE_URL}`,
   };
 }
 

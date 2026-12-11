@@ -1,86 +1,60 @@
+import { LESSONS } from "@/lib/lessons";
 import { MetadataRoute } from "next";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://moriprep.xyz";
+// The canonical host: moriprep.xyz redirects here, so search engines should
+// be given these URLs directly.
+const BASE_URL = "https://www.moriprep.xyz";
 
+const BLOG_POSTS = [
+  "rethinking-educational-technology-mongolia",
+  "data-science-equitable-learning",
+  "closing-dsat-information-gap",
+  "integrating-college-board-question-bank",
+];
+
+type Entry = [
+  path: string,
+  frequency: "daily" | "weekly" | "monthly",
+  priority: number,
+];
+
+// Public pages only: pages that need an account (history, analytics,
+// leaderboard, account) give search engines nothing to index.
+const PAGES: Entry[] = [
+  ["", "daily", 1],
+  ["/question-rush", "weekly", 0.9],
+  ["/practice-test", "weekly", 0.9],
+  ["/lessons", "weekly", 0.9],
+  ["/resources", "weekly", 0.8],
+  ["/vocabulary", "weekly", 0.8],
+  ["/ielts", "weekly", 0.8],
+  ["/blog", "weekly", 0.7],
+  ["/info/story", "monthly", 0.5],
+  ["/contact", "monthly", 0.4],
+  ["/privacy", "monthly", 0.2],
+  ["/terms", "monthly", 0.2],
+];
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const lastModified = new Date();
   return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/overview`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/question-rush`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/resources`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/history`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/leaderboard`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/analytics`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/info/story`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/blog/rethinking-educational-technology-mongolia`,
-      lastModified: new Date("2026-11-07"),
-      changeFrequency: "monthly",
+    ...PAGES.map(([path, changeFrequency, priority]) => ({
+      url: `${BASE_URL}${path}`,
+      lastModified,
+      changeFrequency,
+      priority,
+    })),
+    ...LESSONS.map((lesson) => ({
+      url: `${BASE_URL}/lessons/${lesson.slug}`,
+      lastModified,
+      changeFrequency: "monthly" as const,
       priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/blog/data-science-equitable-learning`,
-      lastModified: new Date("2026-10-12"),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/blog/closing-dsat-information-gap`,
-      lastModified: new Date("2026-05-13"),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/blog/integrating-college-board-question-bank`,
-      lastModified: new Date("2026-04-02"),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
+    })),
+    ...BLOG_POSTS.map((slug) => ({
+      url: `${BASE_URL}/blog/${slug}`,
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
   ];
 }

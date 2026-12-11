@@ -16,7 +16,6 @@ import { OnboardingFlow } from "components/auth/onboarding-flow";
 import LiteNavbar from "components/LiteNavbar";
 import type { Auth, GoogleAuthProvider } from "firebase/auth";
 import {
-  createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -142,13 +141,11 @@ function SignUpContent() {
         setLoading(false);
         return;
       }
-      // Email can't be delivered right now: sign up without a code.
-      await createUserWithEmailAndPassword(
-        auth as Auth,
-        email.trim(),
-        password,
+      // Every email account is confirmed with a code; never skip it.
+      setError(
+        "We couldn't send the code right now. Try again in a minute, or sign up with Google.",
       );
-      // onAuthStateChanged routes from here; keep the spinner until it does.
+      setLoading(false);
     } catch (err) {
       console.error("Email sign-up error:", err);
       setError(authErrorMessage(err, "Couldn't create your account."));

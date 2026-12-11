@@ -32,6 +32,26 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Site-wide hardening. Only other sites framing this one is blocked
+        // (the Desmos calculator and Firebase sign-in frames load *into* our
+        // pages, which these headers don't affect).
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+          },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value:
+              "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+          },
+        ],
+      },
+      {
         source: "/schools_enriched_v4.json",
         headers: [
           {

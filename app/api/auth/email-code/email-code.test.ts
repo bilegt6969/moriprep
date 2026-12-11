@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = vi.hoisted(() => ({
   doc: null as Record<string, unknown> | null,
+  counter: null as Record<string, unknown> | null,
   getUserByEmail: vi.fn(),
   createUser: vi.fn(),
 }));
@@ -34,12 +35,28 @@ vi.mock("firebase-admin/firestore", () => {
   };
   return {
     getFirestore: () => ({
-      collection: () => ({ doc: () => ref }),
+      collection: (name: string) => ({
+        doc: () => (name === "emailCodeSends" ? { counter: true } : ref),
+      }),
       runTransaction: async (fn: (tx: unknown) => unknown) =>
         fn({
-          get: async () => ({ data: () => store.doc ?? undefined }),
-          update: (_: unknown, patch: Record<string, unknown>) => {
-            store.doc = { ...store.doc, ...patch };
+          get: async (r: { counter?: boolean }) => ({
+            data: () => (r.counter ? store.counter : store.doc) ?? undefined,
+          }),
+          set: (r: { counter?: boolean }, data: Record<string, unknown>) => {
+            if (r.counter) {
+              store.counter = {
+                ...data,
+                windowStart: ts((data.windowStart as Date).getTime()),
+              };
+            }
+          },
+          update: (
+            r: { counter?: boolean },
+            patch: Record<string, unknown>,
+          ) => {
+            if (r.counter) store.counter = { ...store.counter, ...patch };
+            else store.doc = { ...store.doc, ...patch };
           },
           delete: () => {
             store.doc = null;
@@ -67,7 +84,10 @@ function req(body: unknown) {
 /** The code that was put in the last email. */
 function sentCode() {
   const body = JSON.parse(fetchMock.mock.calls.at(-1)![1].body);
-  return (body.text as string).match(/(\d{3}) (\d{3})/)!.slice(1).join("");
+  return (body.text as string)
+    .match(/(\d{3}) (\d{3})/)!
+    .slice(1)
+    .join("");
 }
 
 describe("email code signup", () => {
@@ -75,6 +95,7 @@ describe("email code signup", () => {
     vi.clearAllMocks();
     ip = `10.0.0.${++ipCounter}`;
     store.doc = null;
+    store.counter = null;
     store.getUserByEmail.mockRejectedValue(new Error("not found"));
     store.createUser.mockResolvedValue({ uid: "new" });
     vi.stubEnv("RESEND_API_KEY", "re_test");
@@ -115,7 +136,9 @@ describe("email code signup", () => {
   });
 
   it("reports unavailable when the email can't be sent, so signup can fall back", async () => {
-    fetchMock.mockResolvedValue(new Response("domain not verified", { status: 403 }));
+    fetchMock.mockResolvedValue(
+      new Response("domain not verified", { status: 403 }),
+    );
     vi.spyOn(console, "error").mockImplementation(() => {});
     const res = await send(req({ email: "a@b.co" }));
     expect(await res.json()).toEqual({ status: "unavailable" });
@@ -129,10 +152,23 @@ describe("email code signup", () => {
     expect((await again.json()).retryAfter).toBeGreaterThan(0);
   });
 
+  it("caps codes per address at five an hour", async () => {
+    for (let i = 0; i < 5; i++) {
+      store.doc = null; // skip the 30-second cooldown between sends
+      expect((await send(req({ email: "victim@b.co" }))).status).toBe(200);
+    }
+    store.doc = null;
+    const sixth = await send(req({ email: "victim@b.co" }));
+    expect(sixth.status).toBe(429);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
   it("rejects a wrong code without creating the account", async () => {
     await send(req({ email: "a@b.co" }));
     const wrong = sentCode() === "000000" ? "111111" : "000000";
-    const res = await verify(req({ email: "a@b.co", code: wrong, password: "secret1" }));
+    const res = await verify(
+      req({ email: "a@b.co", code: wrong, password: "secret1" }),
+    );
     expect(res.status).toBe(400);
     expect(store.doc?.attempts).toBe(1);
     expect(store.createUser).not.toHaveBeenCalled();
@@ -145,9 +181,13 @@ describe("email code signup", () => {
     for (let i = 0; i < 4; i++) {
       await verify(req({ email: "a@b.co", code: wrong, password: "secret1" }));
     }
-    const fifth = await verify(req({ email: "a@b.co", code: wrong, password: "secret1" }));
+    const fifth = await verify(
+      req({ email: "a@b.co", code: wrong, password: "secret1" }),
+    );
     expect(fifth.status).toBe(410);
-    const after = await verify(req({ email: "a@b.co", code: right, password: "secret1" }));
+    const after = await verify(
+      req({ email: "a@b.co", code: right, password: "secret1" }),
+    );
     expect(after.status).toBe(410);
     expect(store.createUser).not.toHaveBeenCalled();
   });
@@ -155,7 +195,9 @@ describe("email code signup", () => {
   it("rejects an expired code", async () => {
     await send(req({ email: "a@b.co" }));
     store.doc = { ...store.doc, expiresAt: ts(Date.now() - 1) };
-    const res = await verify(req({ email: "a@b.co", code: sentCode(), password: "secret1" }));
+    const res = await verify(
+      req({ email: "a@b.co", code: sentCode(), password: "secret1" }),
+    );
     expect(res.status).toBe(410);
     expect((await res.json()).expired).toBe(true);
   });
@@ -163,10 +205,12 @@ describe("email code signup", () => {
   it("checks the input", async () => {
     expect((await send(req({ email: "nope" }))).status).toBe(400);
     expect(
-      (await verify(req({ email: "a@b.co", code: "12", password: "secret1" }))).status,
+      (await verify(req({ email: "a@b.co", code: "12", password: "secret1" })))
+        .status,
     ).toBe(400);
     expect(
-      (await verify(req({ email: "a@b.co", code: "123456", password: "123" }))).status,
+      (await verify(req({ email: "a@b.co", code: "123456", password: "123" })))
+        .status,
     ).toBe(400);
   });
 });
