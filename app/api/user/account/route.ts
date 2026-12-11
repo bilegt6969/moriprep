@@ -12,10 +12,16 @@ const DOCS_BY_UID = [
   "userStats",
   "userAnsweredQuestions",
   "userBookmarks",
+  "signupNotifications",
 ] as const;
 
 /** Collections whose documents carry a `userId` field. */
-const DOCS_BY_FIELD = ["userProgress", "userAnswers", "userSessions"] as const;
+const DOCS_BY_FIELD = [
+  "userProgress",
+  "userAnswers",
+  "userSessions",
+  "questionReports",
+] as const;
 
 /**
  * DELETE /api/user/account
