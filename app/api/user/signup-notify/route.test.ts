@@ -78,8 +78,10 @@ describe("POST /api/user/signup-notify", () => {
     mocks.del.mockResolvedValue(undefined);
     mocks.marker = null;
     mocks.profile = {};
-    fetchMock.mockImplementation(
-      async () => new Response(JSON.stringify({ id: "999" }), { status: 200 }),
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("api.telegram.org")
+        ? new Response(JSON.stringify({ ok: true, result: { message_id: 42 } }))
+        : new Response(JSON.stringify({ id: "999" }), { status: 200 }),
     );
   });
 
@@ -88,7 +90,7 @@ describe("POST /api/user/signup-notify", () => {
     vi.unstubAllGlobals();
   });
 
-  it("does nothing when the webhook is not configured", async () => {
+  it("does nothing when no channel is configured", async () => {
     vi.stubEnv("DISCORD_SIGNUP_WEBHOOK_URL", "");
     const res = await POST(request());
     expect(await res.json()).toEqual({ status: "disabled" });
@@ -150,6 +152,64 @@ describe("POST /api/user/signup-notify", () => {
     expect(mocks.del).toHaveBeenCalledTimes(1);
   });
 
+  it("also sends to Telegram and email when they are configured", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123:abc");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "555");
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("SIGNUP_NOTIFY_EMAIL", "me@gmail.com");
+    mockUser(60_000, "<b>Bat</b>");
+    expect(await (await POST(request())).json()).toEqual({ status: "sent" });
+
+    const urls = fetchMock.mock.calls.map((c) => c[0]);
+    expect(urls).toContain("https://api.telegram.org/bot123:abc/sendMessage");
+    expect(urls).toContain("https://api.resend.com/emails");
+
+    const tg = JSON.parse(
+      fetchMock.mock.calls.find((c) => c[0].includes("telegram"))![1].body,
+    );
+    expect(tg.chat_id).toBe("555");
+    expect(tg.parse_mode).toBe("HTML");
+    // A user's name must not be able to inject markup.
+    expect(tg.text).toContain("&lt;b&gt;Bat&lt;/b&gt;");
+
+    const mail = JSON.parse(
+      fetchMock.mock.calls.find((c) => c[0].includes("resend"))![1].body,
+    );
+    expect(mail.to).toEqual(["me@gmail.com"]);
+    expect(mail.subject).toContain("New Mori Prep user");
+    expect(mail.text).toContain("bat@example.com");
+
+    expect(mocks.update).toHaveBeenCalledWith({
+      messageId: "999",
+      telegramMessageId: "42",
+    });
+  });
+
+  it("keeps the marker when at least one channel succeeds", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123:abc");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "555");
+    mockUser(60_000);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("discord")
+        ? new Response("down", { status: 500 })
+        : new Response(JSON.stringify({ ok: true, result: { message_id: 42 } })),
+    );
+    expect(await (await POST(request())).json()).toEqual({ status: "sent" });
+    expect(mocks.del).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith({ telegramMessageId: "42" });
+  });
+
+  it("works with only email configured", async () => {
+    vi.stubEnv("DISCORD_SIGNUP_WEBHOOK_URL", "");
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("SIGNUP_NOTIFY_EMAIL", "me@gmail.com");
+    mockUser(60_000);
+    expect(await (await POST(request())).json()).toEqual({ status: "sent" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.resend.com/emails");
+  });
+
   it("adds onboarding answers by editing the signup message", async () => {
     mockUser(10 * 60_000);
     mocks.marker = { messageId: "999" };
@@ -177,7 +237,30 @@ describe("POST /api/user/signup-notify", () => {
     expect(field(body, "Email")).toBe("bat@example.com");
   });
 
-  it("does not edit when there is no message or it was already updated", async () => {
+  it("edits the Telegram message and emails the answers after onboarding", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123:abc");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "555");
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("SIGNUP_NOTIFY_EMAIL", "me@gmail.com");
+    mockUser(10 * 60_000);
+    mocks.marker = { messageId: "999", telegramMessageId: "42" };
+    mocks.profile = { role: "parent", school: "Orchlon" };
+    expect(await (await POST(request("profile"))).json()).toEqual({
+      status: "updated",
+    });
+    const tgCall = fetchMock.mock.calls.find((c) => c[0].includes("telegram"))!;
+    expect(tgCall[0]).toBe("https://api.telegram.org/bot123:abc/editMessageText");
+    const tg = JSON.parse(tgCall[1].body);
+    expect(tg.message_id).toBe(42);
+    expect(tg.text).toContain("<b>Role:</b> Parent");
+    const mail = JSON.parse(
+      fetchMock.mock.calls.find((c) => c[0].includes("resend"))![1].body,
+    );
+    expect(mail.subject).toContain("finished onboarding");
+    expect(mail.text).toContain("School: Orchlon");
+  });
+
+  it("does nothing after onboarding for unannounced or already-updated accounts", async () => {
     mockUser(10 * 60_000);
     mocks.marker = null;
     expect(await (await POST(request("profile"))).json()).toEqual({

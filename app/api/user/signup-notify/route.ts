@@ -1,26 +1,32 @@
 import { getAdminApp, verifyIdToken } from "@/lib/auth/server";
 import { rateLimit } from "@/lib/rate-limit";
+import {
+  anyChannelEnabled,
+  sendDiscord,
+  sendEmail,
+  sendTelegram,
+  type Announcement,
+  type Field,
+} from "@/lib/signup-notify-channels";
 import { getAuth, type UserRecord } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
- * Announces new accounts in Discord (DISCORD_SIGNUP_WEBHOOK_URL).
+ * Announces new accounts on Discord, Telegram and email (whichever are
+ * configured; see lib/signup-notify-channels.ts).
  *
  * Two calls from the browser, both with the user's ID token:
- * - `{ stage: "signup" }` right after the first sign-in. Posts a message with
- *   what Firebase Auth knows (name, email, sign-in method). Only accounts made
- *   in the last hour are announced, and the `signupNotifications/{uid}`
- *   document (server-only under the Firestore rules) keeps it to one message.
- * - `{ stage: "profile" }` when onboarding is saved. Edits that same message to
- *   add the onboarding answers read from `users/{uid}`.
- *
- * DISCORD_SIGNUP_MENTION_ID (a numeric Discord user ID) is pinged on signup.
+ * - `{ stage: "signup" }` right after the first sign-in. Sends what Firebase
+ *   Auth knows (name, email, sign-in method). Only accounts made in the last
+ *   hour are announced, and the `signupNotifications/{uid}` document
+ *   (server-only under the Firestore rules) keeps it to once per account.
+ * - `{ stage: "profile" }` when onboarding is saved. Adds the onboarding
+ *   answers from `users/{uid}`: Discord and Telegram edit their message,
+ *   email sends a second one.
  */
 
 const MAX_ACCOUNT_AGE_MS = 60 * 60 * 1000;
-const COLOR_NEW = 0x5865f2;
-const COLOR_ONBOARDED = 0x57f287;
 
 const PROVIDER_NAMES: Record<string, string> = {
   password: "Email",
@@ -36,16 +42,15 @@ const ROLE_NAMES: Record<string, string> = {
   parent: "Parent",
   teacher: "Teacher",
   tutor: "Tutor",
-  school: "School",
 };
 
-type Field = { name: string; value: string; inline?: boolean };
-
-/** Trims a user-supplied value to fit a Discord embed field. */
+/** Trims a user-supplied value to fit a message field. */
 function text(value: unknown, max = 200): string | null {
   if (value === null || value === undefined) return null;
   if (Array.isArray(value)) {
-    const parts = value.filter((v) => typeof v === "string" || typeof v === "number");
+    const parts = value.filter(
+      (v) => typeof v === "string" || typeof v === "number",
+    );
     return parts.length ? text(parts.join(", "), max) : null;
   }
   if (typeof value !== "string" && typeof value !== "number") return null;
@@ -53,17 +58,18 @@ function text(value: unknown, max = 200): string | null {
   return s ? s.slice(0, max) : null;
 }
 
-function authFields(user: UserRecord, provider: string): Field[] {
+function providerOf(user: UserRecord) {
+  const id = user.providerData[0]?.providerId ?? "password";
+  return PROVIDER_NAMES[id] ?? id;
+}
+
+function authFields(user: UserRecord): Field[] {
   return [
-    { name: "Name", value: text(user.displayName) ?? "—", inline: true },
-    { name: "Email", value: text(user.email) ?? "—", inline: true },
-    { name: "Signed up with", value: provider, inline: true },
-    {
-      name: "Email verified",
-      value: user.emailVerified ? "Yes" : "No",
-      inline: true,
-    },
-    { name: "UID", value: `\`${user.uid}\`` },
+    { name: "Name", value: text(user.displayName) ?? "—" },
+    { name: "Email", value: text(user.email) ?? "—" },
+    { name: "Signed up with", value: providerOf(user) },
+    { name: "Email verified", value: user.emailVerified ? "Yes" : "No" },
+    { name: "UID", value: user.uid },
   ];
 }
 
@@ -72,6 +78,8 @@ function profileFields(profile: Record<string, unknown>): Field[] {
   const grade = [text(profile.grade, 20), text(profile.classLetter, 10)]
     .filter(Boolean)
     .join("");
+  const rw = text(profile.bestRwScore);
+  const math = text(profile.bestMathScore);
   const candidates: [string, string | null][] = [
     ["Role", role ? (ROLE_NAMES[role] ?? role) : null],
     ["Parent name", text(profile.parentName)],
@@ -83,47 +91,32 @@ function profileFields(profile: Record<string, unknown>): Field[] {
     ["SAT students at school", text(profile.schoolSatStudents)],
     ["SAT test dates", text(profile.satTestDates)],
     ["Best SAT score", text(profile.bestTotalScore)],
-    ["Best R&W / Math", bestSplit(profile)],
+    ["Best R&W / Math", rw || math ? `${rw ?? "—"} / ${math ?? "—"}` : null],
     ["Goal score", text(profile.goalScore)],
     ["Heard about us from", text(profile.howDidYouHear)],
   ];
   return candidates
     .filter((c): c is [string, string] => c[1] !== null)
-    .map(([name, value]) => ({ name, value, inline: true }));
+    .map(([name, value]) => ({ name, value }));
 }
 
-function bestSplit(profile: Record<string, unknown>): string | null {
-  const rw = text(profile.bestRwScore);
-  const math = text(profile.bestMathScore);
-  if (!rw && !math) return null;
-  return `${rw ?? "—"} / ${math ?? "—"}`;
-}
-
-function mentionId(): string | null {
-  const id = process.env.DISCORD_SIGNUP_MENTION_ID?.trim();
-  return id && /^\d{15,21}$/.test(id) ? id : null;
-}
-
-async function discord(url: string, method: "POST" | "PATCH", body: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    console.error(
-      `Discord signup webhook ${method} failed:`,
-      res.status,
-      (await res.text()).slice(0, 500),
-    );
-    return null;
-  }
-  return res;
+function announcement(
+  stage: Announcement["stage"],
+  user: UserRecord,
+  extra: Field[] = [],
+): Announcement {
+  const createdAt = new Date(user.metadata.creationTime);
+  return {
+    stage,
+    name: text(user.displayName, 80) ?? text(user.email, 80) ?? "Someone",
+    fields: [...authFields(user), ...extra],
+    photoURL: user.photoURL?.startsWith("https://") ? user.photoURL : undefined,
+    createdAt: Number.isFinite(createdAt.getTime()) ? createdAt : undefined,
+  };
 }
 
 export async function POST(request: NextRequest) {
-  const webhookUrl = process.env.DISCORD_SIGNUP_WEBHOOK_URL;
-  if (!webhookUrl) {
+  if (!anyChannelEnabled()) {
     return NextResponse.json({ status: "disabled" });
   }
 
@@ -140,7 +133,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { stage?: unknown };
+  const body = (await request.json().catch(() => ({}))) as {
+    stage?: unknown;
+  };
   const stage = body.stage === "profile" ? "profile" : "signup";
 
   try {
@@ -148,11 +143,9 @@ export async function POST(request: NextRequest) {
     const firestore = getFirestore(app);
     const marker = firestore.collection("signupNotifications").doc(decoded.uid);
     const user = await getAuth(app).getUser(decoded.uid);
-    const providerId = user.providerData[0]?.providerId ?? "password";
-    const provider = PROVIDER_NAMES[providerId] ?? providerId;
 
     if (stage === "profile") {
-      return await addProfile({ webhookUrl, marker, firestore, user, provider });
+      return await addProfile(firestore, marker, user);
     }
 
     const createdAt = new Date(user.metadata.creationTime).getTime();
@@ -166,40 +159,32 @@ export async function POST(request: NextRequest) {
     // create() fails if the document exists, so concurrent calls for the same
     // account announce it only once.
     try {
-      await marker.create({ createdAt: new Date(createdAt), provider });
+      await marker.create({
+        createdAt: new Date(createdAt),
+        provider: providerOf(user),
+      });
     } catch {
       return NextResponse.json({ status: "already-sent" });
     }
 
-    const ping = mentionId();
-    const res = await discord(`${webhookUrl}?wait=true`, "POST", {
-      content: ping ? `<@${ping}> New signup!` : "New signup!",
-      // Only the configured person may be pinged, never by a user's name.
-      allowed_mentions: { parse: [], users: ping ? [ping] : [] },
-      embeds: [
-        {
-          title: "🎉 New Mori Prep user",
-          description: "Onboarding not finished yet.",
-          color: COLOR_NEW,
-          fields: authFields(user, provider),
-          thumbnail: user.photoURL?.startsWith("https://")
-            ? { url: user.photoURL }
-            : undefined,
-          timestamp: new Date(createdAt).toISOString(),
-        },
-      ],
-    });
+    const a = announcement("signup", user);
+    const [discordId, telegramId, emailId] = await Promise.all([
+      sendDiscord(a),
+      sendTelegram(a),
+      sendEmail(a),
+    ]);
 
-    if (!res) {
-      // Let a later sign-in try again.
+    if (discordId === null && telegramId === null && emailId === null) {
+      // Nothing went out: let a later sign-in try again.
       await marker.delete().catch(() => {});
-      return NextResponse.json({ status: "webhook-failed" }, { status: 502 });
+      return NextResponse.json({ status: "send-failed" }, { status: 502 });
     }
 
-    const message = (await res.json().catch(() => null)) as { id?: string } | null;
-    if (message?.id) {
-      await marker.update({ messageId: message.id }).catch(() => {});
-    }
+    const ids: Record<string, string> = {};
+    if (discordId) ids.messageId = discordId;
+    if (telegramId) ids.telegramMessageId = telegramId;
+    if (Object.keys(ids).length) await marker.update(ids).catch(() => {});
+
     return NextResponse.json({ status: "sent" });
   } catch (error) {
     console.error("signup-notify error:", error);
@@ -207,63 +192,40 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function addProfile({
-  webhookUrl,
-  marker,
-  firestore,
-  user,
-  provider,
-}: {
-  webhookUrl: string;
-  marker: FirebaseFirestore.DocumentReference;
-  firestore: FirebaseFirestore.Firestore;
-  user: UserRecord;
-  provider: string;
-}) {
-  // Claim the update so it happens once per account.
-  const messageId = await firestore.runTransaction(async (tx) => {
+async function addProfile(
+  firestore: FirebaseFirestore.Firestore,
+  marker: FirebaseFirestore.DocumentReference,
+  user: UserRecord,
+) {
+  // Claim the update so it happens once, and only for announced accounts.
+  const claimed = await firestore.runTransaction(async (tx) => {
     const snap = await tx.get(marker);
     const data = snap.data();
-    if (!data?.messageId || data.profileAddedAt) return null;
+    if (!data || data.profileAddedAt) return null;
     tx.update(marker, { profileAddedAt: FieldValue.serverTimestamp() });
-    return String(data.messageId);
+    return data as { messageId?: string; telegramMessageId?: string };
   });
-  if (!messageId || !/^\d+$/.test(messageId)) {
+  if (!claimed) {
     return NextResponse.json({ status: "nothing-to-update" });
   }
 
   const profileSnap = await firestore.collection("users").doc(user.uid).get();
-  const profile = profileSnap.data() ?? {};
-  const createdAt = new Date(user.metadata.creationTime);
+  const a = announcement("profile", user, profileFields(profileSnap.data() ?? {}));
 
-  const ping = mentionId();
-  const res = await discord(`${webhookUrl}/messages/${messageId}`, "PATCH", {
-    content: ping ? `<@${ping}> New signup!` : "New signup!",
-    allowed_mentions: { parse: [], users: ping ? [ping] : [] },
-    embeds: [
-      {
-        title: "🎉 New Mori Prep user",
-        description: "✅ Finished onboarding.",
-        color: COLOR_ONBOARDED,
-        fields: [...authFields(user, provider), ...profileFields(profile)].slice(
-          0,
-          25,
-        ),
-        thumbnail: user.photoURL?.startsWith("https://")
-          ? { url: user.photoURL }
-          : undefined,
-        timestamp: Number.isFinite(createdAt.getTime())
-          ? createdAt.toISOString()
-          : undefined,
-      },
-    ],
-  });
+  const results = await Promise.all([
+    // Only edit messages that exist; never post a second Discord ping.
+    claimed.messageId ? sendDiscord(a, String(claimed.messageId)) : null,
+    claimed.telegramMessageId
+      ? sendTelegram(a, String(claimed.telegramMessageId))
+      : null,
+    sendEmail(a),
+  ]);
 
-  if (!res) {
+  if (results.every((r) => r === null)) {
     await marker
       .update({ profileAddedAt: FieldValue.delete() })
       .catch(() => {});
-    return NextResponse.json({ status: "webhook-failed" }, { status: 502 });
+    return NextResponse.json({ status: "send-failed" }, { status: 502 });
   }
   return NextResponse.json({ status: "updated" });
 }
