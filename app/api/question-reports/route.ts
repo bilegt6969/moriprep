@@ -33,10 +33,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { questionId, reportType, details } = body;
 
-    // Validate required fields
-    if (!questionId || !reportType || !details) {
+    // Details are optional: "Wrong answer" often needs no explanation.
+    if (!questionId || !reportType) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { error: "Choose what's wrong with the question." },
         { status: 400 },
       );
     }
@@ -44,7 +44,8 @@ export async function POST(request: NextRequest) {
     // Sanitize inputs
     const sanitizedQuestionId = String(questionId).trim().slice(0, 200);
     const sanitizedReportType = String(reportType).trim().slice(0, 60);
-    const sanitizedDetails = String(details).trim().slice(0, 2000);
+    const sanitizedDetails =
+      typeof details === "string" ? details.trim().slice(0, 2000) : "";
 
     // Create report with server-controlled userId
     const reportRef = doc(collection(db, "questionReports"));

@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import type { MouseEvent, ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import { useId } from "react";
 
 type AnswerChoicesProps = {
   choices: Record<string, string>;
@@ -40,8 +41,42 @@ export default function AnswerChoices({
   renderChoice,
   renderChoiceAsBlock = false,
 }: AnswerChoicesProps) {
+  const idPrefix = useId();
+
+  // Arrow keys move between choices, like a radio group. Enter and Space
+  // choose; they stop here so a page-level Enter shortcut can't also fire.
+  const handleChoiceKeyDown = (
+    event: KeyboardEvent<HTMLDivElement>,
+    key: string,
+    isLocked: boolean,
+  ) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!isLocked) onAnswerHighlight(key);
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      event.stopPropagation();
+      const radios = Array.from(
+        event.currentTarget.parentElement?.querySelectorAll<HTMLElement>(
+          '[role="radio"]',
+        ) ?? [],
+      );
+      const index = radios.indexOf(event.currentTarget);
+      const next =
+        radios[
+          (index + (event.key === "ArrowDown" ? 1 : -1) + radios.length) %
+            radios.length
+        ];
+      next?.focus();
+    }
+  };
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" role="radiogroup" aria-label="Answer choices">
       {Object.entries(choices).map(([key, value]) => {
         const isSelected = selectedAnswer === key;
         const isHighlighted = highlightedAnswer === key;
@@ -84,10 +119,20 @@ export default function AnswerChoices({
         return (
           <div
             key={key}
+            role="radio"
+            aria-checked={isHighlighted || isSelected}
+            aria-disabled={isLocked || undefined}
+            aria-labelledby={`${idPrefix}-${key}-letter ${idPrefix}-${key}-text`}
+            tabIndex={0}
             onClick={() => !isLocked && onAnswerHighlight(key)}
-            className={`group relative flex min-w-0 items-center gap-3 rounded-lg border-2 px-4 py-3 transition-all ${borderClass} ${bgClass} ${isLocked ? "cursor-default" : "cursor-pointer"}`}
+            onKeyDown={(event) => handleChoiceKeyDown(event, key, isLocked)}
+            className={`group relative flex min-w-0 items-center gap-3 rounded-lg border-2 px-4 py-3 outline-none transition-all focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 ${borderClass} ${bgClass} ${isLocked ? "cursor-default" : "cursor-pointer"}`}
           >
+            <span id={`${idPrefix}-${key}-letter`} className="sr-only">
+              {`Choice ${key}${isEliminated ? ", crossed out" : ""}${isWrongSelected || isPreviouslyWrong ? ", incorrect" : ""}${isRightAnswerShown || (revealCorrectAnswer && isCorrect && hasAnswered) ? ", correct" : ""}`}
+            </span>
             <div
+              aria-hidden="true"
               className={`flex size-7 shrink-0 items-center justify-center rounded-full font-sans text-sm font-bold transition-colors ${
                 isRightAnswerShown || (revealCorrectAnswer && isCorrect)
                   ? "bg-green-600 text-white"
@@ -113,12 +158,14 @@ export default function AnswerChoices({
 
             {renderChoiceAsBlock ? (
               <div
+                id={`${idPrefix}-${key}-text`}
                 className={`flex min-w-0 flex-1 font-serif text-[17px] leading-relaxed sm:text-[19px] ${textClass}`}
               >
                 {renderChoice ? renderChoice(key, value) : value}
               </div>
             ) : (
               <span
+                id={`${idPrefix}-${key}-text`}
                 className={`flex min-w-0 flex-1 font-serif text-[17px] leading-relaxed sm:text-[19px] ${textClass}`}
               >
                 {renderChoice ? renderChoice(key, value) : value}
@@ -157,6 +204,8 @@ export default function AnswerChoices({
             {isCrossOutMode && !isLocked && (
               <button
                 type="button"
+                aria-label={`${isEliminated ? "Restore" : "Cross out"} choice ${key}`}
+                aria-pressed={isEliminated}
                 onClick={(event) => onToggleElimination?.(event, key)}
                 className="relative ml-2 flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-gray-100"
               >

@@ -10,6 +10,7 @@ import { domainSkills } from "@/lib/dsat/domain-skills";
 import { QUESTION_RUSH_LAST_SESSION_KEY } from "@/lib/dsat/practice-session";
 import { WARMUP_DURATION_SECONDS } from "@/lib/dsat/warmup";
 import { auth } from "@/lib/firebase";
+import { useDialogFocus } from "hooks/use-dialog-focus";
 import { useLiveQuestionProgress } from "hooks/use-live-question-progress";
 import { Attempt, DSATQuestion } from "@/types/dsat";
 import { onAuthStateChanged } from "firebase/auth";
@@ -343,6 +344,14 @@ function RWPracticePageContent() {
   };
 
   const passageRef = useRef<HTMLDivElement>(null);
+  const explanationPanelRef = useRef<HTMLDivElement>(null);
+  const reportPanelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(showExplanation, explanationPanelRef, () =>
+    setShowExplanation(false),
+  );
+  useDialogFocus(showReportModal, reportPanelRef, () =>
+    setShowReportModal(false),
+  );
   const questionRef = useRef<HTMLDivElement>(null);
 
   // Derived filtered questions - computed from all filter dependencies
@@ -2174,12 +2183,17 @@ function RWPracticePageContent() {
                 onClick={() => setShowExplanation(false)}
               >
                 <motion.div
+                  ref={explanationPanelRef}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="rw-explanation-title"
+                  tabIndex={-1}
                   initial={{ scale: 0.92, opacity: 0, y: 20 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
                   exit={{ scale: 0.92, opacity: 0, y: 20 }}
                   transition={{ type: "spring", damping: 25, stiffness: 300 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-white/95 backdrop-blur-xl rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] w-full max-w-3xl max-h-[85dvh] overflow-hidden flex flex-col border border-white/20"
+                  className="outline-none bg-white/95 backdrop-blur-xl rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] w-full max-w-3xl max-h-[85dvh] overflow-hidden flex flex-col border border-white/20"
                 >
                   {/* Header */}
                   <div className="flex items-center justify-between px-6 py-4 bg-white/50 border-b border-gray-100/60">
@@ -2191,11 +2205,16 @@ function RWPracticePageContent() {
                           strokeWidth={2}
                         />
                       </div>
-                      <h2 className="text-[17px] font-semibold text-gray-900 tracking-tight">
+                      <h2
+                        id="rw-explanation-title"
+                        className="text-[17px] font-semibold text-gray-900 tracking-tight"
+                      >
                         Explanation
                       </h2>
                     </div>
                     <button
+                      type="button"
+                      aria-label="Close explanation"
                       onClick={() => setShowExplanation(false)}
                       className="w-9 h-9 rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-all active:scale-95 flex items-center justify-center border border-gray-200/60"
                     >
@@ -2633,23 +2652,33 @@ function RWPracticePageContent() {
             onClick={() => setShowReportModal(false)}
           >
             <motion.div
+              ref={reportPanelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="rw-report-title"
+              tabIndex={-1}
               initial={{ scale: 0.92, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.92, opacity: 0, y: 20 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white/95 backdrop-blur-xl rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] w-full max-w-md overflow-hidden flex flex-col border border-white/20"
+              className="outline-none bg-white/95 backdrop-blur-xl rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] w-full max-w-md overflow-hidden flex flex-col border border-white/20"
             >
               <div className="flex items-center justify-between px-6 py-4 bg-white/50 border-b border-gray-100/60">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-linear-to-br from-red-50 to-orange-50 flex items-center justify-center shadow-sm">
                     <Flag size={18} className="text-red-500" strokeWidth={2} />
                   </div>
-                  <h2 className="text-[17px] font-semibold text-gray-900 tracking-tight">
+                  <h2
+                    id="rw-report-title"
+                    className="text-[17px] font-semibold text-gray-900 tracking-tight"
+                  >
                     Report Question
                   </h2>
                 </div>
                 <button
+                  type="button"
+                  aria-label="Close report"
                   onClick={() => setShowReportModal(false)}
                   className="w-9 h-9 rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-all active:scale-95 flex items-center justify-center border border-gray-200/60"
                 >
@@ -2669,7 +2698,9 @@ function RWPracticePageContent() {
                     "Other",
                   ].map((option) => (
                     <button
+                      type="button"
                       key={option}
+                      aria-pressed={selectedReportOption === option}
                       onClick={() => setSelectedReportOption(option)}
                       className={`w-full text-left px-4 py-3 rounded-lg border transition-colors text-sm ${
                         selectedReportOption === option
@@ -2695,7 +2726,8 @@ function RWPracticePageContent() {
                   ))}
                 </div>
                 <textarea
-                  placeholder="Please provide more details..."
+                  aria-label="Details (optional)"
+                  placeholder="Add details (optional)"
                   value={reportDetails}
                   onChange={(e) => setReportDetails(e.target.value)}
                   className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-gray-400 focus:outline-none resize-none text-sm text-gray-700 placeholder-gray-400"
@@ -2742,7 +2774,8 @@ function RWPracticePageContent() {
                       setTimeout(() => setShowCopyToast(false), 2000);
                     }
                   }}
-                  className="flex-1 px-4 py-2.5 rounded-full text-sm font-semibold text-white bg-red-500 hover:bg-red-600 transition-colors"
+                  disabled={!selectedReportOption}
+                  className="flex-1 px-4 py-2.5 rounded-full text-sm font-semibold text-white bg-red-500 hover:bg-red-600 transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-red-500"
                 >
                   Submit Report
                 </button>
