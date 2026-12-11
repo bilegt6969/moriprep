@@ -59,7 +59,7 @@ ${preheader(preview)}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MIST}" style="background:${MIST}">
   <tr><td align="center" style="padding:48px 16px 40px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
-      <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:28px;padding:40px 40px 44px;font-family:${FONT};color:${INK}">
+      <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:28px;padding:40px 32px 40px;font-family:${FONT};color:${INK}">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td valign="middle" style="font-family:${FONT};font-size:17px;line-height:1.3;font-weight:600;letter-spacing:-0.02em;color:${INK}">Mori Prep</td>
@@ -68,7 +68,7 @@ ${preheader(preview)}
         </table>
         ${body}
       </td></tr>
-      <tr><td style="padding:24px 40px 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${INK_3}">
+      <tr><td style="padding:24px 32px 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${INK_3}">
         ${footer}
       </td></tr>
     </table>
@@ -88,9 +88,9 @@ export function renderCodeEmail(code: string) {
   const cells = code
     .split("")
     .map((digit, i) => {
-      const gap = i === 2 ? 16 : i < code.length - 1 ? 6 : 0;
+      const gap = i === 2 ? 14 : i < code.length - 1 ? 6 : 0;
       return (
-        `<td width="48" height="64" align="center" valign="middle" bgcolor="#ffffff" style="background:#ffffff;border:1px solid ${HAIRLINE};border-radius:14px;width:48px;height:64px;box-shadow:0 1px 2px rgba(0,0,0,0.04);font-family:${FONT};font-size:34px;line-height:64px;font-weight:600;color:${INK};font-variant-numeric:tabular-nums">${digit}</td>` +
+        `<td width="44" height="52" align="center" valign="middle" bgcolor="#ffffff" style="background:#ffffff;border:1px solid ${HAIRLINE};border-radius:12px;width:44px;height:52px;box-shadow:0 1px 2px rgba(0,0,0,0.04);font-family:${FONT};font-size:28px;line-height:52px;font-weight:600;color:${INK};font-variant-numeric:tabular-nums">${digit}</td>` +
         (gap
           ? `<td width="${gap}" style="width:${gap}px;font-size:0;line-height:0">&nbsp;</td>`
           : "")
@@ -102,11 +102,16 @@ export function renderCodeEmail(code: string) {
         <h1 style="margin:48px 0 0;font-family:${FONT};font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-0.02em;color:${INK}">Finish creating your account</h1>
         <p style="margin:14px 0 0;font-family:${FONT};font-size:17px;line-height:1.47;letter-spacing:-0.022em;color:${INK_2}">Type this code on the sign-up page to confirm it's your email.</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:32px 0 0">
-          <tr><td align="center" bgcolor="${MIST}" style="background:${MIST};border-radius:22px;padding:28px 12px 22px">
+          <tr><td align="center" bgcolor="${MIST}" style="background:${MIST};border-radius:22px;padding:24px 12px 22px">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>${cells}</tr>
             </table>
-            <p style="margin:18px 0 0;font-family:${FONT};font-size:13px;line-height:1.38;color:${INK_3}">Works for 10 minutes</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0">
+              <tr><td bgcolor="${INK}" style="background:${INK};border-radius:980px">
+                <a href="${SITE_URL}/copy-code#${code}" style="display:inline-block;padding:10px 20px;font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:#ffffff;text-decoration:none;border-radius:980px">Copy code</a>
+              </td></tr>
+            </table>
+            <p style="margin:14px 0 0;font-family:${FONT};font-size:13px;line-height:1.38;color:${INK_3}">Works for 10 minutes</p>
           </td></tr>
         </table>
         <p style="margin:32px 0 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${INK_2}">Didn't try to sign up? Ignore this email. Nobody can make an account with your address without this code.</p>`;
