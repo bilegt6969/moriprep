@@ -106,6 +106,7 @@ const config: Config = {
         "fade-in": "fadeIn 0.6s ease-out both",
         "slide-up": "slideUp 0.6s ease-out both",
         "scale-in": "scaleIn 0.4s ease-out both",
+        "caret-blink": "caretBlink 1.1s steps(1) infinite",
       },
       keyframes: {
         fadeIn: {
@@ -119,6 +120,10 @@ const config: Config = {
         scaleIn: {
           "0%": { opacity: "0", transform: "scale(0.95)" },
           "100%": { opacity: "1", transform: "scale(1)" },
+        },
+        caretBlink: {
+          "0%, 55%": { opacity: "1" },
+          "55.01%, 100%": { opacity: "0" },
         },
       },
     },
