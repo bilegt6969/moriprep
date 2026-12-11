@@ -1,16 +1,10 @@
+import { BLOG_POSTS } from "@/lib/blog-posts";
 import { LESSONS } from "@/lib/lessons";
 import { MetadataRoute } from "next";
 
 // The canonical host: moriprep.xyz redirects here, so search engines should
 // be given these URLs directly.
 const BASE_URL = "https://www.moriprep.xyz";
-
-const BLOG_POSTS = [
-  "rethinking-educational-technology-mongolia",
-  "data-science-equitable-learning",
-  "closing-dsat-information-gap",
-  "integrating-college-board-question-bank",
-];
 
 type Entry = [
   path: string,

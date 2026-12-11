@@ -27,7 +27,7 @@ export function Faq() {
   ];
 
   return (
-    <section className="lp-container" aria-labelledby="faq-heading">
+    <section id="faq" className="lp-container" aria-labelledby="faq-heading">
       <div className="lp-section lp-hairline grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
         <div className="md:sticky md:top-28">
           <h2 id="faq-heading" className="lp-title">

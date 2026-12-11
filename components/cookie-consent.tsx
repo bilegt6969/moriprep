@@ -91,7 +91,7 @@ function CookieConsentOverlay({
             We use cookies to personalize content, run ads, and analyze traffic.
             Read our{" "}
             <Link
-              href="/cookie-policy"
+              href="/info/cookie-policy"
               className="text-neutral-600 underline decoration-neutral-300 underline-offset-2 transition-colors hover:text-neutral-900 hover:decoration-neutral-500"
             >
               Cookie Policy

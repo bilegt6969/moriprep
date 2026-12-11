@@ -564,7 +564,13 @@ function AppNavbarContent({
                                 <item.icon className="size-[18px] shrink-0" />
                               )
                             }
-                            href={"href" in item ? item.href : undefined}
+                            // A page that isn't built yet gets no link, so
+                            // nothing (people, crawlers, prefetch) hits a 404.
+                            href={
+                              "href" in item && !isComingSoon
+                                ? item.href
+                                : undefined
+                            }
                             className={`${NAV_ITEM_BASE} ${isActive ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE} ${isComingSoon ? "opacity-50 cursor-not-allowed" : ""}`}
                           >
                             <div className="flex items-center justify-between w-full">

@@ -101,7 +101,7 @@ const FEATURES_DATA = [
   },
   {
     id: "open",
-    href: "/faq",
+    href: "/#faq",
     title: "100% Open",
     badge: "Free",
     description: "Zero paywalls or subscriptions—powered by Bytecode.",
