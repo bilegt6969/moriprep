@@ -146,7 +146,9 @@ describe("POST /api/user/signup-notify", () => {
 
   it("clears the marker when Discord fails so it can retry", async () => {
     mockUser(60_000);
-    fetchMock.mockResolvedValue(new Response("nope", { status: 500 }));
+    fetchMock.mockImplementation(
+      async () => new Response("nope", { status: 500 }),
+    );
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await POST(request())).status).toBe(502);
     expect(mocks.del).toHaveBeenCalledTimes(1);
@@ -193,12 +195,34 @@ describe("POST /api/user/signup-notify", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     fetchMock.mockImplementation(async (url: string) =>
       url.includes("discord")
-        ? new Response("down", { status: 500 })
+        ? new Response("down", { status: 400 })
         : new Response(JSON.stringify({ ok: true, result: { message_id: 42 } })),
     );
     expect(await (await POST(request())).json()).toEqual({ status: "sent" });
     expect(mocks.del).not.toHaveBeenCalled();
     expect(mocks.update).toHaveBeenCalledWith({ telegramMessageId: "42" });
+  });
+
+  it("retries Telegram when the connection drops", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123:abc");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "555");
+    mockUser(60_000);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let telegramTries = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (!url.includes("telegram")) {
+        return new Response(JSON.stringify({ id: "999" }));
+      }
+      telegramTries += 1;
+      if (telegramTries === 1) throw new TypeError("fetch failed");
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 42 } }));
+    });
+    expect(await (await POST(request())).json()).toEqual({ status: "sent" });
+    expect(telegramTries).toBe(2);
+    expect(mocks.update).toHaveBeenCalledWith({
+      messageId: "999",
+      telegramMessageId: "42",
+    });
   });
 
   it("works with only email configured", async () => {

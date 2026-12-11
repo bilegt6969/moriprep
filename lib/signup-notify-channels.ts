@@ -27,23 +27,36 @@ export interface Announcement {
 const COLOR_NEW = 0x5865f2;
 const COLOR_ONBOARDED = 0x57f287;
 
+const RETRY_DELAYS_MS = [400, 1200];
+
+/**
+ * One request, retried twice when the connection drops or the service is
+ * briefly unavailable (429 / 5xx). Vercel's Hong Kong region sometimes has
+ * its connection to api.telegram.org reset; a retry gets through.
+ */
 async function call(
   label: string,
   url: string,
   init: RequestInit,
 ): Promise<Response | null> {
-  try {
-    const res = await fetch(url, init);
-    if (res.ok) return res;
-    console.error(
-      `${label} failed:`,
-      res.status,
-      (await res.text()).slice(0, 500),
-    );
-  } catch (error) {
-    console.error(`${label} failed:`, error);
+  for (let attempt = 0; ; attempt++) {
+    let retryable = false;
+    try {
+      const res = await fetch(url, init);
+      if (res.ok) return res;
+      retryable = res.status === 429 || res.status >= 500;
+      console.error(
+        `${label} failed (attempt ${attempt + 1}):`,
+        res.status,
+        (await res.text()).slice(0, 500),
+      );
+    } catch (error) {
+      retryable = true;
+      console.error(`${label} failed (attempt ${attempt + 1}):`, error);
+    }
+    if (!retryable || attempt >= RETRY_DELAYS_MS.length) return null;
+    await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
   }
-  return null;
 }
 
 /* ----------------------------- Discord ----------------------------- */
