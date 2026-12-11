@@ -519,9 +519,15 @@ export default function OverviewPage() {
 
   const handleScoreUpdate = async () => {
     if (!auth?.currentUser) return;
-    const scoreValue = parseInt(newScore, 10);
-    if (isNaN(scoreValue) || scoreValue < 400 || scoreValue > 1600) {
-      setScoreError("Enter a score from 400 to 1600.");
+    const trimmed = newScore.trim();
+    const scoreValue = /^\d{3,4}$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+    if (
+      !Number.isInteger(scoreValue) ||
+      scoreValue < 400 ||
+      scoreValue > 1600 ||
+      scoreValue % 10 !== 0
+    ) {
+      setScoreError("Enter a score from 400 to 1600, like 1350.");
       return;
     }
     try {
@@ -564,9 +570,11 @@ export default function OverviewPage() {
     );
   }
 
+  // Most profiles have no name of their own yet; the sign-in name is the
+  // next best thing. Never greet anyone by their email address.
   const userName =
-    userData?.name?.split(" ")[0] ||
-    userData?.email?.split("@")[0] ||
+    userData?.name?.trim().split(/\s+/)[0] ||
+    auth?.currentUser?.displayName?.trim().split(/\s+/)[0] ||
     null;
   const rw = userData?.bestRwScore;
   const math = userData?.bestMathScore;

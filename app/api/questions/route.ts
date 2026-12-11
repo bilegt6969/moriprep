@@ -10,6 +10,33 @@ let cachedOctoberSATData: any = null;
 let cachedOctoberSATMathData: any = null;
 let cachedAugustSATData: any = null;
 
+// Responses depend only on the URL, and the data only changes with a deploy
+// (which also clears Vercel's CDN cache), so the CDN can serve repeats.
+const CACHE_HEADERS = {
+  "Cache-Control":
+    "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
+};
+// raw_text repeats `question` and no client reads it.
+const ALWAYS_OMITTED = ["raw_text"];
+// view=list is for browsing (the question bank): no answers or explanations.
+const LIST_OMITTED = [
+  "raw_text",
+  "rationale",
+  "choices",
+  "correct_answer",
+  "correct_answer_text",
+];
+
+function omitFields(data: unknown, omit: readonly string[]): unknown {
+  if (!Array.isArray(data)) return data;
+  return data.map((question) => {
+    if (!question || typeof question !== "object") return question;
+    const copy: Record<string, unknown> = { ...question };
+    for (const key of omit) delete copy[key];
+    return copy;
+  });
+}
+
 async function loadQuestionsData(
   testType: string = "Reading and Writing",
   source: string = "default",
@@ -265,6 +292,10 @@ export async function GET(request: NextRequest) {
     const attempt_filter = searchParams.get("attempt_filter");
     const status_filter = searchParams.get("status_filter");
     const module_level = searchParams.get("module_level"); // For October SAT adaptive routing
+    const omit =
+      searchParams.get("view") === "list" ? LIST_OMITTED : ALWAYS_OMITTED;
+    const reply = (data: unknown) =>
+      NextResponse.json(omitFields(data, omit), { headers: CACHE_HEADERS });
 
     console.log("Query params:", {
       test,
@@ -329,10 +360,10 @@ export async function GET(request: NextRequest) {
       const question = filtered.find((q: any) => q.question_id === question_id);
       if (question) {
         console.log("Found question by ID:", question_id);
-        return NextResponse.json([question]);
+        return reply([question]);
       } else {
         console.log("Question not found:", question_id);
-        return NextResponse.json([]);
+        return reply([]);
       }
     }
 
@@ -343,7 +374,7 @@ export async function GET(request: NextRequest) {
         ids.includes(q.question_id),
       );
       console.log("Found", filteredQuestions.length, "questions by IDs");
-      return NextResponse.json(filteredQuestions);
+      return reply(filteredQuestions);
     }
 
     // If domains_only is true, return just unique domains
@@ -352,7 +383,7 @@ export async function GET(request: NextRequest) {
         new Set(questionsData.map((q: any) => q.domain)),
       );
       console.log("Returning domains only:", domains.length);
-      return NextResponse.json(domains);
+      return reply(domains);
     }
 
     // If skills_only is true, return just unique skills
@@ -361,7 +392,7 @@ export async function GET(request: NextRequest) {
         new Set(questionsData.map((q: any) => q.skill)),
       );
       console.log("Returning skills only:", skills.length);
-      return NextResponse.json(skills);
+      return reply(skills);
     }
 
     // breakdown=true returns question counts per domain, skill and difficulty
@@ -493,7 +524,7 @@ export async function GET(request: NextRequest) {
         const j = i + Math.floor(Math.random() * (pool.length - i));
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
-      return NextResponse.json(pool.slice(0, take), {
+      return NextResponse.json(omitFields(pool.slice(0, take), omit), {
         headers: { "Cache-Control": "no-store" },
       });
     }
@@ -501,7 +532,7 @@ export async function GET(request: NextRequest) {
     // If count_only is true, return just the count
     if (count_only === "true") {
       console.log("Returning count only:", filtered.length);
-      return NextResponse.json({ count: filtered.length });
+      return reply({ count: filtered.length });
     }
 
     if (limit) {
@@ -511,7 +542,7 @@ export async function GET(request: NextRequest) {
     }
 
     console.log("Returning", filtered.length, "questions");
-    return NextResponse.json(filtered);
+    return reply(filtered);
   } catch (error) {
     console.error("Error fetching questions:", error);
     return NextResponse.json(

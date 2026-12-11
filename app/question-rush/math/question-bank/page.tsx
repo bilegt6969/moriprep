@@ -26,7 +26,7 @@ export default function MathQuestionBankPage() {
   const fetchQuestions = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/questions?test=Math");
+      const response = await fetch("/api/questions?test=Math&view=list");
       if (!response.ok) throw new Error("Failed to fetch questions");
       const data = await response.json();
       setQuestions(Array.isArray(data) ? data : []);

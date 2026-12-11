@@ -82,7 +82,8 @@ function profileFields(profile: Record<string, unknown>): Field[] {
   const math = text(profile.bestMathScore);
   const candidates: [string, string | null][] = [
     ["Role", role ? (ROLE_NAMES[role] ?? role) : null],
-    ["Parent name", text(profile.parentName)],
+    // parentName is the province or city the school is in (school-search.tsx).
+    ["Province", text(profile.parentName)],
     ["School", text(profile.school)],
     ["Grade", grade || null],
     ["Graduation year", text(profile.graduationYear)],

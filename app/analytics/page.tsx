@@ -574,7 +574,10 @@ export default function AnalyticsPage() {
     );
   }
 
-  const userName = analyticsData.userData?.name?.split(" ")[0] || "Student";
+  const userName =
+    analyticsData.userData?.name?.trim().split(/\s+/)[0] ||
+    auth?.currentUser?.displayName?.trim().split(/\s+/)[0] ||
+    null;
   const weeklyGoal = analyticsData.dailyGoal * 7;
   const weeklyPct =
     weeklyGoal > 0
@@ -596,7 +599,7 @@ export default function AnalyticsPage() {
           <p className="mp-eyebrow mb-3" style={{ color: HUES.orange.c }}>
             Analytics
           </p>
-          <h1 className="mp-display">How you&apos;re doing, {userName}.</h1>
+          <h1 className="mp-display">How you&apos;re doing{userName ? `, ${userName}` : ""}.</h1>
           <p className="mp-lede mt-4 max-w-[34rem]">
             {analyticsData.totalQuestions.toLocaleString()} questions answered so far. Here&apos;s
             where your points come from, and where the next ones are hiding.
