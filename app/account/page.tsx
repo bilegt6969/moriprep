@@ -683,7 +683,7 @@ export default function AccountPage() {
 
                     <SettingsSection
                       title="Account Name"
-                      description="Visible to you and invited members of your workspace."
+                      description="Shown on the leaderboard and on your account."
                     >
                       <EditableInput label="Account Name" value={userName} onSave={handleSaveName} />
                     </SettingsSection>

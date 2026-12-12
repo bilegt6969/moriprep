@@ -1,4 +1,5 @@
 import { getAdminApp, verifyIdToken } from "@/lib/auth/server";
+import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -122,13 +123,35 @@ export async function GET(request: NextRequest) {
       profileSnapshots.map((snapshot) => [snapshot.id, snapshot.data() ?? {}]),
     );
 
+    const profileName = (profile: Record<string, unknown>) =>
+      [profile.name, profile.displayName, profile.username].find(
+        (value): value is string =>
+          typeof value === "string" && value.trim().length > 0,
+      );
+
+    // Most people never set a name on their profile (email signups aren't
+    // asked for one), so fall back to the name on their sign-in account.
+    const missing = rankedStats
+      .filter((r) => !profileName(profilesByUserId.get(r.userId) ?? {}))
+      .map((r) => ({ uid: r.userId }));
+    const authNames = new Map<string, string>();
+    if (missing.length) {
+      try {
+        const { users } = await getAuth(getAdminApp()).getUsers(missing);
+        for (const u of users) {
+          if (u.displayName?.trim()) authNames.set(u.uid, u.displayName.trim());
+        }
+      } catch (error) {
+        console.error("Leaderboard: couldn't read sign-in names", error);
+      }
+    }
+
     const entries: LeaderboardRecord[] = rankedStats.map((record, index) => {
       const profile = profilesByUserId.get(record.userId) ?? {};
       const name =
-        [profile.name, profile.displayName, profile.username].find(
-          (value): value is string =>
-            typeof value === "string" && value.trim().length > 0,
-        ) ?? `Learner ${index + 1}`;
+        profileName(profile) ??
+        authNames.get(record.userId) ??
+        `Learner ${index + 1}`;
       const { userId, ...publicStats } = record;
 
       return {
