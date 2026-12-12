@@ -25,12 +25,12 @@ import { volumeInfo } from "@/data/ielts/volumes";
 import type { PublicIeltsTest } from "@/types/ielts";
 import { HUES, MpSegmented } from "components/mp/kit";
 import "components/mp/mp.css";
-import { ArrowLeft, Clock3, RotateCcw } from "lucide-react";
-import Link from "next/link";
+import { ArrowLeft, ArrowRight, Clock3, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatBand, formatClock, MODULE_META } from "./module-meta";
 import { PaperIntro, shortDate, usePaperClock } from "./paper-intro";
 import { Blocks } from "./rich-text";
+import { RoundButton, SessionShell } from "./session-shell";
 
 type Phase = "loading" | "ready" | "active" | "done";
 type Ratings = Record<string, Partial<Record<WritingCriterion, number>>>;
@@ -191,77 +191,121 @@ export function WritingSession({
   const section = test.sections.find((s) => s.id === taskId) ?? test.sections[0];
   const task = section?.task;
   const words = countEssayWords(essays[section?.id ?? ""] ?? "");
-  const timerTone =
-    left <= 60 ? "#c02626" : left <= 300 ? HUES.orange.d : "var(--mp-ink)";
+  const inPaper = phase === "active" || phase === "done";
+  const idx = Math.max(0, test.sections.findIndex((s) => s.id === section?.id));
+  const h = HUES[hue];
+  const taskName = (label: string) => label.replace("Writing ", "");
 
-  return (
-    <div ref={topRef} className="mp -mt-2 scroll-mt-20 font-sans antialiased">
-      {/* Sticky offsets count from the app shell's content edge. */}
-      <div className="sticky top-2 z-20 mb-6">
-        <div className="flex items-center gap-3 rounded-full bg-white/85 p-2 shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_8px_24px_-12px_rgba(18,18,18,0.18)] backdrop-blur-xl">
-          <Link
-            href={backHref}
-            aria-label="Leave the test"
-            className="mp-press grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--mp-muted)] [@media(hover:hover)]:hover:bg-[var(--mp-panel)]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold leading-tight">{test.title}</p>
-            <p className="truncate text-[12px] text-[var(--mp-muted)]">
-              <span style={{ color: HUES[hue].d }}>Writing</span>, {book.title}, Test{" "}
-              {test.testNo}
-            </p>
-          </div>
-          {phase === "done" ? (
+  // One bar per task, filling towards its minimum word count.
+  const progress = inPaper ? (
+    <ol aria-label="Tasks" className="flex gap-2">
+      {test.sections.map((s, i) => {
+        const min = s.task?.minWords ?? 1;
+        const w = countEssayWords(essays[s.id] ?? "");
+        return (
+          <li key={s.id} className="flex-1">
             <button
               type="button"
-              onClick={() => begin(true)}
-              className="mp-btn mp-btn--soft mp-btn--sm mp-press"
+              onClick={() => setTaskId(s.id)}
+              aria-label={`${s.label}, ${w} of ${min} words`}
+              className="group block w-full py-1.5 outline-none"
             >
-              <RotateCcw className="h-3.5 w-3.5" /> Write again
-            </button>
-          ) : phase === "active" ? (
-            <>
               <span
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 text-[14px] font-semibold tabular-nums"
-                style={{ color: timerTone }}
-                role="timer"
-                aria-label={`${Math.ceil(left / 60)} minutes left`}
+                className={`block h-1.5 overflow-hidden rounded-full bg-[rgba(18,18,18,0.1)] transition-transform duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[var(--mp-ink)] ${i === idx ? "scale-y-[1.6]" : ""}`}
               >
-                <Clock3 className="h-4 w-4" />
-                {formatClock(left)}
+                <span
+                  className="block h-full rounded-full transition-[width] duration-300"
+                  style={{ width: `${Math.min(100, (w / min) * 100)}%`, background: w >= min ? HUES.green.c : h.c }}
+                />
               </span>
-              <button
-                type="button"
-                onClick={() => (short.length && !confirming ? setConfirming(true) : finish())}
-                className="mp-btn mp-btn--ink mp-btn--sm mp-press whitespace-nowrap"
-              >
-                {confirming ? "Finish anyway" : "Finish"}
-              </button>
-            </>
-          ) : null}
-        </div>
-        {confirming && phase === "active" && (
-          <p
-            role="status"
-            className="mt-2 rounded-2xl bg-[var(--mp-panel)] px-4 py-2.5 text-[13px] text-[var(--mp-ink-2)]"
-          >
-            {short.map((s) => s.label).join(" and ")} {short.length > 1 ? "are" : "is"} under
-            the minimum word count. Examiners mark short answers down for Task Achievement
-            and Task Response.
-          </p>
-        )}
-      </div>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  ) : null;
 
-      {phase === "loading" || phase === "ready" ? (
+  const chips =
+    phase === "active" ? (
+      <span
+        className="mp-chip tabular-nums"
+        style={
+          left <= 300
+            ? { background: HUES.orange.t, color: HUES.orange.d }
+            : { background: "var(--mp-panel)", color: "var(--mp-muted)" }
+        }
+        role="timer"
+        aria-label={`${Math.ceil(left / 60)} minutes left`}
+      >
+        <Clock3 className="h-3.5 w-3.5" />
+        {formatClock(left)}
+      </span>
+    ) : phase === "done" && typeof attempt?.band === "number" ? (
+      <span className="mp-chip tabular-nums" style={{ background: h.t, color: h.d }}>
+        Band {formatBand(attempt.band)}
+      </span>
+    ) : null;
+
+  const footer = inPaper && section ? (
+    <>
+      <RoundButton
+        label="Previous task"
+        onClick={() => setTaskId(test.sections[idx - 1].id)}
+        disabled={idx === 0}
+      >
+        <ArrowLeft className="h-4 w-4" />
+      </RoundButton>
+      <p
+        className="hidden min-w-0 flex-1 truncate text-[13px] sm:block"
+        style={{ color: confirming ? HUES.orange.d : "var(--mp-muted)" }}
+        role={confirming ? "status" : undefined}
+      >
+        {phase === "done"
+          ? "Rate both tasks above to get your Writing band."
+          : confirming
+            ? `${short.map((s) => taskName(s.label)).join(" and ")} ${short.length > 1 ? "are" : "is"} under the word minimum, which costs marks.`
+            : "Spell-check is off, as in the computer-delivered test."}
+      </p>
+      <span className="flex-1 sm:hidden" />
+      {idx < test.sections.length - 1 && (
+        <RoundButton label="Next task" onClick={() => setTaskId(test.sections[idx + 1].id)}>
+          <ArrowRight className="h-4 w-4" />
+        </RoundButton>
+      )}
+      {phase === "done" ? (
+        <button type="button" onClick={() => begin(true)} className="mp-btn mp-btn--ink mp-press min-w-[150px]">
+          <RotateCcw className="h-4 w-4" /> Write again
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => (short.length && !confirming ? setConfirming(true) : finish())}
+          className="mp-btn mp-btn--ink mp-press min-w-[150px] whitespace-nowrap"
+        >
+          {confirming ? "Finish anyway" : "Finish"}
+        </button>
+      )}
+    </>
+  ) : null;
+
+  return (
+    <SessionShell
+      backHref={backHref}
+      title={`${book.title}, Test ${test.testNo}`}
+      where={inPaper && section ? `${taskName(section.label)} of ${test.sections.length}` : undefined}
+      chips={chips}
+      progress={progress}
+      footer={footer}
+    >
+      <div ref={topRef} className="scroll-mt-24" />
+      {!inPaper ? (
         <div aria-busy={phase === "loading"}>
           <PaperIntro
             module="writing"
             heading={`${book.title}, Test ${test.testNo}`}
             lede={`Two tasks in ${test.durationMin} minutes. Write both under one clock, as on test day, then rate your own work against the band descriptors.`}
             rows={test.sections.map((s) => ({
-              label: s.label.replace("Writing ", ""),
+              label: taskName(s.label),
               title: s.task?.kind === "task1" ? "Describe the data" : "Write an essay",
               detail: `${s.task?.minWords ?? 0}+ words, about ${s.task?.suggestedMinutes ?? 0} min`,
             }))}
@@ -293,26 +337,29 @@ export function WritingSession({
             <SelfAssessment test={test} essays={essays} attempt={attempt} onRate={rate} />
           )}
 
-          <div className="mb-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="mp-chip shrink-0 font-semibold" style={{ background: h.t, color: h.d }}>
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: h.c }} />
+                {taskName(section.label)}
+              </span>
+              <span className="truncate text-[14px] text-[var(--mp-muted)]">
+                About {task.suggestedMinutes} minutes, at least {task.minWords} words
+              </span>
+            </div>
             <MpSegmented
               label="Task"
               value={section.id}
               onChange={setTaskId}
-              options={test.sections.map((s) => ({ value: s.id, label: s.label }))}
+              options={test.sections.map((s) => ({ value: s.id, label: taskName(s.label) }))}
             />
           </div>
 
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
-            <article className="lg:sticky lg:top-[4.75rem] lg:max-h-[calc(100dvh-11rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
-              <p className="mp-eyebrow" style={{ color: HUES[hue].d }}>
-                {section.label}
-              </p>
-              <p className="mt-1.5 text-[13px] text-[var(--mp-muted)]">
-                About {task.suggestedMinutes} minutes, at least {task.minWords} words
-              </p>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+            <article className="rounded-[28px] bg-white px-5 py-6 shadow-[0_0_0_1px_var(--mp-line)] md:px-8 md:py-7 lg:sticky lg:top-[6.5rem] lg:max-h-[calc(100dvh-13rem)] lg:self-start lg:overflow-y-auto">
               <Blocks
                 blocks={task.prompt}
-                className="mt-5 text-[16px] leading-[1.7] text-[var(--mp-ink-2)]"
+                className="font-serif text-[17px] leading-[1.7] text-[var(--mp-ink)]"
               />
             </article>
 
@@ -329,14 +376,11 @@ export function WritingSession({
                 autoCorrect="off"
                 autoCapitalize="sentences"
                 placeholder={phase === "active" ? "Write your answer here." : "Nothing written for this task."}
-                className="min-h-[55vh] w-full resize-y rounded-[22px] bg-[var(--mp-panel)] px-5 py-4 text-[16px] leading-[1.75] text-[var(--mp-ink)] outline-none transition-shadow placeholder:text-[var(--mp-muted)] focus:bg-white focus:ring-2 focus:ring-[var(--mp-blue)]"
+                className="block min-h-[55vh] w-full resize-y rounded-[28px] bg-white px-5 py-5 text-[16px] leading-[1.75] text-[var(--mp-ink)] shadow-[0_0_0_1px_var(--mp-line)] outline-none transition-shadow placeholder:text-[var(--mp-muted)] focus:shadow-[0_0_0_2px_var(--mp-ink)] md:px-7"
               />
-              <div className="mt-2 flex items-center justify-between gap-4 px-1 text-[13px] tabular-nums">
-                <span className="text-[var(--mp-muted)]">
-                  {phase === "active" ? "Spell-check is off, as in the real test." : "Read-only. Write again to start fresh."}
-                </span>
+              <div className="mt-2 flex items-center justify-end px-2 text-[13px] tabular-nums">
                 <span
-                  className="shrink-0 font-semibold"
+                  className="font-semibold"
                   style={{ color: words >= task.minWords ? HUES.green.d : "var(--mp-muted)" }}
                   aria-live="polite"
                 >
@@ -347,7 +391,7 @@ export function WritingSession({
           </div>
         </>
       )}
-    </div>
+    </SessionShell>
   );
 }
 
@@ -384,7 +428,7 @@ function SelfAssessment({
   const needed = test.sections.length * CRITERIA.length;
 
   return (
-    <section aria-label="Rate your writing" className="mp-card mb-8 !p-5 md:!p-7">
+    <section aria-label="Rate your writing" className="mp-card mb-6 !p-5 md:!p-7">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
           <p className="text-[14px] font-semibold" style={{ color: hue.d }}>
@@ -423,7 +467,7 @@ function SelfAssessment({
               </div>
               <p
                 className="mt-0.5 text-[13px] tabular-nums"
-                style={{ color: under ? "#c02626" : "var(--mp-muted)" }}
+                style={{ color: under ? "#c2410c" : "var(--mp-muted)" }}
               >
                 {words} words{under ? `, under the ${s.task.minWords}-word minimum: rate ${kind === "task1" ? "Task Achievement" : "Task Response"} down` : ""}
               </p>

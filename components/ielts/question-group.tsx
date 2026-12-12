@@ -44,7 +44,7 @@ function Num({ n, result }: { n: number; result?: QuestionResult }) {
     ? "bg-[var(--mp-panel)] text-[var(--mp-ink-2)]"
     : result.correct
       ? "bg-[var(--mp-green-t)] text-[#17864b]"
-      : "bg-[#fdecec] text-[#c02626]";
+      : "bg-[#fff0e6] text-[#c2410c]";
   return (
     <span
       className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-full px-1.5 text-[12px] font-semibold tabular-nums ${tone}`}
@@ -66,8 +66,8 @@ function Verdict({ result }: { result?: QuestionResult }) {
   }
   return (
     <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-[var(--mp-muted)]">
-      <X className="h-3.5 w-3.5 text-[#c02626]" strokeWidth={2.6} />
-      <span className="font-medium text-[#c02626]">
+      <X className="h-3.5 w-3.5 text-[#c2410c]" strokeWidth={2.6} />
+      <span className="font-medium text-[#c2410c]">
         {result.overLimit
           ? "Over the word limit."
           : result.given
@@ -135,7 +135,7 @@ function ChoiceList({
                 ? (reviewTone(o.key, checked, result) ?? "").includes("17864b")
                   ? "bg-[var(--mp-green-t)] ring-[#17864b]/40"
                   : checked
-                    ? "bg-[#fdecec] ring-[#c02626]/40"
+                    ? "bg-[#fff0e6] ring-[#c2410c]/40"
                     : "ring-[var(--mp-line)] opacity-70"
                 : checked
                   ? "bg-[var(--mp-panel)] ring-[var(--mp-ink)]"
@@ -212,7 +212,7 @@ function reviewTone(key: string, picked: boolean, result?: QuestionResult) {
     return picked
       ? "bg-[#17864b] text-white ring-[#17864b]"
       : "bg-[var(--mp-green-t)] text-[#17864b] ring-[#17864b]/40";
-  if (picked) return "bg-[#c02626] text-white ring-[#c02626]";
+  if (picked) return "bg-[#c2410c] text-white ring-[#c2410c]";
   return "bg-white text-[var(--mp-faint)] ring-[var(--mp-line)]";
 }
 
@@ -333,7 +333,7 @@ function TextAnswer({
           className={`mx-0.5 inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 text-[14px] font-medium ${
             result.correct
               ? "bg-[var(--mp-green-t)] text-[#17864b]"
-              : "bg-[#fdecec] text-[#c02626]"
+              : "bg-[#fff0e6] text-[#c2410c]"
           }`}
         >
           <span className="text-[11px] font-semibold tabular-nums opacity-70">
@@ -423,7 +423,7 @@ export function QuestionGroupView({
                           ? "bg-[#17864b] text-white ring-[#17864b]"
                           : "bg-[var(--mp-green-t)] text-[#17864b] ring-[#17864b]/40"
                         : on
-                          ? "bg-[#c02626] text-white ring-[#c02626]"
+                          ? "bg-[#c2410c] text-white ring-[#c2410c]"
                           : "text-[var(--mp-faint)] ring-[var(--mp-line)]"
                       : on
                         ? "bg-[var(--mp-ink)] text-white ring-[var(--mp-ink)]"
@@ -583,7 +583,7 @@ export function QuestionGroupView({
       const overLimit = group.questions.filter((q) => res(q.n)?.overLimit);
       const limitNote = overLimit.length > 0 && (
         <p className="mt-3 text-[13px] text-[var(--mp-muted)]">
-          <span className="font-medium text-[#c02626]">
+          <span className="font-medium text-[#c2410c]">
             {overLimit.length === 1 ? "Question" : "Questions"}{" "}
             {overLimit.map((q) => q.n).join(", ")}
           </span>{" "}

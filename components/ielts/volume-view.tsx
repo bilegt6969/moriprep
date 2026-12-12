@@ -10,9 +10,9 @@ import {
   type IeltsDraft,
 } from "@/lib/ielts/attempts";
 import type { IeltsModule, IeltsTestSummary, IeltsVolume } from "@/types/ielts";
-import { HUES, MpPage, MpSection, Rise } from "components/mp/kit";
+import { HUES, MpIcon, MpPage, MpSection, Rise } from "components/mp/kit";
 import "components/mp/mp.css";
-import { ChevronLeft } from "lucide-react";
+import { BookOpen, ChevronLeft, Headphones, PenLine, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -33,8 +33,11 @@ const ABOUT: Record<IeltsModule, (n: number) => string> = {
     "Task 1 and Task 2 under one clock, with a live word count. Afterwards you rate your work on the four official criteria.",
 };
 
-const joinAnd = (xs: string[]) =>
-  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+const ICON: Record<IeltsModule, LucideIcon> = {
+  reading: BookOpen,
+  listening: Headphones,
+  writing: PenLine,
+};
 
 /** A book: what's in it, where you are, and the tests as a list. */
 export function VolumeView({
@@ -93,7 +96,7 @@ export function VolumeView({
 
       <Rise as="header" className="mb-10 mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 md:mb-12">
         <div className="min-w-0 max-w-[42rem]">
-          <p className="mp-eyebrow mb-3" style={{ color: hue.d }}>
+          <p className="mp-eyebrow mb-3" style={{ color: hue.c }}>
             {meta.label}
           </p>
           <h1 className="mp-display">{volume.title}</h1>
@@ -125,61 +128,74 @@ export function VolumeView({
         )}
       </Rise>
 
-      <Rise as="section" aria-label="Tests">
-        <ul className="divide-y divide-[var(--mp-line)] border-y border-[var(--mp-line)]">
+      <section aria-label="Tests">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {tests.map((t) => {
             const a = last.get(t.id);
             const d = drafts.get(t.id);
             const band = a ? attemptBand(a) : null;
             const passages = passageTitles(t.sectionTitles);
-            const status = d
-              ? `${draftMinutesLeft(d, t.durationMin)} min left`
-              : a
-                ? band !== null
-                  ? `Band ${formatBand(band)}`
-                  : typeof a.score === "number"
-                    ? `${a.score} of ${a.total}`
-                    : "Written"
-                : `${t.durationMin} min`;
+            const result = a
+              ? band !== null
+                ? `Band ${formatBand(band)}`
+                : typeof a.score === "number"
+                  ? `${a.score} of ${a.total}`
+                  : "Written"
+              : null;
             return (
-              <li key={t.id}>
-                <Link
-                  href={testHref(t)}
-                  className="group flex items-center gap-4 py-5 outline-none focus-visible:rounded-[14px] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] sm:gap-6"
-                >
-                  <span className="mp-num w-[4.5rem] shrink-0 text-[15px] text-[var(--mp-muted)]">
+              <Rise key={t.id} as="article" className="mp-card flex flex-col">
+                <div className="flex items-center gap-3">
+                  <MpIcon icon={ICON[module]} hue={meta.hue} size={40} />
+                  <h2 className="min-w-0 flex-1 text-[22px] font-semibold tracking-[-0.03em]">
                     Test {t.testNo}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="mp-h3 block truncate">
-                      {passages[0] ?? t.title}
+                  </h2>
+                  {(d || result) && (
+                    <span
+                      className="mp-chip shrink-0 tabular-nums"
+                      style={{ background: hue.t, color: hue.d }}
+                    >
+                      {d ? `${draftMinutesLeft(d, t.durationMin)} min left` : result}
                     </span>
-                    {passages.length > 1 && (
-                      <span className="mt-0.5 block text-[14px] leading-snug text-[var(--mp-muted)] sm:truncate">
-                        Also {joinAnd(passages.slice(1))}
-                      </span>
-                    )}
+                  )}
+                </div>
+                {passages.length > 0 ? (
+                  <ol className="mt-6 overflow-hidden rounded-[18px] bg-white shadow-[0_0_0_1px_var(--mp-line)]">
+                    {passages.map((title, i) => (
+                      <li
+                        key={i}
+                        className="flex items-center gap-3 border-t border-[var(--mp-line)] px-4 py-3 first:border-t-0"
+                      >
+                        <span className="w-[4.75rem] shrink-0 text-[13px] font-medium text-[var(--mp-muted)]">
+                          {module === "reading" ? "Passage" : module === "listening" ? "Part" : "Task"} {i + 1}
+                        </span>
+                        <span className="min-w-0 truncate text-[14px] font-medium tracking-[-0.01em]">
+                          {title}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mt-6 text-[15px] text-[var(--mp-muted)]">{t.title}</p>
+                )}
+                <div className="mt-auto flex flex-wrap items-center gap-2 pt-7">
+                  <Link href={testHref(t)} className="mp-btn mp-btn--ink mp-press">
+                    {d ? "Resume" : a ? "Open" : "Start test"}
+                  </Link>
+                  <span className="text-[13px] text-[var(--mp-muted)]">
+                    {t.questionCount ? `${t.questionCount} questions, ` : ""}
+                    {t.durationMin} minutes
                   </span>
-                  <span
-                    className="hidden shrink-0 text-[13.5px] font-medium tabular-nums sm:inline"
-                    style={{ color: band !== null ? hue.d : "var(--mp-muted)" }}
-                  >
-                    {status}
-                  </span>
-                  <span className="mp-btn mp-btn--soft mp-btn--sm shrink-0 transition-colors group-hover:bg-[#ececef]">
-                    {d ? "Resume" : a ? "Open" : "Start"}
-                  </span>
-                </Link>
-              </li>
+                </div>
+              </Rise>
             );
           })}
-        </ul>
+        </div>
         {volume.attribution && (
           <p className="mt-5 max-w-[70ch] text-[13px] leading-relaxed text-[var(--mp-muted)]">
             {volume.attribution}
           </p>
         )}
-      </Rise>
+      </section>
 
       {others.length > 0 && (
         <MpSection title="Other books">

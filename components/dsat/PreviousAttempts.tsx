@@ -32,14 +32,14 @@ export default function PreviousAttempts() {
   if (attempts.length === 0) return null;
 
   return (
-    <section aria-labelledby="previous-attempts" className="mt-12 md:mt-14">
+    <section aria-labelledby="previous-attempts">
       <h2
         id="previous-attempts"
-        className="text-[28px] font-medium tracking-[-0.03em] text-[#1d1d1f] md:text-[32px]"
+        className="mp-h2"
       >
         Previous attempts
       </h2>
-      <p className="mt-2 mb-6 text-base text-[#86868b]" style={{ letterSpacing: "-0.01em" }}>
+      <p className="mp-lede mt-1.5 mb-5 !text-[15px]">
         Open an attempt to see your full analysis and review every question.
       </p>
 
@@ -54,25 +54,25 @@ export default function PreviousAttempts() {
               <button
                 type="button"
                 onClick={() => router.push(`/practice-test?attempt=${a.id}`)}
-                className="group flex w-full flex-col rounded-[28px] bg-[#f5f5f7] p-6 text-left text-[#1d1d1f] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgba(0,0,0,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/50 md:p-7"
+                className="mp-card mp-press group flex w-full flex-col text-left transition-colors hover:bg-[#efeff2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-ink)]"
               >
-                <p className="text-[15px] font-medium text-[#86868b]">
+                <p className="text-[14px] font-medium text-[var(--mp-muted)]">
                   {d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
                 </p>
-                <h3 className="mt-1 text-[22px] font-medium tracking-[-0.025em]">{a.testName}</h3>
+                <h3 className="mt-1 pr-8 text-[20px] font-semibold tracking-[-0.03em]">{a.testName}</h3>
 
-                <p className="mt-5 text-[56px] font-medium leading-none tracking-[-0.04em] tabular-nums">
+                <p className="mp-num mt-6 text-[56px]">
                   {pct(s.overall)}
-                  <span className="text-[24px] text-[#86868b]">%</span>
+                  <span className="text-[24px] text-[var(--mp-muted)]">%</span>
                 </p>
-                <p className="mt-1 text-[14px] text-[#494440]">
+                <p className="mt-1 text-[14px] text-[var(--mp-muted)]">
                   {s.overall.correct} of {s.overall.total} correct
                 </p>
 
                 <div className="mt-5 space-y-3">
                   {[
-                    { label: "Reading & Writing", t: rw, c: "#10B981" },
-                    { label: "Math", t: math, c: "#0080FF" },
+                    { label: "Reading and Writing", t: rw, c: "#2fbf71" },
+                    { label: "Math", t: math, c: "#3784f4" },
                   ]
                     .filter((r) => r.t.total > 0)
                     .map((r) => (
@@ -88,9 +88,7 @@ export default function PreviousAttempts() {
                     ))}
                 </div>
 
-                <span className="mt-6 text-[15px] font-medium text-[#0071e3] group-hover:underline">
-                  View analysis
-                </span>
+                <span className="mp-btn mp-btn--white mp-btn--sm mt-6 self-start">View analysis</span>
               </button>
 
               <button
@@ -101,7 +99,7 @@ export default function PreviousAttempts() {
                   deleteAttempt(a.id, uid);
                   setAttempts(loadAttempts(uid));
                 }}
-                className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-[#86868b] transition-colors hover:bg-black/5 hover:text-rose-600"
+                className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-[var(--mp-muted)] transition-colors hover:bg-black/5 hover:text-[#c2410c]"
               >
                 <Trash2 size={16} />
               </button>

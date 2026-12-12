@@ -16,22 +16,19 @@ import { DSATQuestion } from "@/types/dsat";
 import { onAuthStateChanged } from "firebase/auth";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertCircle,
+  ArrowLeft,
   ArrowRight,
+  Calculator as CalculatorIcon,
   Bookmark,
   ChevronDown,
   ChevronLeft,
   Clock,
-  Command,
   Copy,
   Check,
   Highlighter,
-  History,
-  Info,
   Maximize2,
   Minimize2,
-  Moon,
-  MoreVertical,
+  MoreHorizontal,
   Pause,
   Play,
   Trash2,
@@ -40,7 +37,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { HUES, MpPage, MpSection, Rise, SECTION_HUE } from "components/mp/kit";
+import { HUES, MpIcon, MpLaunch, MpPage, MpSection, Rise, SECTION_HUE } from "components/mp/kit";
+import { ClipboardCheck, Globe2, Shuffle, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -173,80 +171,32 @@ function QuestionSkeletonBlock() {
   );
 }
 
-function SkeletonFooter() {
-  return (
-    <footer className="flex items-center justify-between px-6 py-3 border-t border-gray-200 dark:border-gray-700 shrink-0 bg-white dark:bg-gray-900">
-      <div className="flex items-center gap-4">
-        <div className="w-24 h-10 bg-gray-100 dark:bg-gray-800 rounded-full animate-pulse" />
-        <div className="w-10 h-10 bg-gray-100 dark:bg-gray-800 rounded-full animate-pulse" />
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="w-24 h-9 bg-gray-100 dark:bg-gray-800 rounded-full animate-pulse" />
-        <div className="w-20 h-9 bg-gray-100 dark:bg-gray-800 rounded-full animate-pulse" />
-        <div className="w-20 h-9 bg-gray-100 dark:bg-gray-800 rounded-full animate-pulse" />
-      </div>
-    </footer>
-  );
-}
-
-function SkeletonHeader() {
-  return (
-    <header className="flex items-center justify-between px-6 py-2.5 border-b border-gray-200 dark:border-gray-700 shrink-0 bg-white dark:bg-gray-900 z-40 relative sticky top-0">
-      <div className="flex items-center gap-6 w-1/3">
-        <div className="w-20 h-5 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-        <div className="w-24 h-5 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-      </div>
-
-      <div className="flex flex-col items-center justify-center w-1/3">
-        <div className="w-16 h-7 bg-gray-200 dark:bg-gray-700 rounded animate-pulse mb-1.5" />
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 bg-gray-200 dark:bg-gray-700 rounded-full animate-pulse" />
-          <div className="w-14 h-6 bg-gray-200 dark:bg-gray-700 rounded-full animate-pulse" />
-        </div>
-      </div>
-
-      <div className="flex items-center justify-end gap-3 w-1/3">
-        <div className="w-16 h-10 bg-gray-200 dark:bg-gray-700 rounded-2xl animate-pulse" />
-        <div className="w-12 h-10 bg-gray-200 dark:bg-gray-700 rounded-2xl animate-pulse" />
-        <div className="w-16 h-8 bg-gray-200 dark:bg-gray-700 rounded-full animate-pulse ml-2" />
-      </div>
-    </header>
-  );
-}
-
+/** Loading a module, as Question Rush shows it. */
 function SkeletonLoader() {
   return (
-    <div className="flex flex-col h-dvh max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden">
-      <SkeletonHeader />
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-        <div className="w-full md:w-1/2 overflow-hidden bg-white dark:bg-gray-900 md:border-r md:border-gray-200 dark:border-gray-700">
-          <div className="p-6 sm:p-8 md:p-10">
-            <PassageSkeletonBlock />
-          </div>
-        </div>
-        <div className="w-full md:w-1/2 overflow-hidden flex flex-col">
-          <div className="px-6 md:px-8 py-3 bg-white dark:bg-gray-900 sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between gap-2 bg-gray-100 dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-full px-2 py-1.5">
-              <div className="flex items-center gap-1 sm:gap-2">
-                <div className="w-8 h-8 bg-gray-300/70 rounded-lg animate-pulse shrink-0" />
-                <div className="w-32 h-9 bg-gray-300/70 rounded-full animate-pulse hidden sm:block" />
-              </div>
-            </div>
-          </div>
-          <div className="p-5 sm:p-6 md:p-8 pt-5 sm:pt-6 pb-6">
-            <QuestionSkeletonBlock />
-          </div>
-        </div>
-      </div>
-      <SkeletonFooter />
-    </div>
+    <main className="mp flex min-h-dvh flex-col items-center justify-center bg-[#fbfbfc] px-4 text-center font-sans antialiased" aria-busy="true">
+      <img src="/character/moriprep.png" alt="" className="h-auto w-[180px]" />
+      <p className="mp-h3 mt-6">Getting your module ready…</p>
+      <p className="mt-1 text-[14px] text-[var(--mp-muted)]">The clock starts when the first question appears.</p>
+    </main>
   );
 }
 
-/**
- * A practice test, drawn as what the student will sit: each timed module is a
- * block sized by its minutes, grouped by section.
- */
+function StateScreen({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  return (
+    <main className="mp flex min-h-dvh flex-col items-center justify-center bg-[#fbfbfc] px-4 text-center font-sans antialiased">
+      <img src="/character/student.png" alt="" className="h-24 w-auto" />
+      <p className="mp-h3 mt-5 max-w-md">{title}</p>
+      {action && onAction && (
+        <button type="button" onClick={onAction} className="mp-btn mp-btn--ink mp-press mt-6">
+          {action}
+        </button>
+      )}
+    </main>
+  );
+}
+
+/** One full test, laid out like a Question Rush section card. */
 function PracticeTestCard({
   test,
   onStart,
@@ -256,82 +206,68 @@ function PracticeTestCard({
 }) {
   const parts = test.parts ?? [];
   const totalMinutes = parts.reduce((sum, part) => sum + part.minutes, 0);
-  const sections = parts.reduce<{ section: SectionKey; parts: TestPart[] }[]>(
-    (groups, part) => {
-      const last = groups[groups.length - 1];
-      if (last?.section === part.section) last.parts.push(part);
-      else groups.push({ section: part.section, parts: [part] });
-      return groups;
-    },
-    [],
-  );
+  const bySection = (["rw", "math"] as SectionKey[])
+    .map((section) => ({
+      section,
+      minutes: parts.filter((p) => p.section === section).reduce((n, p) => n + p.minutes, 0),
+      modules: parts.filter((p) => p.section === section).length,
+    }))
+    .filter((g) => g.minutes > 0);
   const titleId = `${test.id}-title`;
 
   return (
     <Rise as="article" className="mp-card flex flex-col">
-      <h3
-        id={titleId}
-        className="text-[22px] font-semibold leading-[1.15] tracking-[-0.03em] md:text-[24px]"
-      >
-        {test.name}
-      </h3>
-      <p className="mt-2 max-w-[44ch] text-pretty text-[15px] leading-[1.45] text-[var(--mp-muted)]">
+      <div className="flex items-center gap-3">
+        <MpIcon icon={ClipboardCheck} hue="purple" size={40} />
+        <h2 id={titleId} className="text-[22px] font-semibold tracking-[-0.03em]">
+          {test.name}
+        </h2>
+      </div>
+      <div className="mt-8 flex items-baseline gap-2">
+        <span className="mp-num text-[56px] md:text-[64px]">{test.questions}</span>
+        <span className="text-[15px] font-medium text-[var(--mp-muted)]">questions</span>
+      </div>
+      <p className="mt-2 max-w-[38ch] text-[15px] leading-snug text-[var(--mp-muted)]">
         {test.description}
       </p>
 
-      <div className="mt-8 flex gap-3">
-        {sections.map((group, index) => {
-          const hue = HUES[SECTION_HUE[group.section]];
-          const minutes = group.parts.reduce((sum, part) => sum + part.minutes, 0);
-          return (
-            <div
-              key={`${group.section}-${index}`}
-              className="min-w-0"
-              style={{ flexGrow: minutes, flexBasis: 0 }}
-            >
-              <div className="flex gap-1" aria-hidden="true">
-                {group.parts.map((part, partIndex) => (
-                  <span
-                    key={partIndex}
-                    className="flex h-9 min-w-0 items-center rounded-[10px] px-2.5 text-[12.5px] font-semibold tabular-nums text-[var(--mp-ink-2)]"
-                    style={{
-                      flexGrow: part.minutes,
-                      flexBasis: 0,
-                      background: hue.t,
-                      boxShadow: `inset 0 0 0 1px ${hue.c}33`,
-                    }}
-                  >
-                    <span className="truncate">{formatDuration(part.minutes)}</span>
-                  </span>
-                ))}
-              </div>
-              <p className="mt-3 truncate text-[14px] font-semibold tracking-[-0.01em]">
-                {SECTION_LABEL[group.section]}
-              </p>
-              <p className="mt-0.5 text-[13px] text-[var(--mp-muted)]">
-                {group.parts.length > 1
-                  ? `${group.parts.length} modules`
-                  : "One sitting"}
-                <span className="sr-only">, {formatDuration(minutes)}</span>
-              </p>
-            </div>
-          );
-        })}
+      {/* The clock, split by module and coloured by section. */}
+      <div className="mt-6">
+        <div className="flex h-2.5 gap-[3px] overflow-hidden rounded-full" aria-hidden="true">
+          {parts.map((part, i) => (
+            <span
+              key={i}
+              className="h-full first:rounded-l-full last:rounded-r-full"
+              style={{ flexGrow: part.minutes, flexBasis: 0, background: HUES[SECTION_HUE[part.section]].c }}
+            />
+          ))}
+        </div>
+        <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--mp-muted)]">
+          {bySection.map((g) => (
+            <li key={g.section} className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full" style={{ background: HUES[SECTION_HUE[g.section]].c }} />
+              {SECTION_LABEL[g.section]}
+              <span className="font-semibold tabular-nums text-[var(--mp-ink)]">
+                {formatDuration(g.minutes)}
+              </span>
+              {g.modules > 1 && <span>in {g.modules} modules</span>}
+            </li>
+          ))}
+        </ul>
       </div>
 
-      <div className="mt-auto flex flex-col gap-4 pt-8 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[15px] tabular-nums tracking-[-0.012em]">
-          <span className="font-semibold">{test.questions} questions</span>
-          <span className="text-[var(--mp-muted)]"> in {formatDuration(totalMinutes)}</span>
-        </p>
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-8">
         <button
           type="button"
           onClick={onStart}
           aria-describedby={titleId}
-          className="mp-btn mp-btn--ink mp-press w-full sm:w-auto"
+          className="mp-btn mp-btn--ink mp-press"
         >
           Start test
         </button>
+        <span className="text-[13px] text-[var(--mp-muted)]">
+          {formatDuration(totalMinutes)} on the clock
+        </span>
       </div>
     </Rise>
   );
@@ -341,11 +277,12 @@ function PracticeTestSelection() {
   const router = useRouter();
   const available = PRACTICE_TESTS.filter((t) => !t.comingSoon);
   const soon = PRACTICE_TESTS.filter((t) => t.comingSoon);
+  const first = available[0];
 
   return (
     <MpPage>
       <Rise as="header" className="mb-10 flex items-end justify-between gap-6 md:mb-14">
-        <div className="min-w-0 max-w-[42rem]">
+        <div className="min-w-0 max-w-[44rem]">
           <p className="mp-eyebrow mb-3" style={{ color: HUES.purple.c }}>
             Practice Test
           </p>
@@ -354,6 +291,21 @@ function PracticeTestSelection() {
             Full-length, timed practice that feels like the real thing: two adaptive modules per
             section, the Desmos calculator, and a scaled score at the end.
           </p>
+          {first && (
+            <div className="mt-7 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => router.push(`/practice-test?test=${first.id}`)}
+                className="mp-btn mp-btn--ink mp-press"
+              >
+                <Play className="h-4 w-4" fill="currentColor" />
+                Start the {first.name}
+              </button>
+              <a href="#previous-attempts" className="mp-btn mp-btn--soft mp-press">
+                Your past results
+              </a>
+            </div>
+          )}
         </div>
         <img
           src="/character/yoga-horse.png"
@@ -362,8 +314,7 @@ function PracticeTestSelection() {
         />
       </Rise>
 
-      {/* Two columns only once a card is wide enough for its module blocks. */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {available.map((test) => (
           <PracticeTestCard
             key={test.id}
@@ -373,54 +324,38 @@ function PracticeTestSelection() {
         ))}
       </div>
 
+      <Rise className="mt-12 md:mt-16">
+        <PreviousAttempts />
+      </Rise>
+
       <MpSection title="On the way." sub="New tests land here as soon as they're ready.">
-        <ul className="divide-y divide-[var(--mp-line)] border-y border-[var(--mp-line)]">
+        <ul className="overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_var(--mp-line)]">
           {soon.map((test) => (
             <li
               key={test.id}
-              className="flex flex-col gap-1 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
+              className="flex flex-col gap-1 border-t border-[var(--mp-line)] px-5 py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
             >
               <div className="min-w-0">
-                <p className="mp-h3">{test.name}</p>
-                <p className="mt-1 text-[14px] leading-snug text-[var(--mp-muted)]">
+                <p className="text-[15px] font-semibold tracking-[-0.01em]">{test.name}</p>
+                <p className="mt-0.5 text-[14px] leading-snug text-[var(--mp-muted)]">
                   {test.description}
                 </p>
               </div>
-              <span className="shrink-0 text-[13.5px] font-medium text-[var(--mp-muted)]">
+              <span className="mp-chip shrink-0 bg-[var(--mp-panel)] text-[var(--mp-muted)]">
                 Coming soon
               </span>
             </li>
           ))}
-          <li>
-            <Link
-              href="/ielts"
-              className="group -mx-3 flex flex-col gap-1 rounded-[14px] px-3 py-5 outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[var(--mp-teal)] sm:flex-row sm:items-center sm:justify-between sm:gap-8 [@media(hover:hover)]:hover:bg-[var(--mp-panel)]"
-            >
-              <div className="min-w-0">
-                <p className="mp-h3">IELTS Academic</p>
-                <p className="mt-1 text-[14px] leading-snug text-[var(--mp-muted)]">
-                  Reading, Listening and Writing practice, marked the moment you submit. Speaking is
-                  next.
-                </p>
-              </div>
-              <span
-                className="inline-flex shrink-0 items-center gap-1 text-[13.5px] font-semibold"
-                style={{ color: HUES.teal.d }}
-              >
-                Open IELTS
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                />
-              </span>
-            </Link>
-          </li>
         </ul>
       </MpSection>
 
-      <Rise className="mt-12 md:mt-16">
-        <PreviousAttempts />
-      </Rise>
+      <MpSection title="More ways to practice.">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <MpLaunch href="/question-rush" hue="orange" icon={Zap} title="Question Rush" desc="Every skill on the test, one question at a time." />
+          <MpLaunch href="/question-rush/daily" hue="green" icon={Shuffle} title="Daily Mix" desc="20 questions a day, 10 from each section." meta="20 a day" />
+          <MpLaunch href="/ielts" hue="teal" icon={Globe2} title="IELTS Academic" desc="Cambridge Reading tests, Listening and Writing, banded as you finish." />
+        </div>
+      </MpSection>
     </MpPage>
   );
 }
@@ -474,13 +409,8 @@ export default function PracticeTestPage() {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showDirections, setShowDirections] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("darkMode");
-      return saved === "true";
-    }
-    return false;
-  });
+  // The test screen is light only; this clears any saved dark setting.
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const [isHighlightActive, setIsHighlightActive] = useState(true);
   const [highlightMenu, setHighlightMenu] = useState({
     visible: false,
@@ -1501,6 +1431,40 @@ export default function PracticeTestPage() {
     currentQuestion?.notes,
   ]);
 
+  // A to D picks a choice; arrow keys move between questions.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowQuestionBank(false);
+        setShowDirections(false);
+        return;
+      }
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const q = questions[currentQuestionIndex];
+      if (!q) return;
+      const key = e.key.toUpperCase();
+      if (["A", "B", "C", "D"].includes(key) && q.choices?.[key]) {
+        e.preventDefault();
+        handleAnswerHighlight(key);
+      } else if (e.key === "ArrowRight" && currentQuestionIndex < questions.length - 1) {
+        e.preventDefault();
+        handleNext();
+      } else if (e.key === "ArrowLeft" && currentQuestionIndex > 0) {
+        e.preventDefault();
+        handlePrevious();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // A new module starts with the navigator closed.
+  useEffect(() => {
+    setShowQuestionBank(false);
+  }, [module, isMath]);
+
   const exitToSelection = () => {
     router.push("/practice-test");
   };
@@ -1515,17 +1479,11 @@ export default function PracticeTestPage() {
       finishedAttempt?.id === attemptId ? finishedAttempt : viewedAttempt;
     if (attempt === "missing") {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-white text-gray-700">
-          <div className="text-center">
-            <p className="text-xl font-medium mb-4">Attempt not found.</p>
-            <button
-              onClick={exitToSelection}
-              className="px-6 py-2 bg-black text-white rounded-full font-medium hover:bg-gray-800 transition-colors"
-            >
-              Back to practice tests
-            </button>
-          </div>
-        </div>
+        <StateScreen
+          title="We couldn't find that attempt."
+          action="Back to practice tests"
+          onAction={exitToSelection}
+        />
       );
     }
     if (!attempt) return <SkeletonLoader />;
@@ -1537,103 +1495,241 @@ export default function PracticeTestPage() {
   }
 
   if (loadError || !currentQuestion) {
+    if (!loadError) return <SkeletonLoader />;
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white text-gray-700">
-        <div className="text-center">
-          <p className="text-xl font-medium mb-4">{loadError ?? "Loading…"}</p>
-          {loadError && (
-            <button
-              onClick={() => {
-                setLoadError(null);
-                router.push("/practice-test");
-              }}
-              className="px-6 py-2 bg-black text-white rounded-full font-medium hover:bg-gray-800 transition-colors"
-            >
-              Go back to test selection
-            </button>
-          )}
-        </div>
-      </div>
+      <StateScreen
+        title={loadError}
+        action="Back to practice tests"
+        onAction={() => {
+          setLoadError(null);
+          router.push("/practice-test");
+        }}
+      />
     );
   }
+
+  const sectionHue = HUES[isMath ? "blue" : "green"];
+  const answeredCount = questions.filter((_, i) => selectedAnswers[i]).length;
+  const isLastQuestion = currentQuestionIndex === questions.length - 1;
+  const lowTime = timeRemaining <= 300;
+  const isMarked = markedQuestions.has(currentQuestion?.question_id ?? "");
+  const canCheck =
+    Boolean(answerForCurrentQuestion) && !isCurrentAnswerChecked;
+
+  const goToQuestion = (index: number) => {
+    clearHighlights();
+    setCurrentQuestionIndex(index);
+    setSelectedAnswer("");
+    setHighlightedAnswer("");
+    setEliminatedChoices(new Set());
+    setShowQuestionBank(false);
+  };
+
+  // One choice row, styled like a Question Rush session.
+  const renderChoice = (key: string, value: string) => {
+    const isSelected = answerForCurrentQuestion === key;
+    const isEliminated = eliminatedChoices.has(key);
+    const isPreviouslyWrong =
+      wrongAnswerChoices[currentQuestion.question_id]?.includes(key) ?? false;
+    const isCorrectOption =
+      isCorrectAnswerLocked && key === currentQuestion.correct_answer;
+    const tone = isCorrectOption
+      ? { ring: HUES.green.c, bg: HUES.green.t, badge: HUES.green.c }
+      : isPreviouslyWrong
+        ? { ring: HUES.orange.c, bg: HUES.orange.t, badge: HUES.orange.c }
+        : isSelected
+          ? { ring: HUES.blue.c, bg: "#fff", badge: HUES.blue.c }
+          : null;
+    return (
+      <div key={key} className="flex items-center gap-2">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={isSelected}
+          aria-keyshortcuts={key}
+          disabled={isCorrectAnswerLocked}
+          onClick={() => handleAnswerHighlight(key)}
+          className="mp-press flex min-w-0 flex-1 items-center gap-3.5 rounded-[18px] px-4 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] disabled:cursor-default"
+          style={{
+            background: tone?.bg ?? "#fff",
+            boxShadow: `0 0 0 ${tone ? 2 : 1}px ${tone?.ring ?? "rgba(18,18,18,0.14)"}`,
+            opacity: isEliminated ? 0.5 : 1,
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold"
+            style={
+              tone
+                ? { background: tone.badge, color: "#fff" }
+                : { boxShadow: "inset 0 0 0 1.5px rgba(18,18,18,0.35)", color: "var(--mp-ink)" }
+            }
+          >
+            {isCorrectOption ? (
+              <Check className="h-4 w-4" strokeWidth={3} />
+            ) : isPreviouslyWrong ? (
+              <X className="h-4 w-4" strokeWidth={3} />
+            ) : (
+              key
+            )}
+          </span>
+          {currentQuestion.choice_graphics?.[key] ? (
+            <img
+              src={currentQuestion.choice_graphics[key]}
+              alt={`Choice ${key}`}
+              className="h-auto max-w-full"
+            />
+          ) : (
+            <span
+              className={`min-w-0 flex-1 font-serif text-[16.5px] leading-snug text-[#1c1c1e] sm:text-[18px] ${isEliminated ? "line-through" : ""}`}
+            >
+              {value}
+            </span>
+          )}
+        </button>
+        {isCrossOutMode && (
+          <button
+            type="button"
+            onClick={(e) => toggleElimination(e, key)}
+            aria-label={isEliminated ? `Restore choice ${key}` : `Cross out choice ${key}`}
+            aria-pressed={isEliminated}
+            className="mp-press grid h-10 w-10 shrink-0 place-items-center rounded-full text-[var(--mp-muted)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] [@media(hover:hover)]:hover:bg-white"
+          >
+            <span className="relative grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold shadow-[inset_0_0_0_1.5px_currentColor]">
+              {key}
+              <span className="absolute h-[1.5px] w-full -rotate-45 bg-current" />
+            </span>
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const choiceList =
+    currentQuestion?.choices && Object.keys(currentQuestion.choices).length > 0 ? (
+      <div role="radiogroup" aria-label="Answer choices" className="space-y-2.5">
+        {Object.entries(currentQuestion.choices).map(([key, value]) =>
+          renderChoice(key, value as string),
+        )}
+      </div>
+    ) : currentQuestion ? (
+      <div className="mp-card !p-5">
+        <label htmlFor="spr-answer" className="text-[14px] font-semibold">
+          Your answer
+        </label>
+        <p className="mt-0.5 text-[12.5px] text-[var(--mp-muted)]">
+          Type a number, fraction (3/4) or decimal.
+        </p>
+        <input
+          id="spr-answer"
+          value={selectedAnswers[currentQuestionIndex] ?? ""}
+          onChange={(e) => handleAnswerSelect(e.target.value)}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="e.g. 12 or 3/4"
+          className="mp-input mt-3 w-full font-mono !text-[17px]"
+        />
+      </div>
+    ) : null;
+
+  const toolButton = (
+    on: boolean,
+    label: string,
+    onClick: () => void,
+    icon: React.ReactNode,
+    extra = "",
+  ) => (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`mp-press inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] ${extra}`}
+      style={
+        on
+          ? { background: "var(--mp-ink)", color: "#fff" }
+          : { background: "var(--mp-panel)", color: "var(--mp-ink-2)" }
+      }
+    >
+      {icon}
+      <span className="hidden sm:inline">{label}</span>
+    </button>
+  );
 
   return (
     <>
       {currentQuestion && (
-        <div className="flex flex-col min-h-dvh md:h-dvh max-w-[1920px] mx-auto bg-white dark:bg-gray-900 font-sans text-gray-900 dark:text-gray-100 overflow-auto md:overflow-hidden selection:bg-cyan-200 relative">
+        <main className="mp relative flex min-h-dvh flex-col bg-[#fbfbfc] font-sans text-[var(--mp-ink)] antialiased selection:bg-[#ffe066]/70 md:h-dvh md:overflow-hidden">
           {highlightMenu.visible && (
             <div
-              className="dsat-highlight-toolbar fixed z-100 flex items-center gap-3 px-4 py-2 bg-white dark:bg-gray-800 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.15)] border border-gray-100 dark:border-gray-700 max-w-[90vw]"
+              className="dsat-highlight-toolbar fixed z-[100] flex max-w-[90vw] items-center gap-2 rounded-full bg-white px-3 py-2 shadow-[0_0_0_1px_var(--mp-line),0_12px_32px_-12px_rgba(18,18,18,0.3)]"
               style={{
                 top: highlightMenu.y,
                 left: highlightMenu.x,
                 transform: "translate(-50%, -100%)",
               }}
             >
-              <button
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => applyHighlight("bg-yellow-200/80")}
-                className={`w-7 h-7 rounded-full bg-[#fde68a] border-2 transition-transform ${menuDisplayColor === "bg-yellow-200/80" ? "border-black" : "border-transparent"}`}
-              />
-              <button
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => applyHighlight("bg-blue-200/80")}
-                className={`w-7 h-7 rounded-full bg-[#bfdbfe] border-2 transition-transform ${menuDisplayColor === "bg-blue-200/80" ? "border-black" : "border-transparent"}`}
-              />
-              <button
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => applyHighlight("bg-pink-200/80")}
-                className={`w-7 h-7 rounded-full bg-[#fbcfe8] border-2 transition-transform ${menuDisplayColor === "bg-pink-200/80" ? "border-black" : "border-transparent"}`}
-              />
-              <div className="w-[1px] h-6 bg-gray-200 mx-1" />
+              {[
+                ["bg-yellow-200/80", "#fde68a", "Yellow"],
+                ["bg-blue-200/80", "#bfdbfe", "Blue"],
+                ["bg-pink-200/80", "#fbcfe8", "Pink"],
+              ].map(([cls, hex, name]) => (
+                <button
+                  key={cls}
+                  type="button"
+                  aria-label={`Highlight ${name.toLowerCase()}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyHighlight(cls)}
+                  className="h-7 w-7 rounded-full transition-transform active:scale-90"
+                  style={{
+                    background: hex,
+                    boxShadow:
+                      menuDisplayColor === cls
+                        ? "0 0 0 2px #fff, 0 0 0 4px var(--mp-ink)"
+                        : "inset 0 0 0 1px rgba(0,0,0,0.06)",
+                  }}
+                />
+              ))}
+              <span className="mx-1 h-6 w-px bg-[var(--mp-line)]" />
               <div className="relative">
                 <button
+                  type="button"
+                  aria-label="Underline"
                   onMouseDown={(e) => e.stopPropagation()}
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowUnderlineSubmenu((v) => !v);
                   }}
-                  className="p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
+                  className="grid h-8 w-8 place-items-center rounded-full text-[var(--mp-muted)] hover:bg-[var(--mp-panel)]"
                 >
-                  <UnderlineIcon size={18} />
+                  <UnderlineIcon size={17} />
                 </button>
                 {showUnderlineSubmenu && (
                   <div
                     onMouseDown={(e) => e.stopPropagation()}
-                    className="absolute top-10 left-1/2 -translate-x-1/2 bg-white dark:bg-gray-800 rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-gray-100 dark:border-gray-700 py-1 w-16 z-50 flex flex-col items-center"
+                    className="absolute left-1/2 top-10 z-50 flex w-20 -translate-x-1/2 flex-col items-center rounded-2xl bg-white py-1 shadow-[0_0_0_1px_var(--mp-line),0_12px_32px_-12px_rgba(18,18,18,0.3)]"
                   >
+                    {(["solid", "dashed", "dotted"] as const).map((style) => (
+                      <button
+                        key={style}
+                        type="button"
+                        aria-label={`Underline ${style}`}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => applyUnderlineStyle(style)}
+                        className="flex w-full items-center justify-center rounded-lg py-2.5 hover:bg-[var(--mp-panel)]"
+                      >
+                        <span
+                          className="border-b-2 border-[var(--mp-ink-2)] px-1 font-serif text-base leading-none"
+                          style={{ borderBottomStyle: style }}
+                        >
+                          U
+                        </span>
+                      </button>
+                    ))}
                     <button
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => applyUnderlineStyle("solid")}
-                      className="w-full py-2.5 flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg"
-                    >
-                      <span className="text-base font-serif border-b-2 border-gray-700 dark:border-gray-300 leading-none px-1">
-                        U
-                      </span>
-                    </button>
-                    <button
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => applyUnderlineStyle("dashed")}
-                      className="w-full py-2.5 flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg"
-                    >
-                      <span className="text-base font-serif border-b-2 border-dashed border-gray-700 dark:border-gray-300 leading-none px-1">
-                        U
-                      </span>
-                    </button>
-                    <button
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => applyUnderlineStyle("dotted")}
-                      className="w-full py-2.5 flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg"
-                    >
-                      <span className="text-base font-serif border-b-2 border-dotted border-gray-700 dark:border-gray-300 leading-none px-1">
-                        U
-                      </span>
-                    </button>
-                    <div className="w-8 h-px bg-gray-100 dark:bg-gray-700 my-1" />
-                    <button
+                      type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => applyUnderlineStyle("none")}
-                      className="w-full py-2 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg"
+                      className="w-full rounded-lg py-2 text-xs text-[var(--mp-muted)] hover:bg-[var(--mp-panel)]"
                     >
                       None
                     </button>
@@ -1641,946 +1737,488 @@ export default function PracticeTestPage() {
                 )}
               </div>
               <button
+                type="button"
+                aria-label="Copy selection"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   const text = currentSelection?.toString() || "";
-                  navigator.clipboard.writeText(text).catch((err) => {
-                    console.error("Clipboard write failed:", err);
-                  });
+                  navigator.clipboard.writeText(text).catch(() => {});
                   setHighlightMenu({ visible: false, x: 0, y: 0 });
                 }}
-                className="p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
+                className="grid h-8 w-8 place-items-center rounded-full text-[var(--mp-muted)] hover:bg-[var(--mp-panel)]"
               >
-                <Copy size={18} />
+                <Copy size={17} />
               </button>
               <button
+                type="button"
+                aria-label="Clear highlights"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   clearHighlights();
                   cleanupSelectionAndMenu();
                 }}
-                className="p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
+                className="grid h-8 w-8 place-items-center rounded-full text-[var(--mp-muted)] hover:bg-[var(--mp-panel)]"
               >
-                <Trash2 size={18} />
+                <Trash2 size={17} />
               </button>
             </div>
           )}
 
           <style>{`
-            .dsat-highlight {
-              cursor: pointer;
-              transition: opacity 0.15s ease;
-            }
-            .dsat-highlight:hover {
-              opacity: 0.6;
-            }
+            .dsat-highlight { cursor: pointer; transition: opacity 0.15s ease; }
+            .dsat-highlight:hover { opacity: 0.6; }
           `}</style>
 
-          <header className="flex flex-wrap items-center justify-between gap-y-2 px-4 sm:px-6 py-3 sm:py-2.5 shrink-0 bg-white dark:bg-gray-900 z-40 relative border-b-2 border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-3 sm:gap-6 w-auto sm:w-1/3 relative">
+          {/* Top bar, as in a Question Rush session. */}
+          <header className="relative z-40 shrink-0 border-b border-[var(--mp-line)] bg-white/85 px-4 backdrop-blur-xl sm:px-6">
+            <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-2 sm:gap-3">
               <button
+                type="button"
                 onClick={handleGoBack}
-                className="flex items-center gap-1.5 text-base sm:text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-gray-200 transition-colors"
+                aria-label="Leave the test"
+                className="mp-press grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--mp-panel)] text-[var(--mp-muted)] outline-none hover:text-[var(--mp-ink)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
               >
-                <ChevronLeft
-                  size={18}
-                  strokeWidth={2}
-                  className="w-[18px] h-[18px] sm:w-[16px] sm:h-[16px]"
-                />{" "}
-                Go back
+                <X className="h-4 w-4" />
               </button>
-              <div className="relative">
+              <div className="relative min-w-0 flex-1">
                 <button
+                  type="button"
                   onClick={() => setShowDirections(!showDirections)}
-                  className="directions-btn flex items-center gap-1.5 text-base sm:text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-gray-200 transition-colors"
+                  aria-expanded={showDirections}
+                  className="directions-btn flex min-w-0 max-w-full items-center gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
                 >
-                  Directions{" "}
+                  <span className="truncate text-[15px] font-semibold tracking-[-0.015em]">
+                    <span className="hidden sm:inline">{isMath ? "Math" : "Reading and Writing"}, module {module}</span>
+                    <span className="sm:hidden">Module {module}</span>
+                  </span>
+                  <span className="shrink-0 text-[15px] font-medium text-[var(--mp-muted)]">
+                    &nbsp;{currentQuestionIndex + 1} of {questions.length}
+                  </span>
                   <ChevronDown
-                    size={16}
-                    strokeWidth={2}
-                    className="mt-0.5 w-[16px] h-[16px] sm:w-[14px] sm:h-[14px]"
+                    className={`h-4 w-4 shrink-0 text-[var(--mp-muted)] transition-transform ${showDirections ? "rotate-180" : ""}`}
                   />
                 </button>
                 {showDirections && (
-                  <div className="directions-menu absolute top-10 left-0 w-[90vw] max-w-[550px] bg-white dark:bg-gray-800 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 dark:border-gray-700 p-6 z-50 text-[15px] leading-relaxed text-gray-800 dark:text-gray-200">
-                    The questions in this section address a number of important
-                    reading and writing skills. Each question includes one or
-                    more passages, which may include a table or graph. Read each
-                    passage and question carefully, and then choose the best
-                    answer to the question based on the passage(s).
-                    <br />
-                    <br />
-                    All questions in this section are multiple-choice with four
-                    answer choices. Each question has a single best answer.
+                  <div className="directions-menu absolute left-0 top-11 z-50 w-[min(90vw,520px)] rounded-[22px] bg-white p-5 text-[14.5px] leading-relaxed text-[var(--mp-ink-2)] shadow-[0_0_0_1px_var(--mp-line),0_24px_48px_-24px_rgba(18,18,18,0.35)]">
+                    <p className="mb-1.5 text-[15px] font-semibold text-[var(--mp-ink)]">Directions</p>
+                    {isMath
+                      ? "The questions in this section address a number of important math skills. Use of a calculator is permitted for all questions. Unless otherwise indicated, all variables and expressions represent real numbers, and figures are drawn to scale."
+                      : "The questions in this section address a number of important reading and writing skills. Each question includes one or more passages, which may include a table or graph. Read each passage and question carefully, and then choose the best answer to the question based on the passage(s). All questions in this section are multiple-choice with four answer choices. Each question has a single best answer."}
                   </div>
                 )}
               </div>
-            </div>
 
-            <div className="order-3 sm:order-none flex flex-col items-center justify-center w-full sm:w-1/3 pt-2 sm:pt-0">
-              <div className="text-[20px] font-bold tracking-wide text-black dark:text-gray-100 mb-1.5 h-7 flex items-center">
-                {isTimerHidden ? (
-                  <Clock
-                    size={20}
-                    className="text-gray-400 dark:text-gray-500"
-                  />
-                ) : (
-                  formatTime(timeRemaining)
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsTimerPaused(!isTimerPaused)}
-                  className="w-9 h-9 flex items-center justify-center border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-full transition-colors"
-                >
-                  {isTimerPaused ? (
-                    <Play
-                      size={12}
-                      strokeWidth={2.5}
-                      className="text-gray-500 dark:text-gray-400 fill-gray-500 dark:fill-gray-400"
-                    />
-                  ) : (
-                    <Pause
-                      size={12}
-                      strokeWidth={2.5}
-                      className="text-gray-500 dark:text-gray-400 fill-gray-500 dark:fill-gray-400"
-                    />
-                  )}
-                </button>
-                <button
-                  onClick={() => setIsTimerHidden(!isTimerHidden)}
-                  className="px-3 py-0.5 border border-gray-200 dark:border-gray-600 rounded-full text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                >
-                  {isTimerHidden ? "Show" : "Hide"}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 sm:gap-3 w-auto sm:w-1/3 relative">
-              <button
-                onClick={() => setIsHighlightActive(!isHighlightActive)}
-                className={`flex flex-col items-center justify-center rounded-2xl px-5 py-1.5 transition-colors ${isHighlightActive ? "bg-cyan-100/50 text-cyan-400" : "text-gray-500 hover:text-black hover:bg-gray-50"}`}
+              <div
+                className="mp-chip shrink-0 tabular-nums"
+                style={{
+                  background: lowTime ? HUES.orange.t : "var(--mp-panel)",
+                  color: lowTime ? HUES.orange.d : "var(--mp-ink-2)",
+                }}
+                role="timer"
+                aria-label={`${Math.ceil(timeRemaining / 60)} minutes left`}
               >
-                <Highlighter
-                  size={16}
-                  strokeWidth={2.5}
-                  className={
-                    isHighlightActive ? "text-cyan-400" : "text-gray-500"
-                  }
-                />
-                <span
-                  className="text-[10px] font-bold tracking-wide mt-0.5"
-                  style={{ color: isHighlightActive ? "#2DD4BF" : "" }}
-                >
-                  Highlight
-                </span>
+                <Clock className="h-3.5 w-3.5" />
+                {isTimerHidden ? "Hidden" : formatTime(timeRemaining)}
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTimerPaused(!isTimerPaused)}
+                aria-label={isTimerPaused ? "Resume the timer" : "Pause the timer"}
+                className="mp-press hidden h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--mp-muted)] outline-none hover:bg-[var(--mp-panel)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] sm:grid"
+              >
+                {isTimerPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsTimerHidden(!isTimerHidden)}
+                className="mp-press hidden h-9 shrink-0 rounded-full px-3 text-[13px] font-semibold text-[var(--mp-muted)] outline-none hover:bg-[var(--mp-panel)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] md:block"
+              >
+                {isTimerHidden ? "Show time" : "Hide time"}
               </button>
 
-              <div className="relative">
+              <span className="mx-1 hidden h-6 w-px bg-[var(--mp-line)] md:block" />
+              {!isMath &&
+                toolButton(
+                  isHighlightActive,
+                  "Highlight",
+                  () => setIsHighlightActive(!isHighlightActive),
+                  <Highlighter className="h-4 w-4" />,
+                  "hidden md:inline-flex",
+                )}
+              {isMath &&
+                toolButton(
+                  showCalculator,
+                  "Calculator",
+                  () => setShowCalculator(!showCalculator),
+                  <CalculatorIcon className="h-4 w-4" />,
+                  "hidden md:inline-flex",
+                )}
+              <div className="relative shrink-0">
                 <button
+                  type="button"
                   onClick={() => setShowMoreMenu(!showMoreMenu)}
-                  className="more-btn flex flex-col items-center justify-center text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-2xl px-3 py-1.5 transition-colors"
+                  aria-label="More"
+                  aria-expanded={showMoreMenu}
+                  className="more-btn mp-press grid h-9 w-9 place-items-center rounded-full text-[var(--mp-muted)] outline-none hover:bg-[var(--mp-panel)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
                 >
-                  <MoreVertical size={16} strokeWidth={2.5} />
-                  <span className="text-[10px] font-bold tracking-wide mt-1">
-                    More
-                  </span>
+                  <MoreHorizontal className="h-5 w-5" />
                 </button>
                 {showMoreMenu && (
-                  <div className="more-menu absolute top-14 right-0 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-gray-100 dark:border-gray-700 py-2 z-50">
+                  <div className="more-menu absolute right-0 top-11 z-50 w-64 rounded-[20px] bg-white p-1.5 shadow-[0_0_0_1px_var(--mp-line),0_24px_48px_-24px_rgba(18,18,18,0.35)]">
                     <button
+                      type="button"
                       onClick={toggleFullscreen}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      className="flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-[14.5px] hover:bg-[var(--mp-panel)]"
                     >
                       {isFullscreen ? (
-                        <Minimize2
-                          size={18}
-                          className="text-gray-400 dark:text-gray-500"
-                        />
+                        <Minimize2 className="h-4 w-4 text-[var(--mp-muted)]" />
                       ) : (
-                        <Maximize2
-                          size={18}
-                          className="text-gray-400 dark:text-gray-500"
-                        />
+                        <Maximize2 className="h-4 w-4 text-[var(--mp-muted)]" />
                       )}
-                      {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                    </button>
-                    <button className="w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                      <Command
-                        size={18}
-                        className="text-gray-400 dark:text-gray-500"
-                      />{" "}
-                      Keyboard shortcuts
+                      {isFullscreen ? "Exit full screen" : "Full screen"}
                     </button>
                     <button
-                      onClick={toggleDarkMode}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      type="button"
+                      onClick={() => {
+                        copyCurrentQuestion();
+                        setShowMoreMenu(false);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-[14.5px] hover:bg-[var(--mp-panel)]"
                     >
-                      <Moon
-                        size={18}
-                        className="text-gray-400 dark:text-gray-500"
-                      />{" "}
-                      Switch to
-                      {isDarkMode ? " light mode" : " dark mode"}
+                      <Copy className="h-4 w-4 text-[var(--mp-muted)]" />
+                      Copy question
                     </button>
-                    <button className="w-full flex items-center gap-3 px-4 py-3 text-[15px] text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                      <AlertCircle
-                        size={18}
-                        className="text-gray-400 dark:text-gray-500"
-                      />{" "}
-                      Bug Report
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 ml-2">
-                <div className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-white">
-                  <span className="text-sm font-semibold text-gray-700">
-                    #{currentQuestion?.question_id || "N/A"}
-                  </span>
-                </div>
-                {currentQuestion?.difficulty && (
-                  <div className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-white">
-                    <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                      {currentQuestion.difficulty}
-                    </span>
+                    <div className="mt-1 border-t border-[var(--mp-line)] px-3 pb-1.5 pt-2.5 text-[12.5px] leading-relaxed text-[var(--mp-muted)]">
+                      Question {currentQuestion.question_id}
+                      <br />A to D to choose, arrow keys to move.
+                    </div>
                   </div>
                 )}
               </div>
             </div>
+
+            {/* One segment per question: answered, marked, current. */}
+            <ol className="mx-auto flex max-w-[1400px] gap-1 pb-3" aria-label="Questions">
+              {questions.map((q, i) => {
+                const isCurrent = i === currentQuestionIndex;
+                const answered = Boolean(selectedAnswers[i]);
+                const marked = markedQuestions.has(q.question_id);
+                return (
+                  <li key={q.question_id ?? i} className="relative flex-1">
+                    <button
+                      type="button"
+                      onClick={() => goToQuestion(i)}
+                      aria-label={`Question ${i + 1}${answered ? ", answered" : ""}${marked ? ", marked for review" : ""}`}
+                      aria-current={isCurrent ? "step" : undefined}
+                      className="group block w-full py-1.5 outline-none"
+                    >
+                      <span
+                        className={`block h-1.5 rounded-full transition-[background-color,transform] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[var(--mp-blue)] ${isCurrent ? "scale-y-[1.6]" : ""}`}
+                        style={{
+                          background: isCurrent
+                            ? "var(--mp-ink)"
+                            : marked
+                              ? HUES.yellow.c
+                              : answered
+                                ? sectionHue.c
+                                : "rgba(18,18,18,0.1)",
+                        }}
+                      />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </header>
 
-          <main className="flex flex-col flex-1 min-h-0 overflow-auto md:overflow-hidden relative">
-            <div className="w-full flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
-              {isMath ? (
-                // Math: question pane + full-height calculator pane
-                <div className="flex flex-1 min-h-0 w-full bg-white dark:bg-gray-900">
-                  {/* Question pane */}
-                  <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
-                    {/* Toolbar */}
-                    <div className="sticky top-0 z-10 px-6 md:px-8 py-3 bg-white dark:bg-gray-900 w-full max-w-3xl mx-auto">
-                      <div className="flex items-center justify-between gap-2 bg-gray-100 dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-full px-2 py-1.5">
-                        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-                          <div className="bg-black text-white w-8 h-8 rounded-full text-[15px] font-bold flex items-center justify-center shrink-0">
-                            {currentQuestionIndex + 1}
-                          </div>
-                          <button
-                            onClick={toggleMarkForReview}
-                            className={`flex items-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-full border-2 whitespace-nowrap transition-colors ${
-                              markedQuestions.has(currentQuestion.question_id)
-                                ? "bg-gray-900 border-gray-900 text-white"
-                                : "border-transparent text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                            }`}
-                          >
-                            <Bookmark
-                              size={16}
-                              strokeWidth={2.5}
-                              className={
-                                markedQuestions.has(currentQuestion.question_id)
-                                  ? "text-white fill-white"
-                                  : "text-gray-600"
-                              }
-                            />
-                            <span className="hidden sm:inline">
-                              Mark for Review
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Copy question"
-                            onClick={copyCurrentQuestion}
-                            className="w-9 h-9 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 border-2 border-transparent hover:border-gray-300 dark:hover:border-gray-600 transition-colors rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
-                          >
-                            <Copy size={16} strokeWidth={2} />
-                          </button>
-                        </div>
+          {/* Question meta and tools. */}
+          <div className="mx-auto flex w-full max-w-[1400px] shrink-0 flex-wrap items-center gap-2 px-4 pt-5 sm:px-6">
+            <span className="mp-chip" style={{ background: sectionHue.t, color: sectionHue.d }}>
+              <span className="h-2 w-2 rounded-full" style={{ background: sectionHue.c }} />
+              Question {currentQuestionIndex + 1}
+            </span>
+            {currentQuestion.skill && (
+              <span className="hidden text-[13px] text-[var(--mp-muted)] sm:inline">
+                {currentQuestion.skill}
+              </span>
+            )}
+            <span className="ml-auto flex items-center gap-1.5">
+              {toolButton(
+                isMarked,
+                isMarked ? "Marked" : "Mark for review",
+                toggleMarkForReview,
+                <Bookmark className={`h-4 w-4 ${isMarked ? "fill-current" : ""}`} />,
+              )}
+              {toolButton(
+                isCrossOutMode,
+                "Cross out",
+                () => setIsCrossOutMode(!isCrossOutMode),
+                <span className="relative grid h-4 w-4 place-items-center text-[11px] font-bold">
+                  S
+                  <span className="absolute h-[1.5px] w-4 -rotate-45 bg-current" />
+                </span>,
+              )}
+            </span>
+          </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            onClick={() => setIsCrossOutMode(!isCrossOutMode)}
-                            className={`w-9 h-9 rounded-full flex items-center justify-center relative border-2 transition-colors ${
-                              isCrossOutMode
-                                ? "bg-sky-400 border-sky-500 text-white"
-                                : "border-transparent text-gray-900 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                            }`}
-                          >
-                            <span className="font-sans font-bold text-xs">
-                              S
-                            </span>
-                            <div className="absolute w-[16px] h-[1.5px] bg-current -rotate-45" />
-                          </button>
-                          <button
-                            onClick={() => setShowCalculator(!showCalculator)}
-                            className={`px-3 py-1.5 rounded-full border-2 text-sm font-semibold transition-colors ${
-                              showCalculator
-                                ? "bg-sky-400 border-sky-500 text-white"
-                                : "border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                            }`}
-                          >
-                            Calculator
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Question content */}
-                    <div
-                      className={`${showCalculator ? "" : "mx-auto"} px-6 md:px-8 pb-8 pt-2 w-full max-w-3xl`}
-                    >
-                      {isQuestionLoading ? (
-                        <QuestionSkeletonBlock />
-                      ) : (
-                        <>
-                          <div className="mb-6 text-[17px] sm:text-[19px] font-serif text-[#1C1C1E] dark:text-gray-100 leading-relaxed">
-                            {currentQuestion.question}
-                          </div>
-
-                          {graphicsBlock}
-                          {tableBlock}
-
-                          {currentQuestion.choices &&
-                          Object.keys(currentQuestion.choices).length > 0 ? (
-                            <div className="space-y-3">
-                              {Object.entries(currentQuestion.choices).map(
-                                ([key, value]) => {
-                                  const isSelected =
-                                    answerForCurrentQuestion === key;
-                                  const isHighlighted =
-                                    highlightedAnswer === key ||
-                                    (isSelected && !isCurrentAnswerChecked);
-                                  const isEliminated =
-                                    eliminatedChoices.has(key);
-                                  const isPreviouslyWrong =
-                                    wrongAnswerChoices[
-                                      currentQuestion.question_id
-                                    ]?.includes(key) ?? false;
-                                  const isCorrectOption =
-                                    isCorrectAnswerLocked &&
-                                    key === currentQuestion.correct_answer;
-
-                                  const borderClass = isPreviouslyWrong
-                                    ? "border-red-500"
-                                    : isCorrectOption
-                                      ? "border-green-500"
-                                      : isHighlighted
-                                        ? "border-sky-500"
-                                        : isEliminated
-                                          ? "border-gray-300 bg-gray-50/40"
-                                          : "border-gray-600 hover:border-gray-900";
-                                  const bgClass = isPreviouslyWrong
-                                    ? "bg-red-50 dark:bg-red-900/20"
-                                    : isCorrectOption
-                                      ? "bg-green-50 dark:bg-green-900/20"
-                                      : "bg-white dark:bg-gray-800";
-                                  const textClass = isEliminated
-                                    ? "text-gray-400 line-through"
-                                    : "text-[#1C1C1E] dark:text-gray-100";
-
-                                  return (
-                                    <div
-                                      key={key}
-                                      onClick={() => handleAnswerHighlight(key)}
-                                      className={`group relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition-[border-color,background-color,box-shadow] duration-160 min-w-0 ${isCorrectAnswerLocked ? "cursor-default" : "cursor-pointer"} ${borderClass} ${bgClass}`}
-                                    >
-                                      <div
-                                        className={`flex items-center justify-center w-7 h-7 rounded-full shrink-0 text-sm font-bold font-sans ${
-                                          isCorrectOption
-                                            ? "bg-green-600 text-white"
-                                            : isPreviouslyWrong
-                                              ? "bg-red-600 text-white"
-                                              : isHighlighted
-                                                ? "bg-sky-500 text-white"
-                                                : isSelected
-                                                  ? "bg-black text-white"
-                                                  : isEliminated
-                                                    ? "border-2 border-gray-300 text-gray-400"
-                                                    : "border-2 border-gray-600 text-[#1C1C1E] dark:text-gray-100"
-                                        }`}
-                                      >
-                                        {isCorrectOption ? (
-                                          <Check size={16} strokeWidth={3} />
-                                        ) : isPreviouslyWrong ? (
-                                          <X size={16} strokeWidth={3} />
-                                        ) : (
-                                          key
-                                        )}
-                                      </div>
-
-                                      {currentQuestion.choice_graphics?.[
-                                        key
-                                      ] ? (
-                                        <img
-                                          src={
-                                            currentQuestion.choice_graphics[key]
-                                          }
-                                          alt={`Choice ${key}`}
-                                          className="h-auto max-w-full"
-                                        />
-                                      ) : (
-                                        <span
-                                          className={`text-[17px] sm:text-[19px] font-serif leading-relaxed flex-1 min-w-0 ${textClass}`}
-                                        >
-                                          {value}
-                                        </span>
-                                      )}
-
-                                      {isHighlighted &&
-                                        !isPreviouslyWrong &&
-                                        !isCorrectAnswerLocked && (
-                                          <button
-                                            type="button"
-                                            onClick={(event) => {
-                                              event.stopPropagation();
-                                              checkCurrentAnswer();
-                                            }}
-                                            className="flex items-center justify-center px-4 py-2 shrink-0 bg-sky-500 hover:bg-sky-600 border-2 border-sky-600 rounded-full transition-colors ml-2 text-white text-sm font-semibold"
-                                          >
-                                            Check
-                                          </button>
-                                        )}
-
-                                      {isCrossOutMode && (
-                                        <button
-                                          onClick={(e) =>
-                                            toggleElimination(e, key)
-                                          }
-                                          className="flex items-center justify-center w-9 h-9 shrink-0 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full ml-2"
-                                        >
-                                          <div className="relative flex items-center justify-center w-6 h-6 rounded-full border-2 border-gray-500 text-gray-600 text-[11px] font-bold font-sans">
-                                            {key}
-                                            <div className="absolute w-full h-[1.5px] bg-current -rotate-45" />
-                                          </div>
-                                        </button>
-                                      )}
-                                    </div>
-                                  );
-                                },
-                              )}
-                            </div>
-                          ) : (
-                            <div className="p-6 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                              <p className="text-gray-600 dark:text-gray-400">
-                                Enter your answer below.
-                              </p>
-                              <input
-                                value={
-                                  selectedAnswers[currentQuestionIndex] ?? ""
-                                }
-                                onChange={(e) =>
-                                  handleAnswerSelect(e.target.value)
-                                }
-                                placeholder="Enter your answer"
-                                className="mt-4 w-full max-w-xs p-4 rounded border-2 border-gray-300 font-mono text-xl text-center dark:bg-gray-900"
-                              />
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Calculator pane: full height, no padding */}
-                  <AnimatePresence>
-                    {showCalculator && (
-                      <motion.aside
-                        initial={{ width: 0, opacity: 0 }}
-                        animate={{ width: "50%", opacity: 1 }}
-                        exit={{ width: 0, opacity: 0 }}
-                        transition={{ duration: 0.25, ease: "easeInOut" }}
-                        className="hidden md:flex flex-col shrink-0 border-l-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden"
+          <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 pb-28 pt-4 sm:px-6 md:min-h-0 md:pb-4">
+            {isMath ? (
+              <div
+                className={`grid min-h-0 flex-1 gap-4 ${showCalculator ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}
+              >
+                <div className={`min-h-0 md:overflow-y-auto ${showCalculator ? "" : "mx-auto w-full max-w-[760px]"}`}>
+                  {isQuestionLoading ? (
+                    <QuestionSkeletonBlock />
+                  ) : (
+                    <>
+                      <section
+                        aria-label="Question"
+                        className="mp-card !bg-white !p-6 shadow-[0_0_0_1px_var(--mp-line)] md:!p-8"
+                        ref={questionRef}
                       >
-                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-200 dark:border-gray-700 shrink-0">
-                          <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                            Graphing Calculator
-                          </h3>
-                          <button
-                            onClick={() => setShowCalculator(false)}
-                            className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
-                          >
-                            <X
-                              size={18}
-                              className="text-gray-600 dark:text-gray-400"
-                            />
-                          </button>
+                        <div className="font-serif text-[17px] leading-[1.7] text-[#1c1c1e] sm:text-[18.5px]">
+                          {currentQuestion.question}
                         </div>
-                        <div className="flex-1 min-h-0">
-                          <DesmosCalculator />
-                        </div>
-                      </motion.aside>
-                    )}
-                  </AnimatePresence>
+                        {graphicsBlock}
+                        {tableBlock}
+                      </section>
+                      <div className="mt-4">{choiceList}</div>
+                    </>
+                  )}
                 </div>
-              ) : (
-                // Reading & Writing: Split pane layout
-                <>
-                  <div
-                    style={
-                      !isMobile ? { width: `${leftPaneWidth}%` } : undefined
-                    }
-                    className={`passage-content w-full md:w-auto shrink-0 md:shrink p-6 sm:p-8 md:p-10 overflow-y-auto md:overflow-y-auto bg-white dark:bg-gray-900 ${isHighlightActive ? "cursor-text" : "cursor-default"}`}
-                    onMouseUp={handleTextSelection}
-                    onClick={handleWordDoubleClick}
-                  >
-                    {isQuestionLoading ? (
-                      <PassageSkeletonBlock />
-                    ) : (
-                      <div
-                        ref={passageRef}
-                        className="max-w-3xl mx-auto md:mx-0 text-[17px] sm:text-[19px] leading-[1.7] text-[#1C1C1E] dark:text-gray-100 font-serif"
-                      >
-                        {memoizedPassage && (
-                          <div className="mb-6">{memoizedPassage}</div>
-                        )}
-                        {currentQuestion.has_graphic &&
-                          currentQuestion.graphics &&
-                          currentQuestion.graphics.length > 0 && (
-                            <div className="my-4">
-                              {currentQuestion.graphics.map((graphic, idx) => {
-                                const zoom = imageZoomLevels[idx] ?? 100;
-                                const imagePath =
-                                  typeof graphic === "string"
-                                    ? graphic
-                                    : graphic.image_path;
-                                return (
-                                  <div
-                                    key={idx}
-                                    className="mb-6 flex items-start gap-3"
-                                  >
-                                    {imagePath && (
-                                      <div className="flex-1 min-w-0 overflow-auto">
-                                        <img
-                                          src={imagePath}
-                                          alt="Question graphic"
-                                          style={{ width: `${zoom}%` }}
-                                          className="h-auto rounded-lg border border-gray-200 transition-[width] duration-150"
-                                          onError={(e) => {
-                                            (
-                                              e.target as HTMLImageElement
-                                            ).style.display = "none";
-                                          }}
-                                        />
-                                      </div>
-                                    )}
-                                    <div className="flex flex-col gap-2 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => adjustImageZoom(idx, 20)}
-                                        disabled={zoom >= 200}
-                                        aria-label="Zoom in"
-                                        className="w-9 h-9 flex items-center justify-center border-2 border-gray-200 hover:bg-gray-50 rounded-full transition-colors disabled:opacity-40 disabled:hover:bg-transparent text-gray-600"
-                                      >
-                                        <ZoomIn size={16} strokeWidth={2} />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          adjustImageZoom(idx, -20)
-                                        }
-                                        disabled={zoom <= 50}
-                                        aria-label="Zoom out"
-                                        className="w-9 h-9 flex items-center justify-center border-2 border-gray-200 hover:bg-gray-50 rounded-full transition-colors disabled:opacity-40 disabled:hover:bg-transparent text-gray-600"
-                                      >
-                                        <ZoomOut size={16} strokeWidth={2} />
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
+                <AnimatePresence>
+                  {showCalculator && (
+                    <motion.aside
+                      initial={{ opacity: 0, x: 16 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 16 }}
+                      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                      className="hidden min-h-[520px] flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_var(--mp-line)] md:flex"
+                    >
+                      <div className="flex shrink-0 items-center justify-between border-b border-[var(--mp-line)] px-4 py-2.5">
+                        <p className="text-[14px] font-semibold">Desmos calculator</p>
+                        <button
+                          type="button"
+                          onClick={() => setShowCalculator(false)}
+                          aria-label="Close the calculator"
+                          className="grid h-8 w-8 place-items-center rounded-full text-[var(--mp-muted)] hover:bg-[var(--mp-panel)]"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
-                    )}
-                  </div>
-
-                  {isMobile ? (
-                    <div className="h-px w-full bg-gray-200 dark:bg-gray-700 shrink-0" />
+                      <div className="min-h-0 flex-1">
+                        <DesmosCalculator />
+                      </div>
+                    </motion.aside>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
+                <section
+                  aria-label="Passage"
+                  className={`passage-content mp-card !bg-white !p-6 shadow-[0_0_0_1px_var(--mp-line)] md:!p-8 lg:max-h-full lg:self-start lg:overflow-y-auto ${isHighlightActive ? "cursor-text" : ""}`}
+                  onMouseUp={handleTextSelection}
+                  onClick={handleWordDoubleClick}
+                >
+                  {isQuestionLoading ? (
+                    <PassageSkeletonBlock />
                   ) : (
                     <div
-                      role="separator"
-                      aria-orientation="vertical"
-                      className="group hidden md:flex w-3 relative flex-col items-center justify-center shrink-0 z-10 cursor-col-resize"
-                      onMouseDown={handleMouseDown}
+                      ref={passageRef}
+                      className="font-serif text-[17px] leading-[1.7] text-[#1c1c1e] sm:text-[18.5px]"
                     >
-                      <div
-                        className={`absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 transition-colors ${isResizing ? "bg-sky-400" : "bg-gray-200 dark:bg-gray-700 group-hover:bg-gray-300 dark:group-hover:bg-gray-600"}`}
-                      />
-                      <div
-                        className={`relative w-2 h-10 rounded-full transition-colors ${isResizing ? "bg-sky-400" : "bg-gray-300 dark:bg-gray-600 group-hover:bg-gray-400 dark:group-hover:bg-gray-500"}`}
-                      />
+                      {memoizedPassage && <div>{memoizedPassage}</div>}
+                      {currentQuestion.has_graphic &&
+                        currentQuestion.graphics?.length > 0 &&
+                        currentQuestion.graphics.map((graphic: any, idx: number) => {
+                          const zoom = imageZoomLevels[idx] ?? 100;
+                          const imagePath =
+                            typeof graphic === "string" ? graphic : graphic.image_path;
+                          return imagePath ? (
+                            <div key={idx} className="mt-6 flex items-start gap-3">
+                              <div className="min-w-0 flex-1 overflow-auto">
+                                <img
+                                  src={imagePath}
+                                  alt="Question graphic"
+                                  style={{ width: `${zoom}%` }}
+                                  className="h-auto rounded-[12px] transition-[width] duration-150"
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).style.display = "none";
+                                  }}
+                                />
+                              </div>
+                              <div className="flex shrink-0 flex-col gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => adjustImageZoom(idx, 20)}
+                                  disabled={zoom >= 200}
+                                  aria-label="Zoom in"
+                                  className="grid h-9 w-9 place-items-center rounded-full bg-[var(--mp-panel)] text-[var(--mp-ink-2)] disabled:opacity-40"
+                                >
+                                  <ZoomIn className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => adjustImageZoom(idx, -20)}
+                                  disabled={zoom <= 50}
+                                  aria-label="Zoom out"
+                                  className="grid h-9 w-9 place-items-center rounded-full bg-[var(--mp-panel)] text-[var(--mp-ink-2)] disabled:opacity-40"
+                                >
+                                  <ZoomOut className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+                          ) : null;
+                        })}
                     </div>
                   )}
+                </section>
 
-                  <div
-                    style={
-                      !isMobile
-                        ? {
-                            width: `${100 - leftPaneWidth}%`,
-                          }
-                        : undefined
-                    }
-                    className="w-full md:w-auto bg-white dark:bg-gray-900 flex flex-col relative overflow-auto md:overflow-hidden"
-                  >
-                    <div className="px-6 md:px-8 py-3 bg-white dark:bg-gray-900 sticky top-0 z-10">
-                      <div className="flex items-center justify-between gap-2 bg-gray-100 dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-full px-2 py-1.5">
-                        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-                          <div className="bg-black text-white w-8 h-8 rounded-full text-[15px] font-bold flex items-center justify-center shrink-0">
-                            {currentQuestionIndex + 1}
-                          </div>
-
-                          <button
-                            onClick={toggleMarkForReview}
-                            className={`flex items-center gap-2 text-sm font-semibold transition-colors px-3 py-1.5 rounded-full border-2 whitespace-nowrap ${markedQuestions.has(currentQuestion.question_id) ? "bg-gray-900 dark:bg-gray-700 border-gray-900 dark:border-gray-600 text-white" : "border-transparent text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-700"}`}
-                          >
-                            <Bookmark
-                              size={16}
-                              strokeWidth={2.5}
-                              className={
-                                markedQuestions.has(currentQuestion.question_id)
-                                  ? "text-white fill-white shrink-0"
-                                  : "text-gray-600 shrink-0"
-                              }
-                            />
-                            <span className="hidden sm:inline">
-                              Mark for Review
-                            </span>
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            onClick={copyCurrentQuestion}
-                            className="w-9 h-9 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 border-2 border-transparent hover:border-gray-300 dark:hover:border-gray-600 transition-colors rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
-                          >
-                            <Copy size={16} strokeWidth={2} />
-                          </button>
-
-                          <button
-                            onClick={() => setIsCrossOutMode(!isCrossOutMode)}
-                            className={`w-9 h-9 rounded-full flex items-center justify-center relative border-2 transition-colors ${isCrossOutMode ? "bg-sky-400 border-sky-500 text-white" : "border-transparent text-gray-900 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-700"}`}
-                          >
-                            <span className="font-sans font-bold text-xs">
-                              S
-                            </span>
-                            <div className="absolute w-[16px] h-[1.5px] bg-current -rotate-45" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div
-                      ref={questionRef}
-                      className={`p-5 sm:p-6 md:p-8 pt-5 sm:pt-6 pb-6 overflow-y-auto flex-1 ${isHighlightActive ? "cursor-text" : "cursor-default"}`}
-                      onMouseUp={handleTextSelection}
-                      onClick={handleWordDoubleClick}
-                    >
-                      {isQuestionLoading ? (
-                        <QuestionSkeletonBlock />
-                      ) : (
-                        <div className="max-w-3xl mx-auto md:mx-0">
-                          {(currentQuestion.prompt ||
-                            currentQuestion.question) && (
-                            <div className="mb-6 text-[17px] sm:text-[19px] font-serif text-[#1C1C1E] dark:text-gray-100 leading-relaxed">
-                              {currentQuestion.prompt ||
-                                currentQuestion.question}
-                            </div>
-                          )}
-
-                          {currentQuestion.choices &&
-                          Object.keys(currentQuestion.choices).length > 0 ? (
-                            <div className="space-y-3">
-                              {Object.entries(currentQuestion.choices).map(
-                                ([key, value]) => {
-                                  const isSelected =
-                                    answerForCurrentQuestion === key;
-                                  const isHighlighted =
-                                    highlightedAnswer === key ||
-                                    (isSelected && !isCurrentAnswerChecked);
-                                  const isEliminated =
-                                    eliminatedChoices.has(key);
-                                  const isPreviouslyWrong =
-                                    wrongAnswerChoices[
-                                      currentQuestion.question_id
-                                    ]?.includes(key) ?? false;
-                                  const isCorrectOption =
-                                    isCorrectAnswerLocked &&
-                                    key === currentQuestion.correct_answer;
-
-                                  let borderClass = "border-gray-400";
-                                  let bgClass = "bg-white dark:bg-gray-800";
-                                  let textClass = isEliminated
-                                    ? "text-gray-400 dark:text-gray-500 line-through"
-                                    : "text-[#1C1C1E] dark:text-gray-100";
-
-                                  if (isPreviouslyWrong) {
-                                    borderClass = "border-red-500";
-                                    bgClass = "bg-red-50 dark:bg-red-900/20";
-                                  } else if (isCorrectOption) {
-                                    borderClass = "border-green-500";
-                                    bgClass =
-                                      "bg-green-50 dark:bg-green-900/20";
-                                  } else if (isHighlighted) {
-                                    borderClass = "border-sky-500";
-                                    bgClass = "bg-white dark:bg-gray-800";
-                                  } else if (!isEliminated) {
-                                    borderClass =
-                                      "border-gray-600 hover:border-gray-900";
-                                  } else {
-                                    borderClass =
-                                      "border-gray-300 bg-gray-50/40";
-                                  }
-
-                                  return (
-                                    <div
-                                      key={key}
-                                      onClick={() => handleAnswerHighlight(key)}
-                                      className={`group relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition-[border-color,background-color,box-shadow] duration-160 ${borderClass} ${bgClass} min-w-0 ${isCorrectAnswerLocked ? "cursor-default" : "cursor-pointer"}`}
-                                    >
-                                      <div
-                                        className={`flex items-center justify-center w-7 h-7 rounded-full shrink-0 text-sm font-bold font-sans transition-colors ${
-                                          isCorrectOption
-                                            ? "bg-green-600 text-white"
-                                            : isPreviouslyWrong
-                                              ? "bg-red-600 text-white"
-                                              : isHighlighted
-                                                ? "bg-sky-500 text-white"
-                                                : isSelected
-                                                  ? "bg-black text-white"
-                                                  : isEliminated
-                                                    ? "border-2 border-gray-300 text-gray-400"
-                                                    : "border-2 border-gray-600 text-[#1C1C1E] dark:text-gray-100"
-                                        }`}
-                                      >
-                                        {isCorrectOption ? (
-                                          <Check size={16} strokeWidth={3} />
-                                        ) : isPreviouslyWrong ? (
-                                          <X size={16} strokeWidth={3} />
-                                        ) : (
-                                          key
-                                        )}
-                                      </div>
-
-                                      {currentQuestion.choice_graphics?.[
-                                        key
-                                      ] ? (
-                                        <img
-                                          src={
-                                            currentQuestion.choice_graphics[key]
-                                          }
-                                          alt={`Choice ${key}`}
-                                          className="h-auto max-w-full"
-                                        />
-                                      ) : (
-                                        <span
-                                          className={`text-[17px] sm:text-[19px] font-serif leading-relaxed flex-1 min-w-0 ${textClass}`}
-                                        >
-                                          {value}
-                                        </span>
-                                      )}
-
-                                      {isHighlighted &&
-                                        !isPreviouslyWrong &&
-                                        !isCorrectAnswerLocked && (
-                                          <button
-                                            type="button"
-                                            onClick={(event) => {
-                                              event.stopPropagation();
-                                              checkCurrentAnswer();
-                                            }}
-                                            className="flex items-center justify-center px-4 py-2 shrink-0 bg-sky-500 hover:bg-sky-600 border-2 border-sky-600 rounded-full transition-colors ml-2 text-white text-sm font-semibold"
-                                          >
-                                            Check
-                                          </button>
-                                        )}
-
-                                      {isCrossOutMode && (
-                                        <button
-                                          onClick={(e) =>
-                                            toggleElimination(e, key)
-                                          }
-                                          className="flex items-center justify-center w-9 h-9 shrink-0 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors relative ml-2"
-                                        >
-                                          <div
-                                            className={`relative flex items-center justify-center w-6 h-6 rounded-full border-2 text-[11px] font-bold font-sans ${isEliminated ? "border-gray-400 dark:border-gray-600 text-gray-400 dark:text-gray-500" : "border-gray-500 dark:border-gray-400 text-gray-600 dark:text-gray-300 group-hover:border-gray-800 dark:group-hover:border-gray-300 group-hover:text-gray-800 dark:group-hover:text-gray-200"}`}
-                                          >
-                                            {key}
-                                            <div className="absolute w-full h-[1.5px] bg-current -rotate-45" />
-                                          </div>
-                                        </button>
-                                      )}
-                                    </div>
-                                  );
-                                },
-                              )}
-                            </div>
-                          ) : (
-                            <div className="p-6 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                              <p className="text-gray-600 dark:text-gray-400">
-                                This is a student-produced response question.
-                                Enter your answer in the grid provided.
-                              </p>
-                              <input
-                                value={
-                                  selectedAnswers[currentQuestionIndex] ?? ""
-                                }
-                                onChange={(e) =>
-                                  handleAnswerSelect(e.target.value)
-                                }
-                                placeholder="Enter your answer"
-                                className="mt-4 w-full max-w-xs p-4 rounded border-2 border-gray-300 font-mono text-xl text-center dark:bg-gray-900"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          </main>
-
-          <footer className="flex flex-wrap items-center justify-between gap-y-2 px-4 sm:px-6 py-2.5 sm:py-3 border-t-2 border-gray-200 dark:border-gray-700 shrink-0 bg-white dark:bg-gray-900 relative z-50">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <button
-                onClick={() => setShowQuestionBank(!showQuestionBank)}
-                className="question-bank-btn flex items-center gap-2 text-white bg-black px-4 py-2 rounded-full text-sm font-semibold transition-colors hover:bg-gray-800"
-              >
-                <span>
-                  {currentQuestionIndex + 1} of {questions.length}
-                </span>
-                <ChevronDown
-                  size={16}
-                  strokeWidth={2.5}
-                  className={showQuestionBank ? "rotate-180" : ""}
-                />
-              </button>
-
-              {questionAttempts.length > 0 && (
-                <button
-                  onClick={() => setShowHistory(!showHistory)}
-                  className="p-2.5 bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-gray-700 rounded-full text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50/80 dark:hover:bg-gray-700 transition-[border-color,background-color,color,box-shadow,transform] duration-160 active:scale-95 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+                <section
+                  aria-label="Answer"
+                  ref={questionRef}
+                  className={`flex min-h-0 flex-col lg:overflow-y-auto lg:px-1 lg:pb-2 ${isHighlightActive ? "cursor-text" : ""}`}
+                  onMouseUp={handleTextSelection}
+                  onClick={handleWordDoubleClick}
                 >
-                  <History size={16} strokeWidth={2} />
+                  {isQuestionLoading ? (
+                    <QuestionSkeletonBlock />
+                  ) : (
+                    <>
+                      {(currentQuestion.prompt || currentQuestion.question) && (
+                        <p className="mb-5 font-serif text-[17px] leading-relaxed text-[#1c1c1e] sm:text-[18.5px]">
+                          {currentQuestion.prompt || currentQuestion.question}
+                        </p>
+                      )}
+                      {choiceList}
+                    </>
+                  )}
+                </section>
+              </div>
+            )}
+          </div>
+
+          {/* Action bar. */}
+          <footer
+            className="fixed inset-x-0 bottom-0 z-30 shrink-0 border-t border-[var(--mp-line)] bg-white/90 backdrop-blur-xl md:static"
+            style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+          >
+            <div className="relative mx-auto flex h-[68px] max-w-[1400px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
+              <button
+                type="button"
+                onClick={() => setShowQuestionBank(!showQuestionBank)}
+                aria-expanded={showQuestionBank}
+                className="question-bank-btn mp-btn mp-btn--soft mp-btn--sm mp-press tabular-nums"
+              >
+                {answeredCount} of {questions.length} answered
+                <ChevronDown className={`h-4 w-4 transition-transform ${showQuestionBank ? "rotate-180" : ""}`} />
+              </button>
+              <p className="hidden flex-1 text-[12.5px] text-[var(--mp-muted)] lg:block">
+                A to D to choose, arrow keys to move.
+              </p>
+              <div className="flex-1 lg:hidden" />
+              {canCheck && (
+                <button
+                  type="button"
+                  onClick={checkCurrentAnswer}
+                  className="mp-btn mp-btn--soft mp-press hidden sm:inline-flex"
+                >
+                  Check
                 </button>
               )}
-            </div>
-
-            <div className="flex items-center gap-2 sm:gap-3 relative overflow-x-auto max-w-full no-scrollbar">
               <button
-                onClick={() => setShowInfo(!showInfo)}
-                className="info-btn p-2 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 border-2 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 rounded-full transition-colors"
-              >
-                <Info size={16} strokeWidth={2} />
-              </button>
-
-              <button
+                type="button"
                 onClick={handlePrevious}
                 disabled={currentQuestionIndex === 0}
-                className="px-5 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-gray-100 hover:border-gray-400 dark:hover:border-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-full text-sm font-bold disabled:opacity-50 transition-colors"
+                aria-label="Previous question"
+                className="mp-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--mp-panel)] text-[var(--mp-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] disabled:opacity-40"
               >
-                Previous
+                <ArrowLeft className="h-4 w-4" />
               </button>
-
               <button
+                type="button"
                 onClick={handleNext}
-                className="px-5 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-gray-100 hover:border-gray-400 dark:hover:border-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-full text-sm font-bold transition-colors"
+                className="mp-btn mp-btn--ink mp-press min-w-[132px] sm:min-w-[150px]"
               >
-                {currentQuestionIndex === questions.length - 1
-                  ? "Submit Module"
-                  : "Next"}
+                {isLastQuestion ? "Submit module" : "Next"}
+                {!isLastQuestion && <ArrowRight className="h-4 w-4" />}
               </button>
+
+              {showQuestionBank && (
+                <div className="absolute bottom-[76px] left-4 z-50 max-h-[60vh] w-[min(calc(100vw-2rem),420px)] overflow-y-auto rounded-[22px] bg-white p-5 shadow-[0_0_0_1px_var(--mp-line),0_24px_48px_-24px_rgba(18,18,18,0.35)] sm:left-6">
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-[15px] font-semibold">
+                      {isMath ? "Math" : "Reading and Writing"}, module {module}
+                    </p>
+                    <p className="text-[13px] tabular-nums text-[var(--mp-muted)]">
+                      {answeredCount} of {questions.length} answered
+                    </p>
+                  </div>
+                  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-[var(--mp-muted)]">
+                    <li className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full" style={{ background: sectionHue.c }} />
+                      Answered
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full" style={{ background: HUES.yellow.c }} />
+                      Marked
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[var(--mp-ink)]" />
+                      Current
+                    </li>
+                  </ul>
+                  <div className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-8">
+                    {questions.map((q, index) => {
+                      const marked = markedQuestions.has(q.question_id);
+                      const answered = Boolean(selectedAnswers[index]);
+                      const current = index === currentQuestionIndex;
+                      return (
+                        <button
+                          key={q.question_id ?? index}
+                          type="button"
+                          onClick={() => goToQuestion(index)}
+                          aria-label={`Question ${index + 1}${answered ? ", answered" : ""}${marked ? ", marked" : ""}`}
+                          className="mp-press relative grid h-10 place-items-center rounded-full text-[13px] font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
+                          style={
+                            current
+                              ? { background: "var(--mp-ink)", color: "#fff" }
+                              : answered
+                                ? { background: sectionHue.t, color: sectionHue.d }
+                                : { background: "var(--mp-panel)", color: "var(--mp-ink-2)" }
+                          }
+                        >
+                          {index + 1}
+                          {marked && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full ring-2 ring-white"
+                              style={{ background: HUES.yellow.c }}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
-
-            {showInfo && (
-              <div className="info-menu absolute bottom-20 right-4 sm:right-[350px] w-[calc(100vw-2rem)] max-w-72 bg-white dark:bg-gray-800 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 dark:border-gray-700 p-4 z-50">
-                <h4 className="font-bold text-gray-900 dark:text-gray-100 mb-3 border-b border-gray-100 dark:border-gray-700 pb-2">
-                  Question Details
-                </h4>
-                <div className="space-y-3 text-sm text-gray-700 dark:text-gray-300">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="font-semibold shrink-0">Question ID:</span>
-                    <span className="flex-1 min-w-0 text-right">
-                      {currentQuestion?.question_id || "N/A"}
-                    </span>
-                  </div>
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="font-semibold shrink-0">Domain:</span>
-                    <span className="flex-1 min-w-0 text-right">
-                      {currentQuestion?.domain || "N/A"}
-                    </span>
-                  </div>
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="font-semibold shrink-0">Skill:</span>
-                    <span className="flex-1 min-w-0 text-right">
-                      {currentQuestion?.skill || "N/A"}
-                    </span>
-                  </div>
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="font-semibold shrink-0">Difficulty:</span>
-                    <span className="flex-1 min-w-0 text-right">
-                      {currentQuestion?.difficulty || "N/A"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {showQuestionBank && (
-              <div className="absolute bottom-20 left-4 sm:left-6 w-[calc(100vw-2rem)] max-w-md bg-white dark:bg-gray-800 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.15)] border border-gray-200 dark:border-gray-700 p-4 z-50 max-h-96 overflow-y-auto">
-                <h4 className="font-bold text-gray-900 dark:text-gray-100 mb-3 border-b border-gray-100 dark:border-gray-700 pb-2">
-                  Question Navigator
-                </h4>
-                <div className="grid grid-cols-5 gap-2">
-                  {questions.map((question, index) => {
-                    const hasWrongAnswer =
-                      (wrongAnswerChoices[question.question_id]?.length ?? 0) >
-                      0;
-                    return (
-                      <button
-                        key={index}
-                        onClick={() => {
-                          clearHighlights();
-                          setCurrentQuestionIndex(index);
-                          setSelectedAnswer("");
-                          setHighlightedAnswer("");
-                          setEliminatedChoices(new Set());
-                          setShowQuestionBank(false);
-                        }}
-                        className={`w-10 h-10 rounded-full text-sm font-bold transition-colors ${
-                          hasWrongAnswer
-                            ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-2 border-red-300 dark:border-red-600"
-                            : index === currentQuestionIndex
-                              ? "bg-black dark:bg-gray-600 text-white"
-                              : selectedAnswers[index]
-                                ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-2 border-green-300 dark:border-green-600"
-                                : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-                        }`}
-                      >
-                        {index + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Fdffd ff*/}
-              </div>
-            )}
           </footer>
 
           <AnimatePresence>
             {showCopyToast && (
               <motion.div
-                initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 20, scale: 0.9 }}
-                className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-black/90 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg z-200"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 12 }}
+                className="fixed bottom-24 left-1/2 z-[200] -translate-x-1/2 rounded-full bg-[var(--mp-ink)] px-4 py-2 text-sm font-medium text-white"
               >
                 {toastMessage}
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </main>
       )}
     </>
   );

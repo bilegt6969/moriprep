@@ -18,11 +18,11 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import QuestionReview from "./QuestionReview";
 
 const COLOR: Record<Section, string> = {
-  "Reading and Writing": "#10B981",
-  Math: "#0080FF",
+  "Reading and Writing": "#2fbf71",
+  Math: "#3784f4",
 };
 const SHORT: Record<Section, string> = {
-  "Reading and Writing": "Reading & Writing",
+  "Reading and Writing": "Reading and Writing",
   Math: "Math",
 };
 const LEVEL: Record<string, string> = {
@@ -31,10 +31,9 @@ const LEVEL: Record<string, string> = {
   Hard: "Harder",
 };
 
-const card = "rounded-[28px] bg-[#f5f5f7] dark:bg-gray-900 p-6 md:p-8";
-const h2 =
-  "text-[22px] font-medium tracking-[-0.02em] text-[#1d1d1f] dark:text-white";
-const muted = "text-[#86868b] dark:text-gray-400";
+const card = "mp-card";
+const h2 = "text-[22px] font-semibold tracking-[-0.03em]";
+const muted = "text-[var(--mp-muted)]";
 
 function Bar({
   t,
@@ -47,7 +46,7 @@ function Bar({
 }) {
   return (
     <div
-      className={`${height} w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10`}
+      className={`${height} w-full overflow-hidden rounded-full bg-black/[0.07]`}
     >
       <div
         className="h-full rounded-full transition-[width] duration-700"
@@ -138,19 +137,19 @@ export default function TestResults({
   const date = new Date(attempt.date);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-950 px-3 py-6 md:px-8 lg:px-10 font-sans antialiased text-[#1d1d1f] dark:text-gray-100">
+    <main className="mp mx-auto w-full max-w-[1120px] pb-20 pt-2 font-sans antialiased md:pt-6">
       <div className="mx-auto w-full max-w-6xl space-y-4">
         {/* Header */}
         <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
           <div>
             <button
               onClick={onExitAction}
-              className="mb-4 flex items-center gap-1.5 text-base text-gray-500 hover:text-black dark:hover:text-white transition-colors"
+              className="mb-5 flex items-center gap-1.5 text-[15px] font-medium text-[var(--mp-muted)] transition-colors hover:text-[var(--mp-ink)]"
             >
               <ChevronLeft size={18} strokeWidth={2} />
               Practice tests
             </button>
-            <h1 className="text-[38px] md:text-[48px] font-medium leading-[1.05] tracking-[-0.035em]">
+            <h1 className="mp-display">
               {attempt.testName}
             </h1>
             <p className={`mt-3 text-base md:text-lg ${muted}`}>
@@ -171,11 +170,7 @@ export default function TestResults({
           <div className="flex items-center gap-3">
             <button
               onClick={handleSave}
-              className={`flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-medium transition-colors ${
-                saved
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
-                  : "bg-[#171717] text-white hover:bg-black"
-              }`}
+              className={`mp-btn mp-press ${saved ? "bg-[#e6f8ee] text-[#17864b]" : "mp-btn--ink"}`}
             >
               {saved && <Check size={16} strokeWidth={2.5} />}
               {saved ? "Saved to history" : "Save results"}
@@ -183,7 +178,7 @@ export default function TestResults({
             {saved && (
               <button
                 onClick={handleSave}
-                className="text-sm text-gray-500 hover:text-rose-600 transition-colors"
+                className="text-[14px] font-medium text-[var(--mp-muted)] transition-colors hover:text-[#c2410c]"
               >
                 Remove
               </button>
@@ -191,7 +186,7 @@ export default function TestResults({
           </div>
         </header>
         {saveError && (
-          <p className="text-sm text-rose-600">
+          <p className="text-[14px] text-[#c2410c]">
             Couldn&apos;t save — browser storage is full. Delete an older
             attempt and try again.
           </p>
@@ -209,7 +204,7 @@ export default function TestResults({
               {pct(s.overall)}
               <span className={`text-[40px] tracking-normal ${muted}`}>%</span>
             </p>
-            <p className="mt-3 text-[17px] text-[#494440] dark:text-gray-300">
+            <p className="mt-3 text-[17px] text-[var(--mp-muted)]">
               {s.overall.correct} of {s.overall.total} correct
               {s.overall.skipped > 0 && ` · ${s.overall.skipped} skipped`}
             </p>
@@ -226,10 +221,10 @@ export default function TestResults({
                       key={`${mi}-${qi}`}
                       className={`h-3 w-[7px] rounded-[2px] ${
                         skipped
-                          ? "bg-gray-300 dark:bg-gray-600"
+                          ? "bg-black/15"
                           : ok
-                            ? "bg-emerald-500"
-                            : "bg-rose-500"
+                            ? "bg-[#2fbf71]"
+                            : "bg-[#ff6a1f]"
                       }`}
                     />
                   );
@@ -246,7 +241,7 @@ export default function TestResults({
             {sectionsPresent.map((sec) => (
               <div
                 key={sec}
-                className="rounded-2xl bg-white dark:bg-gray-800 p-5 shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
+                className="rounded-[18px] bg-white p-5 shadow-[0_0_0_1px_var(--mp-line)]"
               >
                 <div className="flex items-center gap-2 text-[14px] font-medium">
                   <span
@@ -268,7 +263,7 @@ export default function TestResults({
             {s.modules.map(({ rec, tally }, i) => (
               <div
                 key={i}
-                className="rounded-2xl bg-white dark:bg-gray-800 p-5 shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
+                className="rounded-[18px] bg-white p-5 shadow-[0_0_0_1px_var(--mp-line)]"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-[14px] font-medium">
@@ -310,7 +305,7 @@ export default function TestResults({
                     <li key={name}>
                       <div className="mb-2 flex items-baseline justify-between gap-3 text-[15px]">
                         <span className="font-medium">{name}</span>
-                        <span className="tabular-nums text-[#494440] dark:text-gray-300">
+                        <span className="tabular-nums text-[var(--mp-muted)]">
                           {t.correct}/{t.total} · {pct(t)}%
                         </span>
                       </div>
@@ -344,7 +339,7 @@ export default function TestResults({
                   <li key={d}>
                     <div className="mb-2 flex items-baseline justify-between text-[15px]">
                       <span className="font-medium">{d}</span>
-                      <span className="tabular-nums text-[#494440] dark:text-gray-300">
+                      <span className="tabular-nums text-[var(--mp-muted)]">
                         {s.difficulty[d].correct}/{s.difficulty[d].total} ·{" "}
                         {pct(s.difficulty[d])}%
                       </span>
@@ -361,11 +356,11 @@ export default function TestResults({
               Lowest accuracy among skills you missed
             </p>
             {weakSkills.length === 0 ? (
-              <p className="text-[15px] text-[#494440] dark:text-gray-300">
+              <p className="text-[15px] text-[var(--mp-muted)]">
                 No missed questions — nothing to flag.
               </p>
             ) : (
-              <ul className="divide-y divide-black/[0.06] dark:divide-white/10">
+              <ul className="divide-y divide-black/[0.06]">
                 {weakSkills.map((k) => (
                   <li
                     key={`${k.section}${k.name}`}
@@ -422,12 +417,12 @@ export default function TestResults({
                         key={qi}
                         onClick={() => openReview(offsets[mi] + qi)}
                         aria-label={`Question ${qi + 1}, ${skipped ? "skipped" : ok ? "correct" : "incorrect"}`}
-                        className={`relative h-11 rounded-xl text-[14px] font-semibold tabular-nums transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0080FF]/60 ${
+                        className={`relative h-11 rounded-xl text-[14px] font-semibold tabular-nums transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-ink)] focus-visible:ring-offset-2 ${
                           skipped
-                            ? "border-2 border-dashed border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400"
+                            ? "border-2 border-dashed border-black/15 text-[var(--mp-muted)]"
                             : ok
-                              ? "bg-emerald-500 text-white"
-                              : "bg-rose-500 text-white"
+                              ? "bg-[#2fbf71] text-white"
+                              : "bg-[#ff6a1f] text-white"
                         }`}
                       >
                         {qi + 1}
@@ -448,15 +443,15 @@ export default function TestResults({
 
           <div className={`mt-7 flex flex-wrap gap-5 text-[13px] ${muted}`}>
             <span className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded bg-emerald-500" />
+              <span className="h-3 w-3 rounded bg-[#2fbf71]" />
               Correct
             </span>
             <span className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded bg-rose-500" />
+              <span className="h-3 w-3 rounded bg-[#ff6a1f]" />
               Incorrect
             </span>
             <span className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded border-2 border-dashed border-gray-400" />
+              <span className="h-3 w-3 rounded border-2 border-dashed border-black/25" />
               Skipped
             </span>
             <span className="flex items-center gap-2">
@@ -469,7 +464,7 @@ export default function TestResults({
         <div className="flex justify-center pt-4 pb-10">
           <button
             onClick={onExitAction}
-            className="h-12 rounded-full bg-[#171717] px-8 text-[16px] font-medium text-white hover:bg-black transition-colors"
+            className="mp-btn mp-btn--ink mp-press"
           >
             Back to practice tests
           </button>
@@ -484,6 +479,6 @@ export default function TestResults({
           onClose={closeReview}
         />
       )}
-    </div>
+    </main>
   );
 }
