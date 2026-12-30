@@ -19,6 +19,8 @@ export type ResearchPaper = {
   supervisor: string;
   doi: string;
   publisher: string;
+  /** The same file as the published record, in public/papers. */
+  pdf: { href: string; pages: number; size: string };
   /** "Plain words" sections written for people outside the field. */
   summary: { heading: string; body: string[]; points?: string[] }[];
   /** Word for word from the published version. */
@@ -46,6 +48,7 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
     supervisor: "Ulziibayar Sonom-Ochir, Ph.D.",
     doi: "10.5281/zenodo.25562774",
     publisher: "Zenodo",
+    pdf: { href: "/papers/when-the-clock-is-wrong.pdf", pages: 18, size: "726 KB" },
     summary: [
       {
         heading: "The question",

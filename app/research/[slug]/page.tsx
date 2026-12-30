@@ -1,6 +1,6 @@
 import { CopyButton } from "@/components/research/copy-button";
 import { doiUrl, getPaper, RESEARCH_PAPERS } from "@/lib/research-papers";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Download, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,6 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const H2 = "mb-4 text-[23px] font-medium leading-7 tracking-[-0.44px] text-[#343433]";
+const PILL =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-[#3784f4] focus-visible:ring-offset-2 active:scale-[0.97]";
 const LINK = "text-[#1a6fd6] underline-offset-2 hover:underline";
 
 export default async function PaperPage({ params }: Props) {
@@ -146,6 +148,42 @@ export default async function PaperPage({ params }: Props) {
             </div>
           </dl>
         </footer>
+
+        <section aria-labelledby="paper-pdf" className="mt-12 border-t border-[#ececef] pt-10">
+          <h2 id="paper-pdf" className={H2}>
+            Full paper
+          </h2>
+          <div className="overflow-hidden rounded-[28px] bg-[#f5f5f7]">
+            <div className="flex flex-wrap items-center gap-4 p-5">
+              <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#fff0e6] text-[#c2410c]">
+                <FileText className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#121212]">PDF</p>
+                <p className="text-[14px] text-[#6e6e76]">
+                  {paper.pdf.pages} pages, {paper.pdf.size}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 max-sm:w-full">
+                <a href={paper.pdf.href} target="_blank" rel="noopener" className={`${PILL} bg-[#121212] text-white`}>
+                  Open
+                  <span className="sr-only">the PDF in a new tab</span>
+                </a>
+                <a href={paper.pdf.href} download className={`${PILL} bg-white text-[#121212]`}>
+                  <Download aria-hidden="true" className="h-4 w-4" />
+                  Download
+                </a>
+              </div>
+            </div>
+            {/* Phone browsers show only the first page of an embedded PDF, so they get the buttons alone. */}
+            <iframe
+              src={`${paper.pdf.href}#navpanes=0&view=FitH`}
+              title={`${paper.title} (PDF)`}
+              loading="lazy"
+              className="hidden h-[80vh] w-full border-0 bg-white md:block"
+            />
+          </div>
+        </section>
       </div>
     </main>
   );

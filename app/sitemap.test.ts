@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BLOG_POSTS } from "@/lib/blog-posts";
@@ -22,8 +22,9 @@ describe("sitemap", () => {
   it("lists the research page and every paper", () => {
     const urls = sitemap().map((entry) => entry.url);
     expect(urls).toContain("https://www.moriprep.xyz/research");
-    for (const { slug } of RESEARCH_PAPERS) {
+    for (const { slug, pdf } of RESEARCH_PAPERS) {
       expect(urls).toContain(`https://www.moriprep.xyz/research/${slug}`);
+      expect(existsSync(path.join(process.cwd(), "public", pdf.href))).toBe(true);
     }
   });
 
