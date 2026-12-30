@@ -1,180 +1,53 @@
 "use client";
 
+import { SKILL_MAP } from "@/lib/lessons";
 import { useInView, useReducedMotion } from "framer-motion";
-import {
-  BarChart3,
-  BookOpen,
-  PenLine,
-  Shapes,
-  Sigma,
-  Variable,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
-import {
-  LessonsVisual,
-  PerformanceVisual,
-  PracticeTablet,
-} from "./ShowcaseVisuals";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { LessonsStage, PerformanceStage, PracticeStage } from "./ShowcaseVisuals";
+import "./showcase.css";
 import { Eyebrow } from "./ui";
 
 const STEP_MS = 5200;
 
 /**
- * Apple-style feature switcher. Plays through the items on its own while on
- * screen, pauses under the pointer, and hands control to the visitor for good
- * the moment they pick an item.
+ * Plays through the details on its own while on screen, waits while the
+ * pointer or keyboard focus is inside, and hands control to the visitor for
+ * good the moment they pick or touch something.
  */
-function useFeatureTabs(count: number) {
+function useDetails(count: number) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-25% 0px" });
   const reduce = !!useReducedMotion();
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(true);
   const [hover, setHover] = useState(false);
-  const playing = auto && inView && !reduce && !hover;
+  const [focus, setFocus] = useState(false);
   return {
     ref,
     active,
     auto: auto && !reduce,
-    playing,
+    playing: auto && inView && !reduce && !hover && !focus,
     select: (i: number) => {
       setActive(i);
       setAuto(false);
     },
     advance: () => setActive((a) => (a + 1) % count),
     stop: () => setAuto(false),
-    hoverProps: {
+    pauseProps: {
       onPointerEnter: (e: React.PointerEvent) =>
         e.pointerType === "mouse" && setHover(true),
       onPointerLeave: () => setHover(false),
+      onFocus: () => setFocus(true),
+      onBlur: () => setFocus(false),
     },
   };
 }
 
-type Tabs = ReturnType<typeof useFeatureTabs>;
+export type Details = ReturnType<typeof useDetails>;
 
-/** The fill that times each item. CSS-driven, linear, pausable. */
-function Fill({ tabs, vertical }: { tabs: Tabs; vertical?: boolean }) {
-  if (!tabs.auto) return null;
-  return (
-    <span
-      key={tabs.active}
-      aria-hidden="true"
-      className={vertical ? "lp-fill lp-fill--y" : "lp-fill"}
-      style={{
-        animationDuration: `${STEP_MS}ms`,
-        animationPlayState: tabs.playing ? "running" : "paused",
-      }}
-      onAnimationEnd={tabs.advance}
-    />
-  );
-}
-
-type Feature = { label: string; desc?: string; icon?: LucideIcon };
-
-/** Six domains: a two-column grid of pills, the active one timing itself. */
-function Chips({
-  items,
-  color,
-  tabs,
-}: {
-  items: Feature[];
-  color: string;
-  tabs: Tabs;
-}) {
-  return (
-    <div role="tablist" aria-label="Domains" className="lp-chips">
-      {items.map(({ label, icon: Icon }, i) => {
-        const on = i === tabs.active;
-        return (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            onClick={() => tabs.select(i)}
-            className="lp-chip"
-            data-on={on || undefined}
-            style={{ "--accent": color } as React.CSSProperties}
-          >
-            {on && <Fill tabs={tabs} />}
-            {Icon && (
-              <Icon
-                className="relative h-[18px] w-[18px] shrink-0"
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-            )}
-            <span className="relative">{label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Three features: a vertical list; the active one opens its description. */
-function List({
-  items,
-  color,
-  tabs,
-}: {
-  items: Feature[];
-  color: string;
-  tabs: Tabs;
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label="Features"
-      aria-orientation="vertical"
-      className="lp-flist"
-      data-auto={tabs.auto || undefined}
-    >
-      {items.map(({ label, desc }, i) => {
-        const on = i === tabs.active;
-        return (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            onClick={() => tabs.select(i)}
-            className="lp-flist__item"
-            data-on={on || undefined}
-            style={{ "--accent": color } as React.CSSProperties}
-          >
-            <span className="lp-flist__rail" aria-hidden="true">
-              {on && <Fill tabs={tabs} vertical />}
-            </span>
-            <span className="min-w-0">
-              <span className="lp-flist__label">{label}</span>
-              <span className="lp-flist__desc">
-                <span>{desc}</span>
-              </span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-type RowProps = {
-  id: string;
-  eyebrow: string;
-  color: string;
-  title: ReactNode;
-  lede: string;
-  items: Feature[];
-  layout: "chips" | "list";
-  visual: (tabs: Tabs) => ReactNode;
-  stage?: "bleed";
-  link: { href: string; title: string; sub: string; thumb: string };
-  flip?: boolean;
-};
+type Detail = { label: string; desc: string };
 
 function Showcase({
   id,
@@ -182,57 +55,103 @@ function Showcase({
   color,
   title,
   lede,
-  items,
-  layout,
-  visual,
-  stage,
   link,
-  flip,
-}: RowProps) {
-  const tabs = useFeatureTabs(items.length);
+  details,
+  stage,
+}: {
+  id: string;
+  eyebrow: string;
+  color: string;
+  title: ReactNode;
+  lede: string;
+  link: { href: string; label: string };
+  details: Detail[];
+  stage: (d: Details) => ReactNode;
+}) {
+  const d = useDetails(details.length);
   return (
-    <section className="lp-container" aria-labelledby={id}>
+    <section
+      className="lp-container"
+      aria-labelledby={id}
+      style={{ "--accent": color } as CSSProperties}
+    >
       <div className="lp-section lp-hairline">
-        <div
-          ref={tabs.ref}
-          className={flip ? "lp-show lp-show--flip" : "lp-show"}
-          {...tabs.hoverProps}
-        >
-          <div
-            className={
-              stage === "bleed" ? "lp-feature lp-feature--bleed" : "lp-feature"
-            }
-            role="tabpanel"
-            aria-label={items[tabs.active].label}
-            onPointerDown={tabs.stop}
-          >
-            {visual(tabs)}
-          </div>
+        <div className="sc-head">
           <div>
             <Eyebrow color={color}>{eyebrow}</Eyebrow>
-            <h2 id={id} className="lp-title mt-5">
+            <h2 id={id} className="lp-title mt-4">
               {title}
             </h2>
-            <p className="lp-lede mt-5">{lede}</p>
-            {layout === "chips" ? (
-              <Chips items={items} color={color} tabs={tabs} />
-            ) : (
-              <List items={items} color={color} tabs={tabs} />
-            )}
-            <Link href={link.href} className="lp-demo">
-              <span className="lp-demo__thumb">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={link.thumb} alt="" loading="lazy" />
-              </span>
-              <span>
-                <span className="block text-[0.9375rem] font-medium leading-[1.45] tracking-[-0.01em] text-[#121212]">
-                  {link.title}
-                </span>
-                <span className="block text-[0.8125rem] font-medium leading-[1.4] text-[#76767e]">
-                  {link.sub}
-                </span>
-              </span>
+          </div>
+          <div>
+            <p className="lp-lede">{lede}</p>
+            <Link href={link.href} className="lp-link mt-2">
+              {link.label}
+              <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
             </Link>
+          </div>
+        </div>
+
+        <div ref={d.ref} {...d.pauseProps}>
+          <div
+            id={`${id}-stage`}
+            className="sc-stage"
+            role="tabpanel"
+            aria-labelledby={`${id}-tab-${d.active}`}
+            onPointerDown={d.stop}
+          >
+            {stage(d)}
+          </div>
+
+          <div
+            role="tablist"
+            aria-labelledby={id}
+            className="sc-details"
+            data-count={details.length}
+            onKeyDown={(e) => {
+              const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+              if (!step) return;
+              e.preventDefault();
+              const next = (d.active + step + details.length) % details.length;
+              d.select(next);
+              document.getElementById(`${id}-tab-${next}`)?.focus();
+            }}
+          >
+            {details.map(({ label, desc }, i) => {
+              const on = i === d.active;
+              return (
+                <button
+                  key={i}
+                  id={`${id}-tab-${i}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  aria-controls={`${id}-stage`}
+                  tabIndex={on ? 0 : -1}
+                  onClick={() => d.select(i)}
+                  className="sc-detail"
+                >
+                  <span className="sc-detail__line" aria-hidden="true">
+                    {on && (
+                      <span
+                        className={d.auto ? "sc-detail__fill sc-detail__fill--timed" : "sc-detail__fill"}
+                        style={
+                          d.auto
+                            ? {
+                                animationDuration: `${STEP_MS}ms`,
+                                animationPlayState: d.playing ? "running" : "paused",
+                              }
+                            : undefined
+                        }
+                        onAnimationEnd={d.advance}
+                      />
+                    )}
+                  </span>
+                  <span className="sc-detail__label">{label}</span>
+                  <span className="sc-detail__desc">{desc}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -240,8 +159,14 @@ function Showcase({
   );
 }
 
-/** Three product rows: practice, lessons, analytics. */
+const SKILLS = Object.values(SKILL_MAP)
+  .flat()
+  .reduce((n, d) => n + d.skills.length, 0);
+
+/** Three product sections: practice, lessons, analytics. Every line here
+ *  describes something the site does today; keep it that way. */
 export function Showcases() {
+  const [math, setMath] = useState(false);
   return (
     <>
       <Showcase
@@ -255,32 +180,22 @@ export function Showcases() {
             practice the DSAT.
           </>
         }
-        lede="Questions in their real format. Every domain on the test, with an explanation the moment you answer."
-        layout="chips"
-        stage="bleed"
-        items={[
-          { label: "Reading", icon: BookOpen },
-          { label: "Algebra", icon: Variable },
-          { label: "Writing", icon: PenLine },
-          { label: "Advanced Math", icon: Sigma },
-          { label: "Data Analysis", icon: BarChart3 },
-          { label: "Geometry", icon: Shapes },
+        lede="All eight domains, on a screen that works like test day. Try it here: mark it up, cross answers out, and check yourself."
+        link={{ href: "/question-rush", label: "Answer your first question" }}
+        details={[
+          math
+            ? { label: "Graph it", desc: "The Desmos calculator opens beside the question." }
+            : { label: "Mark it up", desc: "Highlight or underline the words that matter as you read." },
+          { label: "Cross answers out", desc: "Rule out what can't be right, and bring it back if you change your mind." },
+          { label: "Check right away", desc: "Find out now, while you still remember how you got there." },
+          { label: "See why", desc: "Open the explanation without leaving the question." },
         ]}
-        visual={(tabs) => (
-          <PracticeTablet index={tabs.active} auto={tabs.playing} />
-        )}
-        link={{
-          href: "/question-rush",
-          title: "Answer your first question",
-          sub: "Open the question bank",
-          thumb: "/assets/image.png",
-        }}
+        stage={(d) => <PracticeStage details={d} math={math} onMath={setMath} />}
       />
       <Showcase
         id="show-learn"
-        flip
         eyebrow="Simple"
-        color="#1f9d55"
+        color="#1a8549"
         title={
           <>
             Learn the lessons
@@ -288,34 +203,19 @@ export function Showcases() {
             you care about.
           </>
         }
-        lede="Open lessons for every section, written for Mongolian students, with strategy guides and prep books to download."
-        layout="list"
-        items={[
-          {
-            label: "Step-by-step lessons",
-            desc: "Short lessons that build one rule at a time, with examples that show it working.",
-          },
-          {
-            label: "Strategy guides",
-            desc: "How to approach each question type, in a few moves you can remember on test day.",
-          },
-          {
-            label: "Free prep books",
-            desc: "Study guides for every domain, as PDFs you can download and keep.",
-          },
+        lede="Learn one rule by trying it, then go straight to questions on that same skill."
+        link={{ href: "/lessons", label: "Browse the lessons" }}
+        details={[
+          { label: "Lessons you do", desc: "Start with sentence boundaries: six short parts, about 12 minutes." },
+          { label: "Every skill in one place", desc: `All ${SKILLS} DSAT skills, each one linked to practice questions.` },
+          { label: "Folders to download", desc: "Files for Math, Reading and Writing, and college applications." },
         ]}
-        visual={(tabs) => <LessonsVisual index={tabs.active} />}
-        link={{
-          href: "/lessons",
-          title: "Browse the lessons",
-          sub: "Free, no sign-up to read",
-          thumb: "/assets/resources.png",
-        }}
+        stage={(d) => <LessonsStage index={d.active} />}
       />
       <Showcase
         id="show-review"
         eyebrow="Understandable"
-        color="#e8490b"
+        color="#d5420a"
         title={
           <>
             Test performance
@@ -323,29 +223,14 @@ export function Showcases() {
             you can understand.
           </>
         }
-        lede="Clear domain accuracy breakdowns and real-time pacing. No confusing jargon, just what to review next."
-        layout="list"
-        items={[
-          {
-            label: "Domain accuracy",
-            desc: "Every domain on its own line, with how it moved since last time.",
-          },
-          {
-            label: "Weak spots",
-            desc: "Your lowest-scoring topics come first, so you know what to review next.",
-          },
-          {
-            label: "Pacing",
-            desc: "Time on every question against the test's pace, so slow spots stand out.",
-          },
+        lede="See how you do in each domain, which skills need work, and how long you take. Plain numbers, no jargon."
+        link={{ href: "/analytics", label: "See your analytics" }}
+        details={[
+          { label: "Domain by domain", desc: "Your accuracy in each part of the test, side by side." },
+          { label: "Down to the skill", desc: "Open a domain to find the exact skill that's costing you points." },
+          { label: "Time per question", desc: "Your average time, next to your time on the ones you got right." },
         ]}
-        visual={(tabs) => <PerformanceVisual index={tabs.active} />}
-        link={{
-          href: "/analytics",
-          title: "See your analytics",
-          sub: "Updated after every question",
-          thumb: "/assets/image copy.png",
-        }}
+        stage={(d) => <PerformanceStage index={d.active} />}
       />
     </>
   );
