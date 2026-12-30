@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/mp/mp.css";
 import Navbar from "components/Heading/Navbar";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -103,6 +104,69 @@ export default function MissionPage() {
             For All.
           </motion.h1>
         </div>
+
+        {/* Aim */}
+        <motion.section
+          aria-labelledby="our-aim"
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="mx-auto mb-16 max-w-2xl px-6 text-left text-lg leading-relaxed text-neutral-600"
+        >
+          <motion.h2
+            id="our-aim"
+            variants={textVariants}
+            className="mb-4 text-3xl font-semibold tracking-[-0.035em] text-neutral-900"
+          >
+            Our aim.
+          </motion.h2>
+          <motion.div variants={textVariants} className="space-y-6">
+            <p>
+              Mori Prep exists so that no student in Mongolia misses out on
+              university because they couldn&apos;t pay to prepare.
+            </p>
+            <p>
+              Good test prep is often expensive, far away, or only in English.
+              We make it free and put it in one place: practice, lessons and
+              mock tests, starting with the Digital SAT and growing to IELTS,
+              CSCA and ЭЕШ.
+            </p>
+          </motion.div>
+          <motion.div
+            variants={textVariants}
+            className="mp my-8 rounded-[28px] bg-[#f5f5f7] p-6 sm:p-8"
+          >
+            <h3 className="text-2xl font-semibold tracking-[-0.03em] text-neutral-900">
+              Deep down, we are a research initiative.
+            </h3>
+            <p className="mt-3 text-neutral-600">
+              We want to know what really helps students learn, not guess. So
+              we study online practice and share what we find, including what
+              we can&apos;t prove yet. Our first paper used public datasets, not
+              our students&apos; records.
+            </p>
+            <Link
+              href="/research"
+              className="mp-btn mp-btn--ink mp-press mt-6"
+            >
+              See our research
+            </Link>
+          </motion.div>
+          <motion.ul variants={textVariants} className="space-y-3">
+            <li>
+              <strong className="font-semibold text-neutral-900">Free for every student.</strong>{" "}
+              Money should never decide who gets to prepare.
+            </li>
+            <li>
+              <strong className="font-semibold text-neutral-900">Honest.</strong>{" "}
+              We say what works, what doesn&apos;t, and what isn&apos;t ready yet.
+            </li>
+            <li>
+              <strong className="font-semibold text-neutral-900">Made for Mongolia.</strong>{" "}
+              Built by Mongolian students who faced the same problem.
+            </li>
+          </motion.ul>
+        </motion.section>
 
         {/* Story */}
         <motion.div
