@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useReducedMotion } from "hooks/use-reduced-motion";
 import { OnboardingData } from "../onboarding-flow";
 
 const springTransition = {
@@ -176,7 +175,6 @@ export function HowDidYouHear({
   onNext,
   onBack,
 }: HowDidYouHearProps) {
-  const reduce = useReducedMotion();
   const handleSelect = (sourceName: string) => {
     updateData({ howDidYouHear: sourceName });
     // Don't auto-advance, let user click Next button
@@ -187,12 +185,12 @@ export function HowDidYouHear({
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      className="text-center w-full max-w-2xl mx-auto px-4"
+      className="text-center"
     >
-      <h1 className="text-4xl md:text-[44px] font-light tracking-tight text-neutral-900 mb-3 leading-tight">
+      <h1 className="mp-title mb-3">
         How did you hear about us?
       </h1>
-      <p className="text-neutral-500 font-light text-[17px] mb-12">
+      <p className="mp-lede mb-8">
         We'd love to know where you first discovered Mori Prep.
       </p>
 
@@ -200,7 +198,7 @@ export function HowDidYouHear({
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-xl mx-auto"
+        className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto"
       >
         {sources.map((source) => {
           const isSelected = data.howDidYouHear === source.name;
@@ -208,59 +206,19 @@ export function HowDidYouHear({
           return (
             <motion.button
               variants={itemVariants}
-              whileHover={reduce ? undefined : { scale: 1.015 }}
-              whileTap={reduce ? undefined : { scale: 0.985 }}
               key={source.name}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => handleSelect(source.name)}
-              className={`relative p-5 rounded-[20px] border transition-all duration-300 text-left group flex items-center justify-between outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 overflow-hidden ${
-                isSelected
-                  ? "border-neutral-900 bg-neutral-900 text-white shadow-[0_8px_20px_rgb(0,0,0,0.12)]"
-                  : "border-neutral-200/70 bg-white text-neutral-900 hover:border-neutral-300 hover:bg-[#FAFAFA] hover:shadow-sm"
-              }`}
+              className="mp-choice"
             >
-              <div className="flex items-center gap-4 relative z-10">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
-                    isSelected
-                      ? "bg-white/10 text-white"
-                      : "bg-neutral-50 text-neutral-500 group-hover:bg-neutral-100 group-hover:text-neutral-900"
-                  }`}
-                >
-                  <div className="w-5 h-5 flex items-center justify-center">
-                    {source.icon}
-                  </div>
-                </div>
-                <span className="text-[16px] font-medium tracking-tight underline">
-                  {source.name}
-                </span>
-              </div>
-
-              {/* Minimal Animated Checkmark Indicator */}
-              <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 z-10 ${
-                  isSelected
-                    ? "bg-white text-neutral-900 scale-100 opacity-100"
-                    : "bg-transparent border border-neutral-200 scale-95 opacity-50 group-hover:border-neutral-300 group-hover:scale-100 group-hover:opacity-100"
-                }`}
+              <span
+                aria-hidden="true"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-neutral-900 [&>svg]:h-5 [&>svg]:w-5"
               >
-                {isSelected && (
-                  <motion.svg
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={springTransition}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className="w-3.5 h-3.5"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </motion.svg>
-                )}
-              </div>
+                {source.icon}
+              </span>
+              {source.name}
             </motion.button>
           );
         })}

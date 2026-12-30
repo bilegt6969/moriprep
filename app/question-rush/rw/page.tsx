@@ -2169,6 +2169,12 @@ function RWPracticePageContent() {
                       onAnswerHighlight={handleAnswerHighlight}
                       onAnswerSubmit={() => void handleAnswerSubmit()}
                       onShowExplanation={() => setShowExplanation(true)}
+                      onNext={
+                        filteredQuestions.at(-1)?.question_id ===
+                        selectedQuestion.question_id
+                          ? undefined
+                          : handleNextQuestion
+                      }
                       onToggleElimination={toggleElimination}
                     />
                   </div>

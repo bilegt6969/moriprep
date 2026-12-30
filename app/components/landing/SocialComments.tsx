@@ -113,11 +113,11 @@ function CommentCard({
           <span className="sr-only">on {name}</span>
         </span>
       </div>
-      <p className="text-[0.9375rem] leading-[1.5] tracking-[-0.005em] text-[#343433]">
+      <p className="text-[0.9375rem] leading-[1.5] tracking-[-0.005em] text-[#3a3a3c]">
         {comment.text}
       </p>
       {(comment.likes != null || comment.url) && (
-        <div className="mt-auto flex items-center justify-between text-[0.8125rem] text-[#8a8580]">
+        <div className="mt-auto flex items-center justify-between text-[0.8125rem] text-[#76767e]">
           {comment.likes != null ? (
             <span className="inline-flex items-center gap-1.5 tabular-nums">
               <Heart
@@ -163,13 +163,13 @@ function PlaceholderCard({
       aria-hidden={hidden || undefined}
     >
       <div className="flex items-center gap-2.5">
-        <span className="h-8 w-8 rounded-full bg-[#efece8]" />
-        <span className="h-2.5 w-24 rounded-full bg-[#efece8]" />
+        <span className="h-8 w-8 rounded-full bg-[#ececef]" />
+        <span className="h-2.5 w-24 rounded-full bg-[#ececef]" />
         <span className="ml-auto" style={{ color }}>
           <Glyph className="h-[1.125rem] w-[1.125rem]" />
         </span>
       </div>
-      <p className="text-[0.8125rem] leading-[1.5] text-[#a8a5a2]">
+      <p className="text-[0.8125rem] leading-[1.5] text-[#a1a1a8]">
         Placeholder. Add real comments in
         <br />
         <code className="text-[0.75rem]">
@@ -247,7 +247,7 @@ export function SocialComments() {
                       href={SOCIAL_PROFILES[p]!}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="lp-press inline-flex h-10 items-center gap-2 rounded-full bg-[#f6f5f3] px-4 text-[0.9375rem] font-medium tracking-[-0.01em] text-[#121212] hover:bg-[#efece8]"
+                      className="lp-press inline-flex h-10 items-center gap-2 rounded-full bg-[#f5f5f7] px-4 text-[0.9375rem] font-medium tracking-[-0.01em] text-[#121212] hover:bg-[#ececef]"
                     >
                       <Glyph className="h-4 w-4" />
                       {name}

@@ -45,7 +45,7 @@ export function Faq() {
           </p>
         </div>
 
-        <div className="border-t border-[#efece8]">
+        <div className="border-t border-[#ececef]">
           {faqs.map((faq, index) => (
             <FaqItem
               key={faq.question}
@@ -72,7 +72,7 @@ function FaqItem({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="border-b border-[#efece8]">
+    <div className="border-b border-[#ececef]">
       <h3>
         <button
           type="button"
@@ -82,7 +82,7 @@ function FaqItem({
           onClick={() => setIsOpen((open) => !open)}
           className="group flex min-h-[3.75rem] w-full items-center justify-between gap-6 py-5 text-left"
         >
-          <span className="text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-[#121212] transition-colors group-hover:text-[#57534e]">
+          <span className="text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-[#121212] transition-colors group-hover:text-[#6e6e76]">
             {question}
           </span>
           <span

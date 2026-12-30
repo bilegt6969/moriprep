@@ -10,6 +10,14 @@ import {
 import { auth, canRedirectSignIn, googleProvider } from "@/lib/firebase";
 import { hasCompletedOnboarding } from "@/lib/onboarding";
 import {
+  AuthError,
+  AuthHeader,
+  AuthLoading,
+  GoogleButton,
+  OrDivider,
+  Spinner,
+} from "components/auth/auth-ui";
+import {
   EmailCodeStep,
   type CodeResult,
 } from "components/auth/email-code-step";
@@ -254,32 +262,7 @@ function SignUpContent() {
 
   // Avoid flashing the signup form while the session is being restored
   if (checkingAuth) {
-    return (
-      <div className="mx-auto flex min-h-[50vh] max-w-md items-center justify-center px-4 py-16">
-        <svg
-          role="status"
-          aria-label="Checking session…"
-          className="h-6 w-6 animate-spin text-neutral-400"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          />
-        </svg>
-      </div>
-    );
+    return <AuthLoading />;
   }
 
   if (showOnboarding) {
@@ -293,7 +276,7 @@ function SignUpContent() {
         initial={{ opacity: 0, filter: "blur(4px)", y: 10 }}
         animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="mx-auto flex min-h-[50vh] max-w-md flex-col justify-center px-4 py-16"
+        className="mp mx-auto max-w-[400px] px-4 pb-16 pt-8 font-sans antialiased sm:pt-14"
       >
         <AnimatePresence
           mode="wait"
@@ -309,156 +292,74 @@ function SignUpContent() {
               animate="center"
               exit="exit"
             >
-              <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
-                Create an account
-              </h1>
-              <p className="mt-2 text-sm text-neutral-500">
-                Free forever. Setting up takes about a minute.
-              </p>
+              <AuthHeader
+                title="Create an account"
+                body="Free forever. Setting up takes about a minute."
+              />
 
-              {error && (
-                <motion.p
-                  role="alert"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-600 border border-red-100"
-                >
-                  {error}
-                </motion.p>
-              )}
+              {error && <AuthError>{error}</AuthError>}
 
-              <form
-                onSubmit={handleEmailSignUp}
-                className="mt-8 flex flex-col gap-5"
-              >
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="email"
-                    className="text-sm font-medium text-neutral-900"
-                  >
-                    Email
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    inputMode="email"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-neutral-900 shadow-sm transition-[border-color,box-shadow] placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-                    placeholder="you@example.com"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="password"
-                    className="text-sm font-medium text-neutral-900"
-                  >
-                    Password
-                  </label>
-                  <PasswordInput
-                    id="password"
-                    maxLength={128}
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-neutral-900 shadow-sm transition-[border-color,box-shadow] placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-                    placeholder="••••••••"
-                    aria-describedby="password-hint"
-                    autoComplete="new-password"
-                  />
-                  <p id="password-hint" className="text-xs text-neutral-500">
-                    At least 6 characters.
-                  </p>
-                </div>
-
+              <form onSubmit={handleEmailSignUp} className="mt-7 flex flex-col gap-3">
+                <label htmlFor="email" className="sr-only">
+                  Email
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mp-field"
+                  placeholder="Email"
+                />
+                <label htmlFor="password" className="sr-only">
+                  Password
+                </label>
+                <PasswordInput
+                  id="password"
+                  name="password"
+                  maxLength={128}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mp-field"
+                  placeholder="Password"
+                  aria-describedby="password-hint"
+                  autoComplete="new-password"
+                />
+                <p id="password-hint" className="px-1 text-[13.5px] text-[var(--mp-muted)]">
+                  At least 6 characters.
+                </p>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-2 flex w-full items-center justify-center rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white transition-[background-color,transform] hover:bg-neutral-800 active:scale-[0.96] disabled:opacity-70 disabled:active:scale-100"
+                  className="mp-btn mp-btn--ink mp-btn--lg mp-press mt-1"
                 >
-                  {loading ? (
-                    <svg
-                      role="status"
-                      aria-label="Creating account…"
-                      className="h-4 w-4 animate-spin text-white"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                  ) : (
-                    "Sign up"
-                  )}
+                  {loading ? <Spinner label="Creating account…" /> : "Sign up"}
                 </button>
               </form>
 
-              <div className="relative mt-8 flex items-center justify-center">
-                <span className="absolute bg-white px-3 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                  OR
-                </span>
-                <div className="w-full border-t border-neutral-200"></div>
-              </div>
+              <OrDivider />
 
               {inAppBrowser ? (
                 <InAppBrowserNotice app={inAppBrowser} />
               ) : (
-                <button
-                  type="button"
-                  onClick={handleGoogleSignUp}
-                  disabled={loading}
-                  className="mt-8 flex w-full items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-sm font-medium text-neutral-900 shadow-sm transition-[background-color,transform] hover:bg-neutral-50 active:scale-[0.96] disabled:opacity-70 disabled:active:scale-100"
-                >
-                  <svg
-                    aria-hidden="true"
-                    className="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                      fill="#4285F4"
-                    />
-                    <path
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                      fill="#34A853"
-                    />
-                    <path
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                      fill="#FBBC05"
-                    />
-                    <path
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                      fill="#EA4335"
-                    />
-                  </svg>
+                <GoogleButton onClick={handleGoogleSignUp} disabled={loading}>
                   Sign up with Google
-                </button>
+                </GoogleButton>
               )}
 
-              <p className="mt-8 text-center text-sm text-neutral-500">
+              <p className="mt-7 text-center text-[15px] text-[var(--mp-muted)]">
                 Already have an account?{" "}
                 <Link
                   href={signInHref}
-                  className="-my-2 inline-block py-2 font-medium text-neutral-900 transition-colors hover:underline"
+                  className="-my-2 inline-block py-2 font-semibold text-[var(--mp-ink)] hover:underline"
                 >
                   Sign in
                 </Link>
@@ -492,34 +393,7 @@ function SignUpContent() {
 
 export default function SignUpPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center px-4 py-16">
-          <svg
-            role="status"
-            aria-label="Loading…"
-            className="h-6 w-6 animate-spin text-neutral-400"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            ></circle>
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            ></path>
-          </svg>
-        </div>
-      }
-    >
+    <Suspense fallback={<AuthLoading />}>
       <SignUpContent />
     </Suspense>
   );

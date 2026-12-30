@@ -64,7 +64,7 @@ function Pass() {
   return (
     <div
       ref={ref}
-      className="relative grid place-items-center overflow-hidden rounded-[1.75rem] bg-[#f6f5f3] px-6 py-16 sm:py-20"
+      className="relative grid place-items-center overflow-hidden rounded-[1.75rem] bg-[#f5f5f7] px-6 py-16 sm:py-20"
     >
       <div
         className="w-full max-w-[23.5rem] [perspective:1100px]"
@@ -91,16 +91,16 @@ function Pass() {
               <motion.span aria-hidden="true" className="lp-pass__sheen" style={{ backgroundImage: sheen }} />
               <span className="flex items-start justify-between">
                 <span className="text-[0.9375rem] font-semibold tracking-[-0.02em] text-[#121212]">Mori Prep</span>
-                <span className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#a8a5a2]">
+                <span className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#a1a1a8]">
                   Student
                 </span>
               </span>
               <span className="lp-pass__foil" aria-hidden="true" />
               <span className="mt-auto flex items-baseline gap-2">
                 <span className="text-[3.5rem] font-semibold leading-none tracking-[-0.05em] text-[#121212]">₮0</span>
-                <span className="text-[0.9375rem] font-medium tracking-[-0.01em] text-[#8a8580]">forever</span>
+                <span className="text-[0.9375rem] font-medium tracking-[-0.01em] text-[#76767e]">forever</span>
               </span>
-              <span className="mt-4 flex items-end justify-between text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#a8a5a2]">
+              <span className="mt-4 flex items-end justify-between text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#a1a1a8]">
                 <span>All access</span>
                 <span className="tabular-nums">No. 0001</span>
               </span>
@@ -113,20 +113,20 @@ function Pass() {
               </span>
               <span className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
                 {INCLUDED.map((item) => (
-                  <span key={item} className="flex items-center gap-2 text-[0.8125rem] text-[#343433]">
+                  <span key={item} className="flex items-center gap-2 text-[0.8125rem] text-[#3a3a3c]">
                     <Check className="h-3.5 w-3.5 shrink-0 text-[#0a7cff]" strokeWidth={2.6} aria-hidden="true" />
                     {item}
                   </span>
                 ))}
               </span>
-              <span className="mt-auto text-[0.6875rem] leading-[1.45] text-[#8a8580]">
+              <span className="mt-auto text-[0.6875rem] leading-[1.45] text-[#76767e]">
                 Covered by Bytecode, a non-profit initiative.
               </span>
             </span>
           </motion.button>
         </motion.div>
       </div>
-      <p className="mt-7 flex items-center gap-1.5 text-[0.8125rem] text-[#8a8580]" aria-hidden="true">
+      <p className="mt-7 flex items-center gap-1.5 text-[0.8125rem] text-[#76767e]" aria-hidden="true">
         <RotateCw className="h-3.5 w-3.5" strokeWidth={2.2} />
         {flipped ? "Tap to turn it back" : "Tap the pass to see what's included"}
       </p>

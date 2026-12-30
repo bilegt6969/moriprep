@@ -1,0 +1,143 @@
+"use client";
+
+import { useAuthUid } from "@/hooks/use-auth-uid";
+import { auth } from "@/lib/firebase";
+import { useEffect, useState } from "react";
+
+async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new Error("Not signed in");
+  const res = await fetch(path, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error("Request failed");
+  return res.json();
+}
+
+/** Loads one value for the signed-in student and saves changes to it. */
+function useSetting<T>(path: string) {
+  const { uid } = useAuthUid();
+  const [value, setValue] = useState<T | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!uid) return;
+    let active = true;
+    call<T>(path)
+      .then((v) => active && setValue(v))
+      .catch(() => active && setError("Couldn't load this setting. Refresh the page to try again."))
+      .finally(() => active && setBusy(false));
+    return () => {
+      active = false;
+    };
+  }, [uid, path]);
+
+  const save = async (method: string, body?: unknown) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setValue(await call<T>(path, method, body));
+    } catch {
+      setError("Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { value, busy, error, save };
+}
+
+const ErrorLine = ({ text }: { text: string | null }) =>
+  text ? <p role="alert" className="mt-2 text-[13px] text-red-600">{text}</p> : null;
+
+function Switch({
+  label,
+  on,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  on: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className="group flex min-h-11 w-full items-center justify-between gap-6 text-left text-[16px] font-medium tracking-[-0.012em] text-[#121212] outline-none disabled:opacity-50"
+    >
+      {label}
+      <span
+        aria-hidden="true"
+        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[#3784f4] group-focus-visible:ring-offset-2 ${on ? "bg-[#2fbf71]" : "bg-[#d9d9de]"}`}
+      >
+        <span
+          className={`absolute left-[2px] top-[2px] h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] transition-[transform,width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${on ? "translate-x-4 group-active:translate-x-3" : ""} group-active:w-6`}
+        />
+      </span>
+    </button>
+  );
+}
+
+export function WeeklyEmailSetting() {
+  const { value, busy, error, save } = useSetting<{ weekly: boolean }>("/api/user/email-preferences");
+  return (
+    <div>
+      <Switch
+        label="Email me every Sunday"
+        on={value?.weekly ?? false}
+        disabled={busy || !value}
+        onChange={(weekly) => save("POST", { weekly })}
+      />
+      <ErrorLine text={error} />
+    </div>
+  );
+}
+
+export function ParentLinkSetting() {
+  const { value, busy, error, save } = useSetting<{ token: string | null }>("/api/user/parent-link");
+  const [copied, setCopied] = useState(false);
+  const url = value?.token ? `${window.location.origin}/p/${value.token}` : null;
+
+  const copy = async () => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // The address is on screen and can be selected by hand.
+    }
+  };
+
+  return (
+    <div>
+      <Switch label="Share with a parent" on={!!url} disabled={busy || !value} onChange={(on) => save(on ? "POST" : "DELETE")} />
+      {url && (
+        <div className="mt-2 flex gap-2">
+          <input
+            readOnly
+            aria-label="Parent link"
+            value={url}
+            onFocus={(e) => e.target.select()}
+            className="h-11 min-w-0 flex-1 rounded-[12px] bg-[#f5f5f7] px-3.5 text-[14px] text-[#111827] outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4]"
+          />
+          <button type="button" onClick={copy} className="mp-btn mp-btn--ink mp-btn--sm mp-press !h-11">
+            <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+          </button>
+        </div>
+      )}
+      <p className="mt-2 text-[13px] leading-[1.5] text-[#6e6e76]">
+        Anyone with the link sees your first name, questions per day, share correct, streak, weakest
+        topic and days until your test. Turning it off stops the link.
+      </p>
+      <ErrorLine text={error} />
+    </div>
+  );
+}

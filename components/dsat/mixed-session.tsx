@@ -1,6 +1,8 @@
 "use client";
 
+import AnswerChoices from "@/components/dsat/question-rush/AnswerChoices";
 import PassageContent from "@/components/dsat/question-rush/PassageContent";
+import { SessionFrame } from "@/components/dsat/question-rush/SessionFrame";
 import { MathText } from "@/components/MathText";
 import { SanitizedQuestionHtml } from "@/components/SanitizedQuestionHtml";
 import {
@@ -22,17 +24,16 @@ import { auth } from "@/lib/firebase";
 import { saveUserAnswer } from "@/lib/user-api";
 import type { DSATQuestion, SATMathQuestion } from "@/types/dsat";
 import { EASE, HUES, MpBar, MpRing } from "components/mp/kit";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
-  Clock3,
   RotateCcw,
   X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Item = MixedPracticeQuestion;
@@ -54,6 +55,7 @@ export interface MixedSessionConfig {
   /** Where "Change setup" goes on the summary (custom mixes only). */
   setupHref?: string;
 }
+const NONE: ReadonlySet<string> = new Set();
 const MAX_QUESTION_MS = 15 * 60 * 1000; // idle tabs shouldn't wreck the pace stats
 const SECTION_HUE = {
   "Reading & Writing": HUES.green,
@@ -104,6 +106,9 @@ export function MixedSession({ config }: { config: MixedSessionConfig }) {
   const [results, setResults] = useState<Record<string, DailyResult>>({});
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState("");
+  const [crossOut, setCrossOut] = useState(false);
+  const [eliminated, setEliminated] = useState<ReadonlySet<string>>(NONE);
+  const router = useRouter();
   const [startedAt, setStartedAt] = useState(0);
   const [finishedAt, setFinishedAt] = useState<number | undefined>();
   const [reviewing, setReviewing] = useState(false);
@@ -288,6 +293,9 @@ export function MixedSession({ config }: { config: MixedSessionConfig }) {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, [finished, current, currentResult]);
+
+  const currentKey = current ? keyOf(current) : "";
+  useEffect(() => setEliminated(NONE), [currentKey]);
 
   /* ---- Actions ---------------------------------------------------------- */
 
@@ -499,7 +507,6 @@ export function MixedSession({ config }: { config: MixedSessionConfig }) {
   /* ---- Question view ---------------------------------------------------- */
 
   const q = current.question;
-  const hue = SECTION_HUE[current.section];
   const math = isMath(current) ? current.question : null;
   const rw =
     current.section === "Reading & Writing"
@@ -508,7 +515,6 @@ export function MixedSession({ config }: { config: MixedSessionConfig }) {
   const rawHtml = math?.source_file.startsWith("raw-math/") ?? false;
   const isSpr = math?.question_type === "spr";
   const choices = q.choices ?? {};
-  const shown = currentResult?.answer ?? selected;
   const isLast = index === items.length - 1;
 
   const renderMath = (text: string) =>
@@ -526,415 +532,170 @@ export function MixedSession({ config }: { config: MixedSessionConfig }) {
       text
     );
 
+  const textClass =
+    "text-[17px] sm:text-[19px] font-serif text-[#1C1C1E] leading-relaxed";
+
+  const nextLabel = isLast ? (reviewing ? "Summary" : "See results") : "Next";
+  const moveOn = () => {
+    if (!reviewing) next();
+    else if (isLast) setReviewing(false);
+    else goTo(index + 1);
+  };
+
   return (
-    <Shell>
-      {/* Top bar */}
-      <header className="sticky top-0 z-30 -mx-4 border-b border-[var(--mp-line)] bg-white/85 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3">
-          {reviewing ? (
-            <button
-              type="button"
-              onClick={() => setReviewing(false)}
-              className="mp-btn mp-btn--soft mp-btn--sm mp-press"
-            >
-              <ArrowLeft className="h-4 w-4" /> Summary
-            </button>
-          ) : (
-            <Link
-              href="/overview"
-              aria-label={`Exit ${title}. Your progress is saved.`}
-              title="Your progress is saved"
-              className="mp-press grid h-9 w-9 place-items-center rounded-full bg-[var(--mp-panel)] text-[var(--mp-muted)] outline-none hover:text-[var(--mp-ink)] focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)]"
-            >
-              <X className="h-4 w-4" />
-            </Link>
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold tracking-[-0.015em]">
-              {title}
-              <span className="ml-2 font-medium text-[var(--mp-muted)]">
-                {index + 1} of {items.length}
-              </span>
-            </p>
-          </div>
-          <span
-            className="mp-chip bg-[var(--mp-panel)] tabular-nums text-[var(--mp-muted)]"
-            aria-label="Time on questions"
-          >
-            <Clock3 className="h-3.5 w-3.5" />
-            {formatTime(timeOnQuestions)}
-          </span>
-          <span
-            className="mp-chip tabular-nums"
-            style={{ background: HUES.green.t, color: HUES.green.d }}
-            aria-label={`${correct} correct of ${answered} answered`}
-          >
-            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+    <SessionFrame
+      title={title}
+      onBack={() => (reviewing ? setReviewing(false) : router.push("/overview"))}
+      backLabel={reviewing ? "Summary" : "Go back"}
+      time={formatTime(timeOnQuestions)}
+      headerRight={
+        <div className="flex items-center gap-4 text-sm font-semibold text-gray-700">
+          <span aria-label={`${correct} correct of ${answered} answered`} className="tabular-nums text-green-700 max-sm:pr-2">
             {correct}/{answered}
           </span>
-        </div>
-
-        {/* Progress dots */}
-        <ol
-          className="mx-auto flex max-w-[1200px] gap-1 pb-3"
-          aria-label="Questions"
-        >
-          {items.map((it, i) => {
-            const r = results[keyOf(it)];
-            const reachable = i <= frontier;
-            const isCurrent = i === index;
-            return (
-              <li key={keyOf(it)} className="flex-1">
-                <button
-                  type="button"
-                  disabled={!reachable}
-                  onClick={() => goTo(i)}
-                  aria-label={`Question ${i + 1}, ${it.section}${r ? (r.isCorrect ? ", correct" : ", missed") : ""}`}
-                  aria-current={isCurrent ? "step" : undefined}
-                  className="group block w-full py-1.5 outline-none disabled:cursor-default"
-                >
-                  <span
-                    className={`block h-1.5 rounded-full transition-[background-color,transform] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[var(--mp-blue)] ${isCurrent ? "scale-y-[1.6]" : ""}`}
-                    style={{
-                      background: r
-                        ? r.isCorrect
-                          ? HUES.green.c
-                          : HUES.orange.c
-                        : isCurrent
-                          ? "var(--mp-ink)"
-                          : "rgba(18,18,18,0.1)",
-                    }}
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </header>
-
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={keyOf(current)}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
-          transition={{ duration: 0.22, ease: EASE }}
-          className="mx-auto max-w-[1200px] pb-28 pt-6 md:pt-8"
-        >
-          {/* Meta */}
-          <div className="mb-5 flex flex-wrap items-center gap-2">
-            <span
-              className="mp-chip"
-              style={{ background: hue.t, color: hue.d }}
-            >
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ background: hue.c }}
-              />
-              {current.section}
-            </span>
-            <span className="text-[13px] text-[var(--mp-muted)]">
-              {[q.domain, q.skill].filter(Boolean).join(" · ")}
-            </span>
-            {q.difficulty && (
-              <span
-                className="ml-auto text-[12.5px] font-semibold"
-                style={{
-                  color:
-                    q.difficulty === "Hard"
-                      ? HUES.orange.d
-                      : q.difficulty === "Medium"
-                        ? HUES.yellow.d
-                        : HUES.green.d,
-                }}
-              >
-                {q.difficulty}
-              </span>
-            )}
-          </div>
-
-          <div
-            className={`grid grid-cols-1 gap-4 ${rw ? "lg:grid-cols-2" : "mx-auto max-w-[760px]"}`}
-          >
-            {/* Stimulus */}
-            <section
-              aria-label={rw ? "Passage" : "Question"}
-              className={`mp-card passage-content !bg-white !p-6 shadow-[0_0_0_1px_var(--mp-line)] md:!p-8 ${rw ? "lg:sticky lg:top-[120px] lg:self-start" : ""}`}
-            >
-              <div className="font-serif text-[17px] leading-[1.7] text-[#1c1c1e] sm:text-[18.5px]">
-                {rw ? (
-                  <PassageContent question={rw} />
-                ) : math ? (
-                  renderMath(math.question)
-                ) : null}
-              </div>
-            </section>
-
-            {/* Answer */}
-            <section aria-label="Answer" className="flex flex-col">
-              {rw?.prompt && (
-                <p className="mb-5 font-serif text-[17px] leading-relaxed text-[#1c1c1e] sm:text-[18.5px]">
-                  {rw.prompt}
-                </p>
-              )}
-
-              {isSpr ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (currentResult) next();
-                    else void submit();
-                  }}
-                  className="mp-card !p-5"
-                >
-                  <label
-                    htmlFor="spr-answer"
-                    className="text-[14px] font-semibold"
-                  >
-                    Your answer
-                  </label>
-                  <p className="mt-0.5 text-[12.5px] text-[var(--mp-muted)]">
-                    Type a number, fraction (3/4) or decimal.
-                    <span className="hidden md:inline">
-                      {" "}
-                      Press Enter to check.
-                    </span>
-                  </p>
-                  <input
-                    id="spr-answer"
-                    ref={sprInput}
-                    value={currentResult?.answer ?? selected}
-                    onChange={(e) => setSelected(e.target.value)}
-                    readOnly={!!currentResult}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    autoFocus
-                    className="mp-input mt-3 w-full font-mono !text-[17px]"
-                    style={
-                      currentResult
-                        ? {
-                            boxShadow: `0 0 0 2px ${currentResult.isCorrect ? HUES.green.c : HUES.orange.c}`,
-                          }
-                        : undefined
-                    }
-                    placeholder="e.g. 12 or 3/4"
-                  />
-                </form>
-              ) : (
-                <div
-                  role="radiogroup"
-                  aria-label="Answer choices"
-                  className="space-y-2.5"
-                >
-                  {Object.entries(choices).map(([letter, text], i) => {
-                    const isPicked = shown === letter;
-                    const isRight = letter === q.correct_answer;
-                    const state = currentResult
-                      ? isRight
-                        ? "right"
-                        : isPicked
-                          ? "wrong"
-                          : "idle"
-                      : isPicked
-                        ? "picked"
-                        : "idle";
-                    const tone =
-                      state === "right"
-                        ? {
-                            ring: HUES.green.c,
-                            bg: HUES.green.t,
-                            badge: HUES.green.c,
-                          }
-                        : state === "wrong"
-                          ? {
-                              ring: HUES.orange.c,
-                              bg: HUES.orange.t,
-                              badge: HUES.orange.c,
-                            }
-                          : state === "picked"
-                            ? {
-                                ring: HUES.blue.c,
-                                bg: "#fff",
-                                badge: HUES.blue.c,
-                              }
-                            : null;
-                    return (
-                      <button
-                        key={letter}
-                        type="button"
-                        role="radio"
-                        aria-checked={isPicked}
-                        aria-keyshortcuts={`${letter} ${i + 1}`}
-                        disabled={!!currentResult}
-                        onClick={() => setSelected(letter)}
-                        className="mp-press flex w-full items-center gap-3.5 rounded-[18px] px-4 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] disabled:cursor-default"
-                        style={{
-                          background: tone?.bg ?? "#fff",
-                          boxShadow: `0 0 0 ${tone ? 2 : 1}px ${tone?.ring ?? "rgba(18,18,18,0.14)"}`,
-                          opacity: currentResult && state === "idle" ? 0.6 : 1,
-                        }}
-                      >
-                        <span
-                          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold"
-                          style={
-                            tone
-                              ? { background: tone.badge, color: "#fff" }
-                              : {
-                                  boxShadow:
-                                    "inset 0 0 0 1.5px rgba(18,18,18,0.35)",
-                                  color: "var(--mp-ink)",
-                                }
-                          }
-                          aria-hidden="true"
-                        >
-                          {state === "right" ? (
-                            <Check className="h-4 w-4" strokeWidth={3} />
-                          ) : state === "wrong" ? (
-                            <X className="h-4 w-4" strokeWidth={3} />
-                          ) : (
-                            letter
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1 font-serif text-[16.5px] leading-snug text-[#1c1c1e] sm:text-[18px]">
-                          {renderMath(text)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Feedback */}
-              <AnimatePresence initial={false}>
-                {currentResult && (
-                  <motion.div
-                    initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, ease: EASE }}
-                    role="status"
-                    className="mt-5 rounded-[22px] p-5"
-                    style={{
-                      background: currentResult.isCorrect
-                        ? HUES.green.t
-                        : HUES.orange.t,
-                    }}
-                  >
-                    <p
-                      className="text-[17px] font-semibold tracking-[-0.02em]"
-                      style={{
-                        color: currentResult.isCorrect
-                          ? HUES.green.d
-                          : HUES.orange.d,
-                      }}
-                    >
-                      {currentResult.isCorrect
-                        ? "Correct. Nice work."
-                        : "Not quite."}
-                      <span className="ml-2 text-[13px] font-medium text-[var(--mp-muted)]">
-                        {formatTime(currentResult.timeMs)}
-                      </span>
-                    </p>
-                    {!currentResult.isCorrect && (
-                      <div className="mt-1.5 text-[14.5px] text-[var(--mp-ink-2)]">
-                        <span className="font-semibold">
-                          Answer: {q.correct_answer}
-                        </span>
-                        {q.correct_answer_text &&
-                          (rawHtml ? (
-                            <SanitizedQuestionHtml
-                              className="mt-1"
-                              html={q.correct_answer_text}
-                            />
-                          ) : (
-                            <span> · {q.correct_answer_text}</span>
-                          ))}
-                      </div>
-                    )}
-                    {q.rationale && (
-                      <div className="mt-3 border-t border-black/[0.06] pt-3 text-[14.5px] leading-[1.6] text-[var(--mp-ink-2)]">
-                        {rawHtml ? (
-                          <SanitizedQuestionHtml html={q.rationale} />
-                        ) : (
-                          <p className="whitespace-pre-wrap">{q.rationale}</p>
-                        )}
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {saveError && (
-                <p
-                  role="alert"
-                  className="mt-3 text-[13px] font-medium"
-                  style={{ color: HUES.orange.d }}
-                >
-                  {saveError}
-                </p>
-              )}
-            </section>
-          </div>
-        </motion.div>
-      </AnimatePresence>
-
-      {/* Action bar */}
-      <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--mp-line)] bg-white/90 backdrop-blur-xl"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <div className="mx-auto flex h-[68px] max-w-[1200px] items-center gap-3 px-4 sm:px-6">
-          <button
-            type="button"
-            onClick={() => goTo(index - 1)}
-            disabled={index === 0}
-            aria-label="Previous question"
-            className="mp-press grid h-11 w-11 place-items-center rounded-full bg-[var(--mp-panel)] text-[var(--mp-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--mp-blue)] disabled:opacity-40"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <p className="hidden flex-1 text-[12.5px] text-[var(--mp-muted)] md:block">
-            {isSpr
-              ? "Enter to check"
-              : "A–D to choose · Enter to check · ← → to move"}
-          </p>
-          <div className="flex-1 md:hidden" />
-          {!currentResult ? (
-            <button
-              type="button"
-              onClick={() => {
-                void submit();
-                if (isSpr) sprInput.current?.blur();
-              }}
-              disabled={!selected.trim()}
-              className="mp-btn mp-btn--ink mp-press min-w-[150px]"
-            >
-              Check answer
-            </button>
-          ) : reviewing ? (
-            <button
-              type="button"
-              onClick={() => (isLast ? setReviewing(false) : goTo(index + 1))}
-              className="mp-btn mp-btn--ink mp-press min-w-[150px]"
-            >
-              {isLast ? "Back to summary" : "Next"}{" "}
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={next}
-              className="mp-btn mp-btn--ink mp-press min-w-[150px]"
-              autoFocus
-            >
-              {isLast && frontier >= items.length
-                ? "See results"
-                : "Next question"}{" "}
-              <ArrowRight className="h-4 w-4" />
-            </button>
+          {q.difficulty && (
+            <span className="text-xs uppercase tracking-wide text-gray-600 max-sm:hidden">{q.difficulty}</span>
           )}
         </div>
+      }
+      passage={rw ? <PassageContent question={rw} /> : undefined}
+      index={index}
+      crossOut={isSpr ? undefined : crossOut}
+      onToggleCrossOut={isSpr ? undefined : () => setCrossOut(!crossOut)}
+      nav={items.map((it, i) => {
+        const r = results[keyOf(it)];
+        return {
+          key: keyOf(it),
+          tone: r ? (r.isCorrect ? "right" : "wrong") : "idle",
+          disabled: i > frontier,
+          label: `Question ${i + 1}, ${it.section}${r ? (r.isCorrect ? ", correct" : ", missed") : ""}`,
+        } as const;
+      })}
+      navTitle={title}
+      onNavigate={goTo}
+      onPrevious={() => goTo(index - 1)}
+      previousDisabled={index === 0}
+      onNext={moveOn}
+      nextLabel={nextLabel}
+      nextDisabled={!currentResult}
+    >
+      <div key={keyOf(current)}>
+        {math && <div className={`mb-6 ${textClass}`}>{renderMath(math.question)}</div>}
+        {rw?.prompt && <p className={`mb-6 ${textClass}`}>{rw.prompt}</p>}
+
+        {isSpr ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (currentResult) next();
+              else {
+                void submit();
+                sprInput.current?.blur();
+              }
+            }}
+            className="max-w-xl"
+          >
+            <label htmlFor="spr-answer" className="text-sm font-semibold text-gray-800">
+              Your answer
+            </label>
+            <p className="mt-0.5 text-xs text-gray-500">Type a number, fraction (3/4) or decimal.</p>
+            <div className="mt-3 flex items-center gap-3">
+              <input
+                id="spr-answer"
+                ref={sprInput}
+                value={currentResult?.answer ?? selected}
+                onChange={(e) => setSelected(e.target.value)}
+                readOnly={!!currentResult}
+                inputMode="decimal"
+                autoComplete="off"
+                autoFocus
+                className={`min-w-0 flex-1 rounded-lg border-2 bg-white px-4 py-3 text-lg font-medium outline-none focus:border-sky-500 ${currentResult ? (currentResult.isCorrect ? "border-green-600 bg-green-50" : "border-red-600 bg-red-50") : "border-gray-600"}`}
+                placeholder="e.g. 12 or 3/4"
+              />
+              {!currentResult && (
+                <button
+                  type="submit"
+                  disabled={!selected.trim()}
+                  className="shrink-0 rounded-full border-2 border-sky-600 bg-sky-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-sky-600 disabled:opacity-50"
+                >
+                  Check
+                </button>
+              )}
+            </div>
+          </form>
+        ) : (
+          <AnswerChoices
+            choices={choices}
+            correctAnswer={q.correct_answer}
+            selectedAnswer={currentResult?.answer ?? ""}
+            highlightedAnswer={currentResult ? "" : selected}
+            eliminatedChoices={eliminated}
+            wrongAnswers={NONE}
+            showExplanation={false}
+            isCrossOutMode={crossOut}
+            lockOnAnswer
+            revealCorrectAnswer={!!currentResult}
+            onAnswerHighlight={setSelected}
+            onAnswerSubmit={() => void submit()}
+            onNext={moveOn}
+            nextLabel={nextLabel}
+            onToggleElimination={(event, key) => {
+              event.stopPropagation();
+              setEliminated((old) => {
+                const now = new Set(old);
+                if (!now.delete(key)) now.add(key);
+                return now;
+              });
+            }}
+            renderChoiceAsBlock={rawHtml}
+            renderChoice={(_, value) =>
+              rawHtml ? (
+                <div className="min-w-0 flex-1">{renderMath(value)}</div>
+              ) : (
+                <span className="min-w-0 flex-1">{renderMath(value)}</span>
+              )
+            }
+          />
+        )}
+
+        {currentResult && (
+          <div
+            role="status"
+            className={`mt-6 rounded-xl border-2 bg-white p-6 ${currentResult.isCorrect ? "border-green-500" : "border-red-500"}`}
+          >
+            <p className="font-semibold text-gray-900">
+              {currentResult.isCorrect ? "Correct" : "Not quite"}
+              <span className="ml-2 text-sm font-medium text-gray-500">{formatTime(currentResult.timeMs)}</span>
+            </p>
+            {!currentResult.isCorrect && (
+              <div className="mt-1 text-sm text-gray-600">
+                The correct answer is {q.correct_answer}
+                {q.correct_answer_text &&
+                  (rawHtml ? (
+                    <SanitizedQuestionHtml className="mt-1" html={q.correct_answer_text} />
+                  ) : (
+                    <span>: {q.correct_answer_text}</span>
+                  ))}
+              </div>
+            )}
+            {q.rationale && (
+              <div className="mt-3 text-sm leading-relaxed text-gray-700">
+                {rawHtml ? (
+                  <SanitizedQuestionHtml html={q.rationale} />
+                ) : (
+                  <p className="whitespace-pre-wrap">{q.rationale}</p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {saveError && (
+          <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+            {saveError}
+          </p>
+        )}
       </div>
-    </Shell>
+    </SessionFrame>
   );
 }
 

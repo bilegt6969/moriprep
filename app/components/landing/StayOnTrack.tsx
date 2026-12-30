@@ -43,7 +43,7 @@ function Tile({
 }) {
   return (
     <div className="flex flex-col">
-      <div className="relative grid h-[19rem] place-items-center overflow-hidden rounded-[1.5rem] bg-[#f6f5f3] p-5">
+      <div className="relative grid h-[19rem] place-items-center overflow-hidden rounded-[1.5rem] bg-[#f5f5f7] p-5">
         {children}
       </div>
       <h3 className="lp-h3 mt-5">{title}</h3>
@@ -84,14 +84,14 @@ export function DailyMix() {
               pathLength={100}
               strokeDasharray="3.6 96.4"
               strokeDashoffset={-(i * 5 + 0.7)}
-              initial={{ stroke: "#efece8" }}
+              initial={{ stroke: "#ececef" }}
               animate={{
                 stroke:
                   inView && i < done
                     ? i % 2 === 0
                       ? HUES.practice
                       : "#7cb8ff"
-                    : "#efece8",
+                    : "#ececef",
               }}
               transition={{
                 duration: reduce ? 0 : 0.25,
@@ -106,7 +106,7 @@ export function DailyMix() {
               {done}
               <span className="text-[#c4bfb8]">/20</span>
             </p>
-            <p className="mt-1 text-[0.6875rem] text-[#8a8580]">today</p>
+            <p className="mt-1 text-[0.6875rem] text-[#76767e]">today</p>
           </div>
         </div>
       </div>
@@ -117,7 +117,7 @@ export function DailyMix() {
         ].map(([label, n, color]) => (
           <li key={label as string} className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full" style={{ background: color as string }} />
-            <span className="flex-1 text-[#57534e]">{label}</span>
+            <span className="flex-1 text-[#6e6e76]">{label}</span>
             <span className="tabular-nums font-medium text-[#121212]">{n}</span>
           </li>
         ))}
@@ -177,7 +177,7 @@ export function Rush() {
             <p className="text-[1.75rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#121212]">
               0:{String(left).padStart(2, "0")}
             </p>
-            <p className="mt-1 flex items-center justify-center gap-1 text-[0.6875rem] tabular-nums text-[#8a8580]">
+            <p className="mt-1 flex items-center justify-center gap-1 text-[0.6875rem] tabular-nums text-[#76767e]">
               <Flame className="h-3 w-3" style={{ color: HUES.review }} fill={HUES.review} />
               {solved} solved
             </p>
@@ -241,7 +241,7 @@ export function Leaderboard() {
                 className="flex h-10 items-center gap-2.5 rounded-xl px-2"
                 style={{ background: isYou ? "#eafaf0" : "transparent" }}
               >
-                <span className="w-3 text-[0.6875rem] font-semibold tabular-nums text-[#8a8580]">
+                <span className="w-3 text-[0.6875rem] font-semibold tabular-nums text-[#76767e]">
                   {i + 1}
                 </span>
                 <span
@@ -254,7 +254,7 @@ export function Leaderboard() {
                 <span className="flex-1 text-[0.8125rem] font-medium tracking-[-0.01em] text-[#121212]">
                   {row.name}
                 </span>
-                <span className="text-[0.75rem] tabular-nums text-[#57534e]">
+                <span className="text-[0.75rem] tabular-nums text-[#6e6e76]">
                   {row.points.toLocaleString("en-US")}
                 </span>
               </motion.li>

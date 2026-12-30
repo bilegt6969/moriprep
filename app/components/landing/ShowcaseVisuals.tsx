@@ -1,741 +1,711 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Bookmark, Calculator, Check, ChevronUp, Download } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { AnswerAction } from "@/components/dsat/question-rush/AnswerAction";
+import { displayDomain, LESSONS, SKILL_MAP } from "@/lib/lessons";
+import { Bookmark, Calculator, Check, ChevronDown, ChevronLeft, Clock, X } from "lucide-react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { Jump } from "./Showcases";
 
-const easeOut = [0.23, 1, 0.32, 1] as const;
-const sheet = { type: "spring" as const, bounce: 0, duration: 0.45 };
+/* Screens for the phones on the landing page. Three habits, all from Family:
+   anything that stays on screen stays put, new things unfold from where they
+   belong, and moving between screens has a direction. */
 
-/** Cross-fade between states with a little blur, so two states never read as
- *  two objects. Both states share one grid cell, so nothing jumps. */
-export function Swap({
-  id,
-  children,
-}: {
-  id: string | number;
-  children: ReactNode;
-}) {
-  const reduce = useReducedMotion();
+/** Content that unfolds to its real height. */
+function Unfold({ open, children }: { open: boolean; children: ReactNode }) {
   return (
-    <div className="grid h-full w-full place-items-center [&>*]:[grid-area:1/1]">
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={id}
-          className="grid h-full w-full place-items-center"
-          initial={
-            reduce
-              ? { opacity: 0 }
-              : { opacity: 0, scale: 0.98, filter: "blur(6px)" }
-          }
-          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-          exit={
-            reduce
-              ? { opacity: 0, transition: { duration: 0.15 } }
-              : {
-                  opacity: 0,
-                  scale: 1.01,
-                  filter: "blur(6px)",
-                  transition: { duration: 0.2, ease: easeOut },
-                }
-          }
-          transition={{ duration: 0.38, ease: easeOut }}
-        >
-          {children}
-        </motion.div>
-      </AnimatePresence>
+    <div className="sc-unfold" data-open={open || undefined} inert={!open}>
+      <div>{children}</div>
     </div>
   );
 }
 
-/* ========================================================================== */
-/*  Seamless: the question in the test's own split-screen layout              */
-/* ========================================================================== */
-
-type Item = {
-  section: "Reading and Writing" | "Math";
-  passage?: string;
-  prompt: string;
-  choices: string[];
-  answer: number;
-  why: string;
-};
-
-// Original sample items, one per domain, in the same order as the chips.
-const ITEMS: Item[] = [
-  {
-    section: "Reading and Writing",
-    passage:
-      "Rooftop hives in Ulaanbaatar often outproduce rural ones. Researchers suggest the reason is timing: city gardens bloom one after another all summer, so bees never run short of nectar.",
-    prompt: "Which choice best states the main idea of the text?",
-    choices: [
-      "City bees fly farther to forage.",
-      "Steady blooms help city hives thrive.",
-      "Rural hives are in decline.",
-      "Gardens attract fewer pests.",
-    ],
-    answer: 1,
-    why: "The text links the hives' output to gardens blooming in sequence, so the steady supply of flowers is the main idea.",
-  },
-  {
-    section: "Math",
-    prompt: "If 4x − 7 = 21, what is the value of x?",
-    choices: ["3.5", "7", "14", "28"],
-    answer: 1,
-    why: "Add 7 to both sides to get 4x = 28, then divide by 4: x = 7.",
-  },
-  {
-    section: "Reading and Writing",
-    passage:
-      "The steppe's grasses, which recover quickly after grazing, ______ the region's herds through the long winter.",
-    prompt:
-      "Which choice completes the text so that it conforms to the conventions of Standard English?",
-    choices: ["sustain", "sustains", "sustaining", "to sustain"],
-    answer: 0,
-    why: "The subject is the plural “grasses,” and the sentence needs a main verb, so “sustain” is correct.",
-  },
-  {
-    section: "Math",
-    prompt: "f(x) = x² − 6x + 5. What is the minimum value of f?",
-    choices: ["−5", "−4", "3", "5"],
-    answer: 1,
-    why: "The vertex is at x = 3, and f(3) = 9 − 18 + 5 = −4.",
-  },
-  {
-    section: "Math",
-    prompt:
-      "Of 250 students surveyed, 40% study before school. How many students is that?",
-    choices: ["60", "100", "125", "150"],
-    answer: 1,
-    why: "40% of 250 is 0.4 × 250 = 100.",
-  },
-  {
-    section: "Math",
-    prompt: "A circle has an area of 49π square units. What is its radius?",
-    choices: ["7", "14", "24.5", "49"],
-    answer: 0,
-    why: "πr² = 49π, so r² = 49 and r = 7.",
-  },
-];
-
-function Timer({ running }: { running: boolean }) {
-  const [s, setS] = useState(31 * 60 + 42);
-  useEffect(() => {
-    if (!running) return;
-    const t = window.setInterval(
-      () => setS((v) => (v > 0 ? v - 1 : 32 * 60)),
-      1000,
-    );
-    return () => window.clearInterval(t);
-  }, [running]);
+/** Text that only needs to look like text. */
+function Lines({ widths }: { widths: number[] }) {
   return (
-    <span className="tabular-nums">
-      {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
+    <span className="sc-lines" aria-hidden="true">
+      {widths.map((w) => (
+        <i key={w} style={{ width: `${w}%` }} />
+      ))}
     </span>
   );
 }
 
-function Question({ item, n, auto }: { item: Item; n: number; auto: boolean }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const reduce = useReducedMotion();
+/** Back to the skill list. */
+function Back({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className="sc-back" data-tap="skills" onClick={onClick}>
+      <ChevronLeft size={18} strokeWidth={2.3} aria-hidden="true" />
+      {children}
+    </button>
+  );
+}
 
-  // While the row plays itself, answer for the visitor after a beat.
+/* ========================================================================== */
+/*  Practice                                                                  */
+/* ========================================================================== */
+
+type Item = {
+  prompt: string;
+  choices: string[];
+  answer: number;
+  out: number[];
+  why: string;
+};
+
+// Original sample questions, written for this page.
+const READING: Item = {
+  prompt: "What is the main idea of the text?",
+  choices: [
+    "Bees fly farther.",
+    "Blooms feed bees.",
+    "Hives are shrinking.",
+    "Gardens stop pests.",
+  ],
+  answer: 1,
+  out: [0, 2],
+  why: "The blooms take turns, so the bees never run out of nectar.",
+};
+const MATH: Item = {
+  prompt: "What is the minimum value of f?",
+  choices: ["−5", "−4", "3", "5"],
+  answer: 1,
+  out: [2, 3],
+  why: "The lowest point is at x = 3, and f(3) = 9 − 18 + 5 = −4.",
+};
+
+// What each feature button shows, in the order of the buttons.
+const MARK = 0;
+const CROSS = 1;
+const CHECK = 2;
+const WHY = 3;
+const DESMOS = 4;
+const TIMER = 5;
+
+// y = x² − 6x + 5 on x −1…7, y −5…6, at 38 and 15 px a unit.
+const px = (x: number) => (x + 1) * 38;
+const py = (y: number) => (6 - y) * 15;
+const CURVE = Array.from({ length: 63 }, (_, i) => -0.1 + i * 0.1)
+  .map((x, i) => `${i ? "L" : "M"}${px(x).toFixed(1)} ${py(x * x - 6 * x + 5).toFixed(1)}`)
+  .join("");
+
+function Graph({ shown }: { shown: boolean }) {
+  return (
+    <div className="sc-graph" data-on={shown || undefined}>
+      <p>f(x) = x² − 6x + 5</p>
+      <svg viewBox="0 0 304 170" role="img" aria-label="Graph of f, lowest at (3, −4)">
+        {[0, 1, 2, 3, 4, 5, 6].map((x) => (
+          <line key={x} x1={px(x)} x2={px(x)} y1="0" y2="170" stroke="#ececef" />
+        ))}
+        {[-4, -2, 2, 4].map((y) => (
+          <line key={y} x1="0" x2="304" y1={py(y)} y2={py(y)} stroke="#ececef" />
+        ))}
+        <path d={`M${px(0)} 0V170M0 ${py(0)}H304`} stroke="#86868b" strokeWidth="1.25" />
+        <path className="sc-curve" d={CURVE} pathLength={1} />
+        <g className="sc-point">
+          <circle cx={px(3)} cy={py(-4)} r="5" fill="#c74440" />
+          <text x={px(3)} y={py(-4) - 12} textAnchor="middle" fontSize="13" fontWeight="600" fill="#121212">
+            (3, −4)
+          </text>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+type State = {
+  saved: boolean;
+  crossing: boolean;
+  out: number[];
+  picked: number | null;
+  checked: boolean;
+  why: boolean;
+};
+const FRESH: State = { saved: false, crossing: false, out: [], picked: null, checked: false, why: false };
+
+/** The question as it stands right after a feature has been shown. */
+function stateAfter(feature: number): State {
+  if (feature === CROSS) return { ...FRESH, crossing: true, out: READING.out };
+  if (feature === CHECK || feature === WHY)
+    return { ...FRESH, crossing: true, out: READING.out, picked: READING.answer, checked: true, why: feature === WHY };
+  return FRESH;
+}
+
+function Question({
+  item,
+  n,
+  state,
+  set,
+  onNext,
+  active,
+  grid,
+  live,
+  children,
+}: {
+  item: Item;
+  n: number;
+  state: State;
+  set: (change: Partial<State>) => void;
+  onNext: () => void;
+  active: boolean;
+  /** Short answers sit two by two. */
+  grid?: boolean;
+  /** Announce results. Off while the demo plays by itself. */
+  live: boolean;
+  children: ReactNode;
+}) {
+  const { saved, crossing, out, picked, checked, why } = state;
+  const right = checked && picked === item.answer;
+  return (
+    <div className="sc-q" data-active={active || undefined} data-grid={grid || undefined} inert={!active}>
+      {children}
+      <div className="sc-tools">
+        <span className="sc-tools__n">{n}</span>
+        <button
+          type="button"
+          className="sc-tools__save"
+          aria-label="Mark for Review"
+          aria-pressed={saved}
+          onClick={() => set({ saved: !saved })}
+        >
+          <Bookmark size={16} strokeWidth={2.4} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+        </button>
+        <span role={live ? "status" : undefined} className="sc-result" data-right={right || undefined}>
+          {checked ? (right ? "Correct" : "Not quite") : ""}
+        </span>
+        {checked ? (
+          <button
+            type="button"
+            className="sc-tools__why"
+            data-tap="explain"
+            aria-expanded={why}
+            onClick={() => set({ why: !why })}
+          >
+            {why ? "Hide" : "Explain"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="sc-cross"
+            data-tool
+            data-tap="cross"
+            aria-label="Cross out answers"
+            aria-pressed={crossing}
+            onClick={() => set({ crossing: !crossing })}
+          >
+            S
+          </button>
+        )}
+      </div>
+      <p className="sc-prompt">{item.prompt}</p>
+      <ul className="sc-choices">
+        {item.choices.map((c, i) => {
+          const letter = "ABCD"[i]!;
+          const gone = out.includes(i);
+          const mine = picked === i;
+          const status = mine ? (checked ? (right ? "right" : "wrong") : "picked") : gone ? "out" : "idle";
+          return (
+            <li key={c}>
+              {/* Reading the explanation folds away every answer but yours. */}
+              <Unfold open={!why || mine}>
+                <div className="sc-choice" data-state={status}>
+                  <button
+                    type="button"
+                    className="sc-choice__main"
+                    data-tap={`choice-${letter}`}
+                    aria-pressed={mine}
+                    disabled={right}
+                    onClick={() => set({ picked: i, checked: false, why: false, out: out.filter((x) => x !== i) })}
+                  >
+                    <span className="sc-choice__letter" aria-hidden="true">
+                      {status === "right" ? (
+                        <Check size={14} strokeWidth={3.2} />
+                      ) : status === "wrong" ? (
+                        <X size={14} strokeWidth={3.2} />
+                      ) : (
+                        letter
+                      )}
+                    </span>
+                    <span className="sc-choice__text">{c}</span>
+                  </button>
+                  {status === "picked" || status === "right" ? (
+                    // The same button as in practice: Check becomes Next.
+                    <span className="sc-choice__action" data-tap={right ? "next" : "check"}>
+                      <AnswerAction
+                        label={right ? "Next" : "Check"}
+                        labels={["Check", "Next"]}
+                        tone={right ? "right" : "check"}
+                        onAction={() => (right ? onNext() : set({ checked: true }))}
+                      />
+                    </span>
+                  ) : (
+                    crossing &&
+                    !checked && (
+                      <button
+                        type="button"
+                        className="sc-cross"
+                        data-tap={`cross-${letter}`}
+                        aria-label={`${gone ? "Restore" : "Cross out"} choice ${letter}`}
+                        aria-pressed={gone}
+                        onClick={() => set({ out: gone ? out.filter((x) => x !== i) : [...out, i] })}
+                      >
+                        {letter}
+                      </button>
+                    )
+                  )}
+                </div>
+              </Unfold>
+            </li>
+          );
+        })}
+      </ul>
+      <Unfold open={why}>
+        <div className="sc-why">
+          <p>Explanation</p>
+          {item.why}
+        </div>
+      </Unfold>
+    </div>
+  );
+}
+
+export function PracticeScreen({ jump, playing }: { jump: Jump; playing: boolean }) {
+  const [seconds, setSeconds] = useState(31 * 60 + 42);
+  const [hidden, setHidden] = useState(false);
+  const [math, setMath] = useState(false);
+  const [graph, setGraph] = useState(false);
+  const [mark, setMark] = useState(true);
+  const [reading, setReading] = useState(FRESH);
+  const [algebra, setAlgebra] = useState(FRESH);
+
   useEffect(() => {
-    if (!auto || picked !== null) return;
-    const t = window.setTimeout(() => setPicked(item.answer), 1500);
-    return () => window.clearTimeout(t);
-  }, [auto, picked, item.answer]);
+    const { to } = jump;
+    setHidden(to === TIMER);
+    setMath(to >= DESMOS);
+    setGraph(to >= DESMOS);
+    setMark(to >= MARK);
+    setReading(stateAfter(to));
+    setAlgebra(FRESH);
+  }, [jump]);
 
-  const done = picked !== null;
-  const right = picked === item.answer;
+  useEffect(() => {
+    if (!playing) return;
+    const t = window.setInterval(() => setSeconds((v) => (v > 0 ? v - 1 : 32 * 60)), 1000);
+    return () => window.clearInterval(t);
+  }, [playing]);
+
+  // Going between the two questions leaves a clean one behind.
+  const openMath = () => {
+    setGraph(false);
+    setAlgebra(FRESH);
+    setMath(true);
+  };
+  const openReading = () => {
+    setMark(false);
+    setReading(FRESH);
+    setMath(false);
+  };
 
   return (
-    <div className="lp-q">
-      {item.passage && (
-        <div className="lp-q__passage">
-          <p>{item.passage}</p>
-        </div>
-      )}
-      <div
-        className={item.passage ? "lp-q__pane" : "lp-q__pane lp-q__pane--solo"}
-      >
-        <div className="flex items-center gap-2 border-b border-dashed border-black/15 pb-1.5">
-          <span className="grid h-5 min-w-5 place-items-center rounded-[0.25rem] bg-[#121212] px-1 text-[0.6875rem] font-semibold text-white">
-            {n}
-          </span>
-          <span className="inline-flex items-center gap-1 text-[0.6875rem] text-[#57534e]">
-            <Bookmark className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-            Mark for review
-          </span>
-          {item.section === "Math" && (
-            <span className="ml-auto inline-flex items-center gap-1 text-[0.6875rem] text-[#8a8580]">
-              <Calculator
-                className="h-3 w-3"
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-              Desmos
-            </span>
-          )}
-        </div>
-        <p className="mt-2 text-[0.8125rem] leading-[1.45] text-[#121212]">
-          {item.prompt}
-        </p>
-        <ul
-          className="mt-2.5 flex flex-col gap-1.5"
-          role="radiogroup"
-          aria-label="Answer choices"
+    <>
+      <div className="sc-bar">
+        <button
+          type="button"
+          className="sc-icon"
+          data-tap="back"
+          aria-label={math ? "Previous question" : "Start this question again"}
+          onClick={openReading}
         >
-          {item.choices.map((c, i) => {
-            const isPicked = picked === i;
-            const isAnswer = done && i === item.answer;
-            const state = isAnswer ? "right" : isPicked ? "wrong" : "idle";
+          <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+        <p>{math ? "Math" : "Reading and Writing"}</p>
+        {math && (
+          <button
+            type="button"
+            className="sc-icon sc-bar__calc"
+            data-tap="calculator"
+            aria-label="Calculator"
+            aria-pressed={graph}
+            onClick={() => setGraph(!graph)}
+          >
+            <Calculator size={18} strokeWidth={2.1} aria-hidden="true" />
+          </button>
+        )}
+        <button
+          type="button"
+          className="sc-clock"
+          data-tap="clock"
+          aria-label={hidden ? "Show the time" : "Hide the time"}
+          onClick={() => setHidden(!hidden)}
+        >
+          <span data-on={!hidden || undefined}>
+            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+          </span>
+          <span data-on={hidden || undefined}>
+            <Clock size={19} strokeWidth={2.2} aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+      <div className="sc-stack">
+        <Question
+          item={READING}
+          n={7}
+          state={reading}
+          set={(change) => setReading((s) => ({ ...s, ...change }))}
+          onNext={openMath}
+          active={!math}
+          live={!playing}
+        >
+          <p className="sc-passage">
+            City gardens{" "}
+            <span className="sc-mark" data-tap="mark" data-on={mark || undefined} onClick={() => setMark(!mark)}>
+              bloom in turn all summer
+            </span>
+            , so bees always have nectar.
+          </p>
+          <Lines widths={[100, 62]} />
+        </Question>
+        <Question
+          item={MATH}
+          n={8}
+          state={algebra}
+          set={(change) => setAlgebra((s) => ({ ...s, ...change }))}
+          onNext={openReading}
+          active={math}
+          live={!playing}
+          grid
+        >
+          <Graph shown={graph} />
+        </Question>
+      </div>
+    </>
+  );
+}
+
+/* ========================================================================== */
+/*  Lessons: the real first lesson, the real skill map, the real folders      */
+/* ========================================================================== */
+
+const LESSON = LESSONS[0]!;
+const PART = 2; // "The semicolon wall"
+
+const JOINS = [
+  { mark: ",", name: "Comma", ok: false, note: "A comma alone can't hold two complete sentences together." },
+  { mark: ";", name: "Semicolon", ok: true, note: "Both sides can stand alone, so a semicolon can join them." },
+];
+
+function LessonPanel({
+  pick,
+  setPick,
+  onSkills,
+  live,
+}: {
+  pick: number;
+  setPick: (i: number) => void;
+  onSkills: () => void;
+  live: boolean;
+}) {
+  const join = JOINS[pick]!;
+  return (
+    <>
+      <Back onClick={onSkills}>Skills</Back>
+      <div className="sc-steps" role="img" aria-label={`Part ${PART + 1} of ${LESSON.parts.length}`}>
+        {LESSON.parts.map((p, i) => (
+          <i key={p.id} data-on={i <= PART || undefined} />
+        ))}
+      </div>
+      <h3 className="sc-h">{LESSON.parts[PART]!.label}</h3>
+      <p className="sc-sentence">
+        The bus was late
+        <span data-ok={join.ok || undefined}>{join.mark}</span> we walked to school.
+      </p>
+      <div className="sc-picks" role="group" aria-label="Punctuation">
+        {JOINS.map((j, i) => (
+          <button
+            key={j.name}
+            type="button"
+            data-tap={j.name.toLowerCase()}
+            aria-pressed={i === pick}
+            onClick={() => setPick(i)}
+          >
+            {j.name}
+          </button>
+        ))}
+      </div>
+      <p className="sc-note" data-ok={join.ok || undefined} role={live ? "status" : undefined}>
+        {join.ok ? (
+          <Check size={17} strokeWidth={3} aria-hidden="true" />
+        ) : (
+          <X size={17} strokeWidth={3} aria-hidden="true" />
+        )}
+        {join.note}
+      </p>
+    </>
+  );
+}
+
+// The domain the first lesson belongs to.
+const LESSON_DOMAIN = SKILL_MAP.rw.findIndex((d) => d.skills.includes("Boundaries"));
+
+function SkillsPanel({
+  open,
+  setOpen,
+  onLesson,
+  onResources,
+}: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  onLesson: () => void;
+  onResources: () => void;
+}) {
+  return (
+    <>
+      <div className="sc-report__head">
+        <h3 className="sc-h">Skills</h3>
+        <button type="button" className="sc-textlink" data-tap="resources" onClick={onResources}>
+          Resources
+        </button>
+      </div>
+      <ul className="sc-list">
+        {[...SKILL_MAP.rw, ...SKILL_MAP.math].map(({ domain, skills }, i) => {
+          const row = (
+            <>
+              <span className="sc-dot" data-math={i > 3 || undefined}>
+                {skills.length}
+              </span>
+              <span className="sc-list__name">{displayDomain(domain)}</span>
+            </>
+          );
+          if (i !== LESSON_DOMAIN)
             return (
-              <li key={c}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={isPicked}
-                  disabled={done}
-                  onClick={() => setPicked(i)}
-                  className="lp-choice"
-                  data-state={state}
-                >
-                  <span className="lp-choice__letter">
-                    {isAnswer ? (
-                      <Check
-                        className="h-2.5 w-2.5"
-                        strokeWidth={3.5}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      "ABCD"[i]
-                    )}
-                  </span>
-                  <span className="min-w-0 text-left">{c}</span>
-                </button>
+              <li key={domain}>
+                <div className="sc-list__row">{row}</div>
               </li>
             );
-          })}
-        </ul>
-      </div>
-
-      {/* Explanation sheet rises from the bottom edge, like a system sheet */}
-      <AnimatePresence>
-        {done && (
-          <motion.div
-            className="lp-q__sheet"
-            initial={reduce ? { opacity: 0 } : { y: "105%" }}
-            animate={reduce ? { opacity: 1 } : { y: 0 }}
-            exit={reduce ? { opacity: 0 } : { y: "105%" }}
-            transition={sheet}
-            role="status"
-          >
-            <span
-              aria-hidden="true"
-              className="mx-auto mb-2 block h-1 w-8 rounded-full bg-black/15"
-            />
-            <div className="flex items-center justify-between gap-2">
-              <p
-                className="text-[0.8125rem] font-semibold"
-                style={{ color: right ? "#16773a" : "#c2410c" }}
-              >
-                {right
-                  ? "Correct"
-                  : `Not quite. The answer is ${"ABCD"[item.answer]}.`}
-              </p>
+          return (
+            <li key={domain}>
               <button
                 type="button"
-                onClick={() => setPicked(null)}
-                className="lp-press rounded-full bg-black/[0.05] px-2.5 py-1 text-[0.6875rem] font-medium text-[#121212]"
+                className="sc-list__row"
+                data-tap="domain"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
               >
-                Try again
+                {row}
+                <ChevronDown className="sc-chevron" data-open={open || undefined} size={17} strokeWidth={2.4} aria-hidden="true" />
               </button>
-            </div>
-            <p className="mt-1 text-[0.75rem] leading-[1.45] text-[#57534e]">
-              {item.why}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-/** A tablet that bleeds off the tile's edge, running the question bank. */
-export function PracticeTablet({
-  index,
-  auto,
-}: {
-  index: number;
-  auto: boolean;
-}) {
-  const item = ITEMS[index];
-  return (
-    <div className="lp-tablet" role="group" aria-label="Practice question demo">
-      <div className="lp-tablet__screen">
-        <div className="lp-tablet__bar">
-          <div className="min-w-0">
-            <p className="truncate text-[0.6875rem] font-semibold text-[#121212]">
-              Section 1, Module 1
-            </p>
-            <p className="truncate text-[0.625rem] text-[#8a8580]">
-              {item.section}
-            </p>
-          </div>
-          <p className="text-[0.875rem] font-semibold text-[#121212]">
-            <Timer running={auto} />
-          </p>
-          <span className="justify-self-end rounded-full bg-black/[0.05] px-2 py-0.5 text-[0.625rem] font-medium text-[#57534e]">
-            Hide
-          </span>
-        </div>
-        <div className="relative min-h-0 flex-1 overflow-hidden">
-          <Swap id={index}>
-            <Question key={index} item={item} n={index + 7} auto={auto} />
-          </Swap>
-        </div>
-        <div className="lp-tablet__foot">
-          <span className="text-[0.625rem] text-[#8a8580]">Mori Prep</span>
-          <span className="inline-flex items-center gap-1 rounded-[0.4rem] bg-[#121212] px-2 py-1 text-[0.625rem] font-semibold text-white">
-            Question {index + 7} of 27
-            <ChevronUp
-              className="h-3 w-3"
-              strokeWidth={2.5}
-              aria-hidden="true"
-            />
-          </span>
-          <span className="justify-self-end rounded-full bg-[#0a5bd8] px-3 py-1 text-[0.6875rem] font-semibold text-white">
-            Next
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ========================================================================== */
-/*  Simple: lesson page, strategy guide, study guides                         */
-/* ========================================================================== */
-
-function LessonPage() {
-  return (
-    <article className="lp-page">
-      <p className="text-[0.75rem] font-semibold text-[#1f9d55]">
-        Lesson · Sentence boundaries
-      </p>
-      <h3 className="mt-1.5 text-[1.375rem] font-semibold leading-[1.15] tracking-[-0.025em] text-[#121212]">
-        When to use a semicolon
-      </h3>
-      <p className="mt-2.5 text-[0.8125rem] leading-[1.55] text-[#57534e]">
-        A semicolon joins two ideas that could each stand alone as a sentence.
-      </p>
-      <div className="mt-3.5 rounded-[0.75rem] bg-[#eefaf2] px-3 py-2.5">
-        <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[#1f8f4c]">
-          The rule
-        </p>
-        <p className="mt-0.5 text-[0.875rem] font-medium leading-[1.45] text-[#14532d]">
-          Complete sentence<span className="px-1 font-bold">;</span>complete
-          sentence.
-        </p>
-      </div>
-      <ul className="mt-3.5 flex flex-col gap-2 text-[0.8125rem] leading-[1.45]">
-        <li className="flex gap-2">
-          <span className="mt-[0.15rem] grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#30b158] text-white">
-            <Check
-              className="h-2.5 w-2.5"
-              strokeWidth={3.5}
-              aria-hidden="true"
-            />
-          </span>
-          <span className="text-[#121212]">
-            The bus was late; we walked to school.
-          </span>
-        </li>
-        <li className="flex gap-2">
-          <span
-            aria-hidden="true"
-            className="mt-[0.15rem] grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#ff3b30] text-[0.625rem] font-bold leading-none text-white"
-          >
-            ×
-          </span>
-          <span className="text-[#8a8580] line-through decoration-[#ff3b30]/50">
-            The bus was late; because of the snow.
-          </span>
-        </li>
+              <Unfold open={open}>
+                <ul className="sc-skills">
+                  {skills.map((name) => (
+                    <li key={name}>
+                      <span>{name}</span>
+                      {name === "Boundaries" ? (
+                        <button type="button" className="sc-textlink" data-tap="lesson" onClick={onLesson}>
+                          Lesson
+                        </button>
+                      ) : (
+                        <span className="sc-textlink">Practice</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Unfold>
+            </li>
+          );
+        })}
       </ul>
-      <div
-        className="mt-5 flex items-center gap-1"
-        role="img"
-        aria-label="Step 3 of 5"
-      >
-        {[0, 1, 2, 3, 4].map((i) => (
-          <motion.span
-            key={i}
-            className="h-1 flex-1 origin-left rounded-full"
-            style={{ background: i < 3 ? "#30b158" : "#efece8" }}
-            initial={{ scaleX: i < 3 ? 0 : 1 }}
-            animate={{ scaleX: 1 }}
-            transition={{
-              duration: 0.4,
-              ease: easeOut,
-              delay: 0.15 + i * 0.08,
-            }}
-          />
-        ))}
-        <span className="ml-2 text-[0.6875rem] tabular-nums text-[#a8a5a2]">
-          3 of 5
-        </span>
-      </div>
-    </article>
+    </>
   );
 }
 
-const STEPS = [
-  [
-    "Read the question first",
-    "Know what you are looking for before you read the passage.",
-  ],
-  [
-    "Predict, then look",
-    "Say the answer in your own words before you check the choices.",
-  ],
-  [
-    "Eliminate overreach",
-    "Cross out choices that claim more than the text supports.",
-  ],
+const FOLDERS = [
+  { title: "Math", sub: "Digital SAT", tint: "#3d8bff" },
+  { title: "Reading and Writing", sub: "Digital SAT", tint: "#8b6cf0" },
+  { title: "Application process", sub: "College applications", tint: "#2fae66" },
 ];
 
-function StrategyGuide() {
+function FoldersPanel({ onSkills }: { onSkills: () => void }) {
   return (
-    <article className="lp-page">
-      <p className="text-[0.75rem] font-semibold text-[#1f9d55]">
-        Strategy guide · Reading and Writing
-      </p>
-      <h3 className="mt-1.5 text-[1.375rem] font-semibold leading-[1.15] tracking-[-0.025em] text-[#121212]">
-        Main idea questions in three moves
-      </h3>
-      <ol className="mt-4 flex flex-col gap-3">
-        {STEPS.map(([title, body], i) => (
-          <motion.li
-            key={title}
-            className="flex gap-3"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.4,
-              ease: easeOut,
-              delay: 0.12 + i * 0.07,
-            }}
-          >
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#eefaf2] text-[0.75rem] font-semibold tabular-nums text-[#1f8f4c]">
-              {i + 1}
+    <>
+      <Back onClick={onSkills}>Skills</Back>
+      <h3 className="sc-h">Resources</h3>
+      <ul className="sc-folders">
+        {FOLDERS.map((f) => (
+          <li key={f.title} style={{ "--tint": f.tint } as CSSProperties}>
+            <span className="sc-folder" aria-hidden="true">
+              <i />
+              <i />
+              <b />
             </span>
-            <div>
-              <p className="text-[0.875rem] font-semibold tracking-[-0.01em] text-[#121212]">
-                {title}
-              </p>
-              <p className="text-[0.75rem] leading-[1.45] text-[#57534e]">
-                {body}
-              </p>
-            </div>
-          </motion.li>
+            <span className="sc-list__name">
+              {f.title}
+              <small>{f.sub}</small>
+            </span>
+          </li>
         ))}
-      </ol>
-    </article>
+      </ul>
+    </>
   );
 }
 
-const GUIDES = [
-  {
-    title: "Craft and Structure Fundamentals",
-    tint: "linear-gradient(160deg,#3d8bff,#0a4fd1)",
-    rot: -9,
-    x: "-84%",
-    y: 18,
-  },
-  {
-    title: "Algebra and Functions",
-    tint: "linear-gradient(160deg,#3ccf6e,#16934a)",
-    rot: 0,
-    x: "0%",
-    y: 0,
-  },
-  {
-    title: "Standard English Conventions",
-    tint: "linear-gradient(160deg,#ffb547,#ec7a00)",
-    rot: 9,
-    x: "84%",
-    y: 18,
-  },
-];
+type View = "lesson" | "skills" | "folders";
 
-function StudyGuides() {
+export function LessonsScreen({ jump, playing }: { jump: Jump; playing: boolean }) {
+  const [view, setView] = useState<View>("lesson");
+  const [pick, setPick] = useState(1);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setView(jump.to === 1 ? "skills" : jump.to === 2 ? "folders" : "lesson");
+    setPick(jump.to < 0 ? 0 : 1);
+    setOpen(jump.to === 1);
+  }, [jump]);
+
+  const panels: Record<View, ReactNode> = {
+    skills: (
+      <SkillsPanel
+        open={open}
+        setOpen={setOpen}
+        onLesson={() => {
+          setPick(0);
+          setView("lesson");
+        }}
+        onResources={() => setView("folders")}
+      />
+    ),
+    lesson: (
+      <LessonPanel
+        pick={pick}
+        setPick={setPick}
+        live={!playing}
+        onSkills={() => {
+          setOpen(false);
+          setView("skills");
+        }}
+      />
+    ),
+    folders: <FoldersPanel onSkills={() => setView("skills")} />,
+  };
   return (
-    <div className="lp-books relative h-[19rem] w-full">
-      {GUIDES.map((g, i) => (
-        <motion.div
-          key={g.title}
-          className="lp-book absolute left-1/2 top-1/2"
-          style={{
-            background: g.tint,
-            zIndex: i === 1 ? 2 : 1,
-            // The right cover's inner edge sits under the front one, so its
-            // text hugs the visible outer edge.
-            alignItems: i === 2 ? "flex-end" : undefined,
-            textAlign: i === 2 ? "right" : undefined,
-            marginLeft: "-4.75rem",
-            marginTop: "-7.5rem",
-          }}
-          initial={{ x: "0%", rotate: 0, y: 30, opacity: 0 }}
-          animate={{ x: g.x, rotate: g.rot, y: g.y, opacity: 1 }}
-          transition={{
-            type: "spring",
-            bounce: 0.15,
-            duration: 0.7,
-            delay: 0.05 + i * 0.06,
-          }}
+    <div className="sc-stack">
+      {(Object.keys(panels) as View[]).map((name) => (
+        <div
+          key={name}
+          className="sc-panel"
+          // The skill list is home, on the left; what it opens comes from the right.
+          data-at={name === view ? "here" : name === "skills" ? "left" : "right"}
+          inert={name !== view}
         >
-          <span className="text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-white/75">
-            Study guide
-          </span>
-          <span className="mt-1 text-[1rem] font-semibold leading-[1.15] tracking-[-0.02em] text-white">
-            {g.title}
-          </span>
-          <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[0.625rem] font-semibold text-white">
-            <Download
-              className="h-2.5 w-2.5"
-              strokeWidth={2.6}
-              aria-hidden="true"
-            />
-            PDF
-          </span>
-        </motion.div>
+          {panels[name]}
+        </div>
       ))}
     </div>
   );
 }
 
-export function LessonsVisual({ index }: { index: number }) {
-  return (
-    <Swap id={index}>
-      {index === 0 ? (
-        <LessonPage />
-      ) : index === 1 ? (
-        <StrategyGuide />
-      ) : (
-        <StudyGuides />
-      )}
-    </Swap>
-  );
-}
-
 /* ========================================================================== */
-/*  Understandable: accuracy, weak spots, pacing                              */
+/*  Analytics: one list in three states, with example numbers                 */
 /* ========================================================================== */
 
-function Grow({
-  pct,
-  color,
-  delay,
-}: {
-  pct: number;
-  color: string;
-  delay: number;
-}) {
-  return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-[#efece8]">
-      <motion.div
-        className="h-full origin-left rounded-full"
-        style={{ background: color }}
-        initial={{ scaleX: 0 }}
-        animate={{ scaleX: pct / 100 }}
-        transition={{ duration: 0.8, ease: easeOut, delay }}
-      />
-    </div>
-  );
-}
-
-const ACCURACY: [string, number, number][] = [
-  ["Information and Ideas", 72, 4],
-  ["Craft and Structure", 58, -3],
-  ["Expression of Ideas", 81, 6],
-  ["Standard English Conventions", 69, 2],
+const DOMAINS = [
+  { name: "Information and Ideas", accuracy: 72, avg: 74 },
+  { name: "Craft and Structure", accuracy: 59, avg: 81 },
+  { name: "Expression of Ideas", accuracy: 81, avg: 57 },
+  { name: "Standard English Conventions", accuracy: 69, avg: 49 },
+  { name: "Algebra", accuracy: 84, avg: 68 },
+  { name: "Advanced Math", accuracy: 63, avg: 104 },
+  { name: "Problem-Solving and Data Analysis", accuracy: 76, avg: 88 },
 ];
 
-function AccuracyCard() {
-  return (
-    <div className="lp-page lp-page--wide">
-      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#8a8580]">
-        Accuracy by domain
-      </p>
-      <p className="mt-0.5 text-[1.0625rem] font-semibold tracking-[-0.015em] text-[#121212]">
-        Reading and Writing
-      </p>
-      <ul className="mt-4 flex flex-col gap-3.5">
-        {ACCURACY.map(([name, pct, delta], i) => (
-          <li key={name}>
-            <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[0.8125rem]">
-              <span className="truncate text-[#343433]">{name}</span>
-              <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
-                <span
-                  className="text-[0.6875rem] font-medium"
-                  style={{ color: delta >= 0 ? "#1f9d55" : "#e0480c" }}
-                >
-                  {delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}
-                </span>
-                <span className="font-semibold text-[#121212]">{pct}%</span>
-              </span>
-            </div>
-            <Grow pct={pct} color="#ff5310" delay={0.1 + i * 0.06} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-const WEAK: [string, string, number, string][] = [
-  ["Boundaries", "Standard English Conventions", 48, "#ff3b30"],
-  ["Inferences", "Information and Ideas", 55, "#ff6b1a"],
-  ["Circles", "Geometry and Trigonometry", 58, "#ff9f0a"],
+// Craft and Structure: 18 of 24, 9 of 19 and 7 of 15 right, 34 of 58 in all,
+// which is the domain's 59%.
+const SKILLS = [
+  { name: "Words in Context", accuracy: 75 },
+  { name: "Text Structure and Purpose", accuracy: 47 },
+  { name: "Cross-Text Connections", accuracy: 47 },
 ];
+const OPEN = 1; // Craft and Structure
+const LOW = 65;
 
-function WeakSpotsCard() {
+export function PerformanceScreen({ jump }: { jump: Jump }) {
+  const [open, setOpen] = useState(false);
+  const [time, setTime] = useState(false);
+  useEffect(() => {
+    setOpen(jump.to === 1);
+    setTime(jump.to === 2);
+  }, [jump]);
   return (
-    <div className="lp-page lp-page--wide">
-      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#8a8580]">
-        Needs review
-      </p>
-      <p className="mt-0.5 text-[1.0625rem] font-semibold tracking-[-0.015em] text-[#121212]">
-        Your lowest-scoring topics
-      </p>
-      <ul className="mt-3 flex flex-col">
-        {WEAK.map(([topic, domain, pct, color], i) => (
-          <motion.li
-            key={topic}
-            className="flex items-center gap-3 border-b border-black/[0.06] py-2.5 last:border-0"
-            initial={{ opacity: 0, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{
-              duration: 0.35,
-              ease: easeOut,
-              delay: 0.1 + i * 0.07,
+    <div className="sc-report">
+      <div className="sc-report__head">
+        <h3 className="sc-h">Analytics</h3>
+        <small>Example numbers</small>
+      </div>
+      <div className="sc-switch" role="group" aria-label="Show">
+        {[false, true].map((t) => (
+          <button
+            key={String(t)}
+            type="button"
+            data-tap={t ? "time" : "accuracy"}
+            aria-pressed={time === t}
+            onClick={() => {
+              setTime(t);
+              setOpen(false);
             }}
           >
-            <span
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
-              style={{ background: `${color}1a` }}
-            >
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ background: color }}
-              />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[0.875rem] font-semibold tracking-[-0.01em] text-[#121212]">
-                {topic}
-              </p>
-              <p className="truncate text-[0.6875rem] text-[#8a8580]">
-                {domain}
-              </p>
-            </div>
-            <span
-              className="text-[1rem] font-semibold tabular-nums tracking-[-0.02em]"
-              style={{ color }}
-            >
-              {pct}%
-            </span>
-          </motion.li>
+            {t ? "Time" : "Accuracy"}
+          </button>
         ))}
+      </div>
+      <ul className="sc-list">
+        {DOMAINS.map((d, i) => {
+          const low = d.accuracy < LOW && !time;
+          const row = (
+            <>
+              <span className="sc-list__name">{d.name}</span>
+              {i === OPEN && !time && (
+                <ChevronDown className="sc-chevron" data-open={open || undefined} size={17} strokeWidth={2.4} aria-hidden="true" />
+              )}
+              <strong key={time ? "time" : "accuracy"} data-low={low || undefined}>
+                {time ? `${d.avg}s` : `${d.accuracy}%`}
+              </strong>
+            </>
+          );
+          return (
+            <li key={d.name} data-stacked>
+              {i === OPEN && !time ? (
+                <button
+                  type="button"
+                  className="sc-list__row"
+                  data-tap="domain"
+                  aria-expanded={open}
+                  onClick={() => setOpen(!open)}
+                >
+                  {row}
+                </button>
+              ) : (
+                <div className="sc-list__row">{row}</div>
+              )}
+              <span className="sc-meter" aria-hidden="true">
+                <i
+                  data-low={low || undefined}
+                  style={{ transform: `scaleX(${time ? d.avg / 120 : d.accuracy / 100})` }}
+                />
+              </span>
+              {i === OPEN && (
+                <Unfold open={open}>
+                  <ul className="sc-skills">
+                    {SKILLS.map((s) => (
+                      <li key={s.name}>
+                        <span>{s.name}</span>
+                        <strong data-low={s.accuracy < LOW || undefined}>{s.accuracy}%</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </Unfold>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
-  );
-}
-
-const TIMES = [
-  58, 72, 64, 49, 81, 66, 55, 70, 62, 93, 60, 57, 68, 74, 51, 63, 59, 88, 61,
-  65, 54, 69, 71, 58, 62, 77, 60,
-];
-const TARGET = 71;
-const TOP = 100;
-
-function PacingCard() {
-  const avg = Math.round(TIMES.reduce((a, b) => a + b, 0) / TIMES.length);
-  const over = TIMES.filter((t) => t > TARGET).length;
-  return (
-    <div className="lp-page lp-page--wide">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#8a8580]">
-            Average pace
-          </p>
-          <p className="mt-1 flex items-baseline gap-1 text-[2.25rem] font-semibold leading-none tracking-[-0.035em] tabular-nums text-[#121212]">
-            {avg}
-            <span className="text-[0.9375rem] tracking-[-0.01em] text-[#8a8580]">
-              s per question
-            </span>
-          </p>
-        </div>
-        <span className="shrink-0 rounded-full bg-[#eaf8ee] px-2.5 py-1 text-[0.75rem] font-semibold text-[#16773a]">
-          On pace
-        </span>
-      </div>
-      <div className="relative mt-6 h-28">
-        <div
-          className="absolute inset-x-0 z-10 border-t border-dashed border-[#ff5310]/70"
-          style={{ bottom: `${(TARGET / TOP) * 100}%` }}
-          aria-hidden="true"
-        >
-          <span className="absolute -top-4 right-0 text-[0.625rem] font-medium text-[#e0480c]">
-            {TARGET}s target
-          </span>
-        </div>
-        <div
-          className="absolute inset-0 flex items-end gap-[3px]"
-          aria-hidden="true"
-        >
-          {TIMES.map((t, i) => (
-            <motion.span
-              key={i}
-              className="flex-1 origin-bottom rounded-t-[2px]"
-              style={{
-                height: `${(t / TOP) * 100}%`,
-                background: t > TARGET ? "#ff5310" : "#d9d5cf",
-              }}
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
-              transition={{
-                duration: 0.6,
-                ease: easeOut,
-                delay: 0.05 + i * 0.015,
-              }}
-            />
-          ))}
-        </div>
-      </div>
-      <div className="mt-1.5 flex justify-between text-[0.625rem] tabular-nums text-[#a8a5a2]">
-        <span>Q1</span>
-        <span>Q27</span>
-      </div>
-      <p className="mt-3 text-[0.75rem] text-[#57534e]">
-        <span className="font-semibold text-[#e0480c]">{over} questions</span>{" "}
-        ran over the target time.
-      </p>
-    </div>
-  );
-}
-
-export function PerformanceVisual({ index }: { index: number }) {
-  return (
-    <Swap id={index}>
-      {index === 0 ? (
-        <AccuracyCard />
-      ) : index === 1 ? (
-        <WeakSpotsCard />
-      ) : (
-        <PacingCard />
-      )}
-    </Swap>
   );
 }

@@ -112,10 +112,10 @@ export function SatTestDates({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-4">
+      <h1 className="mp-title mb-3">
         When are you taking the SAT? <span className="text-red-500">*</span>
       </h1>
-      <p className="text-neutral-500 mb-8">
+      <p className="mp-lede mb-8">
         Select all dates you're considering
       </p>
 
@@ -124,13 +124,11 @@ export function SatTestDates({
           <button
             key={date}
             onClick={() => toggleDate(date)}
-            className={`p-4 rounded-xl border transition-all duration-200 text-left group ${
-              selectedDates.includes(date)
-                ? "border-neutral-900 bg-neutral-50"
-                : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50"
-            }`}
+            type="button"
+            aria-pressed={!!(selectedDates.includes(date))}
+            className="mp-choice mp-press"
           >
-            <span className="text-base font-medium text-neutral-900 group-hover:text-neutral-700 underline">
+            <span>
               {date}
             </span>
           </button>
@@ -140,7 +138,7 @@ export function SatTestDates({
       {!showCustomDate ? (
         <button
           onClick={() => setShowCustomDate(true)}
-          className="text-neutral-600 hover:text-neutral-900 mb-8 text-sm"
+          className="-my-1 py-2 text-[15px] font-medium text-[#1d5fc7] hover:underline mb-8"
         >
           Or choose a custom date
         </button>
@@ -152,7 +150,7 @@ export function SatTestDates({
             type="date"
             value={customDate}
             onChange={handleCustomDateChange}
-            className="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors"
+            className="mp-field"
           />
         </div>
       )}

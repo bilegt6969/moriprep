@@ -1,0 +1,729 @@
+{
+  "id": "csca-math-mock-1",
+  "title": "CSCA Math mock 1",
+  "status": "draft",
+  "source": "original",
+  "durationMin": 60,
+  "questions": [
+    {
+      "id": "csca-math-mock-1-01",
+      "number": 1,
+      "module": "Sets and Inequalities",
+      "topic": "Sets",
+      "difficulty": "Easy",
+      "question": "Let A = {1, 2, 3, 4} and B = {x | x is an even integer, 1 ≤ x ≤ 8}. What is A ∩ B?",
+      "choices": {
+        "A": "{1, 3}",
+        "B": "{2, 4}",
+        "C": "{2, 4, 6, 8}",
+        "D": "{1, 2, 3, 4, 6, 8}"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-02",
+      "number": 2,
+      "module": "Sets and Inequalities",
+      "topic": "Quadratic inequalities",
+      "difficulty": "Easy",
+      "question": "What is the solution set of x² − 5x + 6 < 0?",
+      "choices": {
+        "A": "(1, 6)",
+        "B": "(−∞, 2) ∪ (3, +∞)",
+        "C": "(−3, −2)",
+        "D": "(2, 3)"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-03",
+      "number": 3,
+      "module": "Sets and Inequalities",
+      "topic": "Absolute value inequalities",
+      "difficulty": "Easy",
+      "question": "What is the solution set of |2x − 1| ≤ 5?",
+      "choices": {
+        "A": "[−3, 2]",
+        "B": "(−∞, −2] ∪ [3, +∞)",
+        "C": "(−∞, 3]",
+        "D": "[−2, 3]"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-04",
+      "number": 4,
+      "module": "Sets and Inequalities",
+      "topic": "Sets",
+      "difficulty": "Medium",
+      "question": "How many subsets of {a, b, c, d} contain the element a?",
+      "choices": {
+        "A": "8",
+        "B": "16",
+        "C": "4",
+        "D": "15"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-05",
+      "number": 5,
+      "module": "Sets and Inequalities",
+      "topic": "Basic inequality",
+      "difficulty": "Hard",
+      "question": "Positive real numbers x and y satisfy x + 2y = 1. What is the minimum value of 1/x + 2/y?",
+      "choices": {
+        "A": "8",
+        "B": "9",
+        "C": "5 + 2√2",
+        "D": "3 + 2√2"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-06",
+      "number": 6,
+      "module": "Sets and Inequalities",
+      "topic": "Rational inequalities",
+      "difficulty": "Medium",
+      "question": "What is the solution set of (x − 1)/(x + 2) ≥ 0?",
+      "choices": {
+        "A": "[1, +∞)",
+        "B": "(−∞, −2) ∪ [1, +∞)",
+        "C": "(−2, 1]",
+        "D": "(−∞, −2] ∪ [1, +∞)"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-07",
+      "number": 7,
+      "module": "Functions",
+      "topic": "Domain",
+      "difficulty": "Easy",
+      "question": "What is the domain of f(x) = √(4 − x) + ln(x − 1)?",
+      "choices": {
+        "A": "(1, 4]",
+        "B": "[1, 4]",
+        "C": "(1, 4)",
+        "D": "(−∞, 4]"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-08",
+      "number": 8,
+      "module": "Functions",
+      "topic": "Inverse functions",
+      "difficulty": "Easy",
+      "question": "If f(x) = 2x + 3, what is f⁻¹(11)?",
+      "choices": {
+        "A": "25",
+        "B": "1/25",
+        "C": "7",
+        "D": "4"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-09",
+      "number": 9,
+      "module": "Functions",
+      "topic": "Odd and even functions",
+      "difficulty": "Medium",
+      "question": "f(x) is an odd function on the real numbers. For x > 0, f(x) = x² − 2x. What is f(−3)?",
+      "choices": {
+        "A": "3",
+        "B": "−3",
+        "C": "−15",
+        "D": "15"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-10",
+      "number": 10,
+      "module": "Functions",
+      "topic": "Logarithms",
+      "difficulty": "Easy",
+      "question": "What is the value of log₂ 8 + log₃ (1/9)?",
+      "choices": {
+        "A": "−1",
+        "B": "1",
+        "C": "5",
+        "D": "6"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-11",
+      "number": 11,
+      "module": "Functions",
+      "topic": "Exponential equations",
+      "difficulty": "Easy",
+      "question": "What is the solution of 4^x = 8^(x − 1)?",
+      "choices": {
+        "A": "2",
+        "B": "1",
+        "C": "3",
+        "D": "−3"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-12",
+      "number": 12,
+      "module": "Functions",
+      "topic": "Quadratic functions",
+      "difficulty": "Medium",
+      "question": "What is the maximum value of f(x) = x² − 4x + 1 on the interval [0, 5]?",
+      "choices": {
+        "A": "−3",
+        "B": "6",
+        "C": "46",
+        "D": "1"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-13",
+      "number": 13,
+      "module": "Functions",
+      "topic": "Logarithmic equations",
+      "difficulty": "Medium",
+      "question": "What is the solution of ln x + ln(x − 3) = ln 10?",
+      "choices": {
+        "A": "5 or −2",
+        "B": "−2",
+        "C": "5",
+        "D": "13/2"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-14",
+      "number": 14,
+      "module": "Functions",
+      "topic": "Trigonometric ratios",
+      "difficulty": "Easy",
+      "question": "α is an angle in the second quadrant and sin α = 3/5. What is tan α?",
+      "choices": {
+        "A": "3/4",
+        "B": "−4/3",
+        "C": "−3/4",
+        "D": "4/3"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-15",
+      "number": 15,
+      "module": "Functions",
+      "topic": "Trigonometric functions",
+      "difficulty": "Easy",
+      "question": "What is the smallest positive period of f(x) = sin(3x + π/4)?",
+      "choices": {
+        "A": "6π",
+        "B": "2π",
+        "C": "2π/3",
+        "D": "π/3"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-16",
+      "number": 16,
+      "module": "Functions",
+      "topic": "Angle sum formulas",
+      "difficulty": "Medium",
+      "question": "What is the exact value of sin 75°?",
+      "choices": {
+        "A": "(√6 + √2)/4",
+        "B": "(√3 + 1)/4",
+        "C": "(√6 − √2)/4",
+        "D": "(√3 + √2)/4"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-17",
+      "number": 17,
+      "module": "Functions",
+      "topic": "Trigonometric functions",
+      "difficulty": "Medium",
+      "question": "What is the maximum value of f(x) = sin x + √3 cos x?",
+      "choices": {
+        "A": "4",
+        "B": "√3",
+        "C": "1 + √3",
+        "D": "2"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-18",
+      "number": 18,
+      "module": "Functions",
+      "topic": "Law of cosines",
+      "difficulty": "Medium",
+      "question": "In triangle ABC, a = 5, b = 8 and C = 60°. What is c?",
+      "choices": {
+        "A": "7",
+        "B": "√129",
+        "C": "√89",
+        "D": "49"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-19",
+      "number": 19,
+      "module": "Functions",
+      "topic": "Arithmetic sequences",
+      "difficulty": "Easy",
+      "question": "In an arithmetic sequence, a₃ = 7 and a₇ = 19. What is a₁₀?",
+      "choices": {
+        "A": "28",
+        "B": "25",
+        "C": "31",
+        "D": "22"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-20",
+      "number": 20,
+      "module": "Functions",
+      "topic": "Geometric sequences",
+      "difficulty": "Easy",
+      "question": "A geometric sequence has first term 2 and common ratio 3. What is the sum of its first five terms?",
+      "choices": {
+        "A": "162",
+        "B": "80",
+        "C": "242",
+        "D": "484"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-21",
+      "number": 21,
+      "module": "Functions",
+      "topic": "Series",
+      "difficulty": "Medium",
+      "question": "If aₙ = 1/(n(n + 1)), what is the sum of the first 99 terms?",
+      "choices": {
+        "A": "1/9900",
+        "B": "98/99",
+        "C": "99/100",
+        "D": "100/99"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-22",
+      "number": 22,
+      "module": "Functions",
+      "topic": "Derivatives",
+      "difficulty": "Medium",
+      "question": "If f(x) = x³ ln x, what is f′(1)?",
+      "choices": {
+        "A": "1",
+        "B": "0",
+        "C": "3",
+        "D": "4"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-23",
+      "number": 23,
+      "module": "Functions",
+      "topic": "Tangent lines",
+      "difficulty": "Medium",
+      "question": "What is the equation of the tangent to y = x³ − 2x at the point (1, −1)?",
+      "choices": {
+        "A": "y = −x",
+        "B": "y = x − 2",
+        "C": "y = x",
+        "D": "y = 3x − 4"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-24",
+      "number": 24,
+      "module": "Functions",
+      "topic": "Local extrema",
+      "difficulty": "Medium",
+      "question": "What is the local minimum value of f(x) = x³ − 3x² + 1?",
+      "choices": {
+        "A": "−1",
+        "B": "2",
+        "C": "−3",
+        "D": "1"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-25",
+      "number": 25,
+      "module": "Functions",
+      "topic": "Applications of derivatives",
+      "difficulty": "Hard",
+      "question": "What is the greatest real number a for which eˣ ≥ ax holds for all real x?",
+      "choices": {
+        "A": "e²",
+        "B": "1",
+        "C": "2",
+        "D": "e"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-26",
+      "number": 26,
+      "module": "Functions",
+      "topic": "Zeros of functions",
+      "difficulty": "Hard",
+      "question": "f(x) = x³ − 3x + k has three distinct real zeros. What is the range of k?",
+      "choices": {
+        "A": "(−1, 1)",
+        "B": "(−2, 2)",
+        "C": "(−∞, −2) ∪ (2, +∞)",
+        "D": "[−2, 2]"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-27",
+      "number": 27,
+      "module": "Geometry and Algebra",
+      "topic": "Plane vectors",
+      "difficulty": "Easy",
+      "question": "If a = (1, 2) and b = (3, −1), what is a · b?",
+      "choices": {
+        "A": "5",
+        "B": "1",
+        "C": "−1",
+        "D": "7"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-28",
+      "number": 28,
+      "module": "Geometry and Algebra",
+      "topic": "Plane vectors",
+      "difficulty": "Medium",
+      "question": "|a| = 2, |b| = 3 and the angle between a and b is 60°. What is |a + b|?",
+      "choices": {
+        "A": "√7",
+        "B": "√19",
+        "C": "5",
+        "D": "√13"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-29",
+      "number": 29,
+      "module": "Geometry and Algebra",
+      "topic": "Plane vectors",
+      "difficulty": "Easy",
+      "question": "The vectors a = (2, m) and b = (3, −6) are perpendicular. What is m?",
+      "choices": {
+        "A": "4",
+        "B": "−4",
+        "C": "−1",
+        "D": "1"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-30",
+      "number": 30,
+      "module": "Geometry and Algebra",
+      "topic": "Complex numbers",
+      "difficulty": "Medium",
+      "question": "If i is the imaginary unit, what is (3 + i)/(1 − i)?",
+      "choices": {
+        "A": "2 + i",
+        "B": "2 + 4i",
+        "C": "1 + 2i",
+        "D": "1 − 2i"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-31",
+      "number": 31,
+      "module": "Geometry and Algebra",
+      "topic": "Complex numbers",
+      "difficulty": "Easy",
+      "question": "If z = (1 + 2i)², what is |z|?",
+      "choices": {
+        "A": "√5",
+        "B": "3",
+        "C": "25",
+        "D": "5"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-32",
+      "number": 32,
+      "module": "Geometry and Algebra",
+      "topic": "Lines",
+      "difficulty": "Easy",
+      "question": "What is the distance from the point (1, 2) to the line 3x + 4y + 4 = 0?",
+      "choices": {
+        "A": "3",
+        "B": "3/5",
+        "C": "15",
+        "D": "11/5"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-33",
+      "number": 33,
+      "module": "Geometry and Algebra",
+      "topic": "Lines",
+      "difficulty": "Medium",
+      "question": "Which line passes through (2, 1) and is perpendicular to 2x − y + 3 = 0?",
+      "choices": {
+        "A": "2x − y − 3 = 0",
+        "B": "2x + y − 5 = 0",
+        "C": "x − 2y = 0",
+        "D": "x + 2y − 4 = 0"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-34",
+      "number": 34,
+      "module": "Geometry and Algebra",
+      "topic": "Circles",
+      "difficulty": "Easy",
+      "question": "What is the radius of the circle x² + y² − 4x + 6y − 3 = 0?",
+      "choices": {
+        "A": "4",
+        "B": "√10",
+        "C": "16",
+        "D": "√3"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-35",
+      "number": 35,
+      "module": "Geometry and Algebra",
+      "topic": "Conic sections",
+      "difficulty": "Hard",
+      "question": "The line y = x − 1 meets the ellipse x²/4 + y²/3 = 1 at A and B. What is |AB|?",
+      "choices": {
+        "A": "12√2/7",
+        "B": "8/7",
+        "C": "12/7",
+        "D": "24/7"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-36",
+      "number": 36,
+      "module": "Geometry and Algebra",
+      "topic": "Ellipses",
+      "difficulty": "Easy",
+      "question": "What is the eccentricity of the ellipse x²/25 + y²/9 = 1?",
+      "choices": {
+        "A": "4/5",
+        "B": "5/4",
+        "C": "3/5",
+        "D": "4/3"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-37",
+      "number": 37,
+      "module": "Geometry and Algebra",
+      "topic": "Hyperbolas",
+      "difficulty": "Easy",
+      "question": "What is the distance between the two foci of the hyperbola x²/4 − y²/5 = 1?",
+      "choices": {
+        "A": "6",
+        "B": "3",
+        "C": "2√5",
+        "D": "2"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-38",
+      "number": 38,
+      "module": "Geometry and Algebra",
+      "topic": "Parabolas",
+      "difficulty": "Medium",
+      "question": "P is a point on the parabola y² = 8x and its distance to the focus is 5. What is the x-coordinate of P?",
+      "choices": {
+        "A": "7",
+        "B": "1",
+        "C": "3",
+        "D": "5"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-39",
+      "number": 39,
+      "module": "Geometry and Algebra",
+      "topic": "Solid geometry",
+      "difficulty": "Medium",
+      "question": "All eight vertices of a cube with edge 2 lie on a sphere. What is the surface area of the sphere?",
+      "choices": {
+        "A": "4π",
+        "B": "48π",
+        "C": "8π",
+        "D": "12π"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-40",
+      "number": 40,
+      "module": "Geometry and Algebra",
+      "topic": "Solid geometry",
+      "difficulty": "Easy",
+      "question": "A cone has base radius 3 and slant height 5. What is its volume?",
+      "choices": {
+        "A": "36π",
+        "B": "45π",
+        "C": "15π",
+        "D": "12π"
+      },
+      "correct_answer": "D"
+    },
+    {
+      "id": "csca-math-mock-1-41",
+      "number": 41,
+      "module": "Probability and Statistics",
+      "topic": "Counting",
+      "difficulty": "Easy",
+      "question": "A team of 2 boys and 1 girl is chosen from 4 boys and 3 girls. How many teams are possible?",
+      "choices": {
+        "A": "35",
+        "B": "36",
+        "C": "18",
+        "D": "9"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-42",
+      "number": 42,
+      "module": "Probability and Statistics",
+      "topic": "Binomial theorem",
+      "difficulty": "Medium",
+      "question": "What is the coefficient of x² in the expansion of (1 + 2x)⁵?",
+      "choices": {
+        "A": "80",
+        "B": "20",
+        "C": "40",
+        "D": "10"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-43",
+      "number": 43,
+      "module": "Probability and Statistics",
+      "topic": "Classical probability",
+      "difficulty": "Easy",
+      "question": "Two fair six-sided dice are rolled. What is the probability that the sum is 8?",
+      "choices": {
+        "A": "1/9",
+        "B": "1/12",
+        "C": "5/36",
+        "D": "1/6"
+      },
+      "correct_answer": "C"
+    },
+    {
+      "id": "csca-math-mock-1-44",
+      "number": 44,
+      "module": "Probability and Statistics",
+      "topic": "Conditional probability",
+      "difficulty": "Medium",
+      "question": "Bag 1 has 3 red balls and 1 white ball. Bag 2 has 1 red ball and 3 white balls. A bag is chosen at random and one ball is drawn. The ball is red. What is the probability that it came from Bag 1?",
+      "choices": {
+        "A": "1/4",
+        "B": "3/4",
+        "C": "3/8",
+        "D": "1/2"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-45",
+      "number": 45,
+      "module": "Probability and Statistics",
+      "topic": "Independent events",
+      "difficulty": "Easy",
+      "question": "A and B are independent events with P(A) = 0.5 and P(B) = 0.4. What is P(A ∪ B)?",
+      "choices": {
+        "A": "0.2",
+        "B": "0.7",
+        "C": "0.9",
+        "D": "0.3"
+      },
+      "correct_answer": "B"
+    },
+    {
+      "id": "csca-math-mock-1-46",
+      "number": 46,
+      "module": "Probability and Statistics",
+      "topic": "Statistics",
+      "difficulty": "Medium",
+      "question": "What is the variance of the data 2, 4, 4, 6, 9? (Divide by the number of values.)",
+      "choices": {
+        "A": "5.6",
+        "B": "28",
+        "C": "7",
+        "D": "5"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-47",
+      "number": 47,
+      "module": "Probability and Statistics",
+      "topic": "Binomial distribution",
+      "difficulty": "Medium",
+      "question": "X follows the binomial distribution B(6, 1/3). What is the variance of X?",
+      "choices": {
+        "A": "4/3",
+        "B": "2/3",
+        "C": "2/9",
+        "D": "2"
+      },
+      "correct_answer": "A"
+    },
+    {
+      "id": "csca-math-mock-1-48",
+      "number": 48,
+      "module": "Probability and Statistics",
+      "topic": "Normal distribution",
+      "difficulty": "Hard",
+      "question": "X follows the normal distribution N(10, σ²) and P(X < 12) = 0.8. What is P(8 < X < 12)?",
+      "choices": {
+        "A": "0.4",
+        "B": "0.3",
+        "C": "0.8",
+        "D": "0.6"
+      },
+      "correct_answer": "D"
+    }
+  ]
+}

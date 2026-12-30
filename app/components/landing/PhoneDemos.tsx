@@ -35,7 +35,7 @@ export function PracticeDemo() {
 
   return (
     <div className="flex h-full flex-col px-4 pt-1">
-      <div className="flex items-center justify-between text-[0.6875rem] font-medium text-[#8a8580]">
+      <div className="flex items-center justify-between text-[0.6875rem] font-medium text-[#76767e]">
         <span className="tabular-nums">Question 7 of 10</span>
         <span
           className="rounded-full px-2 py-0.5"
@@ -44,7 +44,7 @@ export function PracticeDemo() {
           Algebra
         </span>
       </div>
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#efece8]">
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#ececef]">
         <motion.div
           className="h-full origin-left rounded-full"
           style={{ background: HUES.practice }}
@@ -104,7 +104,7 @@ export function PracticeDemo() {
                     : showWrong
                       ? "#ef4444"
                       : "transparent",
-                  color: showRight || showWrong ? "#fff" : "#57534e",
+                  color: showRight || showWrong ? "#fff" : "#6e6e76",
                 }}
               >
                 {showRight ? (
@@ -131,7 +131,7 @@ export function PracticeDemo() {
         aria-live="polite"
       >
         <div className="overflow-hidden" inert={!answered}>
-          <div className="mt-2.5 rounded-xl bg-[#f6f5f3] p-3">
+          <div className="mt-2.5 rounded-xl bg-[#f5f5f7] p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[0.75rem] font-semibold text-[#121212]">
                 {right ? "Correct." : "Not quite."}
@@ -145,7 +145,7 @@ export function PracticeDemo() {
                 Try again
               </button>
             </div>
-            <p className="mt-1 text-[0.75rem] leading-snug text-[#57534e]">
+            <p className="mt-1 text-[0.75rem] leading-snug text-[#6e6e76]">
               Subtract 5 from both sides to get 3x = 15, then divide by 3.
             </p>
           </div>
@@ -204,7 +204,7 @@ export function LearnDemo() {
             aria-selected={track === key}
             onClick={() => setTrack(key)}
             className="relative z-10 h-8 rounded-[0.6rem] text-[0.75rem] font-medium tracking-[-0.01em] transition-colors duration-200"
-            style={{ color: track === key ? "#121212" : "#8a8580" }}
+            style={{ color: track === key ? "#121212" : "#76767e" }}
           >
             {track === key && (
               <motion.span
@@ -254,7 +254,7 @@ export function LearnDemo() {
                     {lesson.title}
                   </p>
                   <div className="mt-1 flex items-center gap-2">
-                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#efece8]">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#ececef]">
                       <div
                         className="h-full origin-left rounded-full"
                         style={{
@@ -263,7 +263,7 @@ export function LearnDemo() {
                         }}
                       />
                     </div>
-                    <span className="text-[0.625rem] tabular-nums text-[#8a8580]">
+                    <span className="text-[0.625rem] tabular-nums text-[#76767e]">
                       {lesson.meta}
                     </span>
                   </div>
@@ -350,8 +350,8 @@ export function ReviewDemo() {
           ["Reading and Writing", 720],
           ["Math", 700],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-[#f6f5f3] px-3 py-2">
-            <p className="truncate text-[0.625rem] text-[#8a8580]">{label}</p>
+          <div key={label} className="rounded-xl bg-[#f5f5f7] px-3 py-2">
+            <p className="truncate text-[0.625rem] text-[#76767e]">{label}</p>
             <p className="text-[0.9375rem] font-semibold tabular-nums tracking-[-0.02em] text-[#121212]">
               {value}
             </p>
@@ -366,7 +366,7 @@ export function ReviewDemo() {
         {DOMAINS.map((d, i) => (
           <li key={d.name}>
             <div className="flex justify-between text-[0.6875rem] tracking-[-0.005em]">
-              <span className="truncate text-[#57534e]">{d.name}</span>
+              <span className="truncate text-[#6e6e76]">{d.name}</span>
               <span className="tabular-nums text-[#121212]">{d.value}%</span>
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#f1efec]">

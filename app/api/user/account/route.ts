@@ -13,6 +13,7 @@ const DOCS_BY_UID = [
   "userAnsweredQuestions",
   "userBookmarks",
   "signupNotifications",
+  "emailPreferences",
 ] as const;
 
 /** Collections whose documents carry a `userId` field. */
@@ -21,6 +22,8 @@ const DOCS_BY_FIELD = [
   "userAnswers",
   "userSessions",
   "questionReports",
+  "mockResults",
+  "parentLinks",
 ] as const;
 
 /**

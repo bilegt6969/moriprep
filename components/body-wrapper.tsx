@@ -1,6 +1,7 @@
 "use client";
 
 import { Analytics } from "@vercel/analytics/next";
+import "@/components/mp/mp.css";
 import { AuthSessionSync } from "components/auth/auth-session-sync";
 import { CookieConsentProvider } from "components/cookie-consent";
 import { PageTransition } from "components/page-transition";
@@ -38,7 +39,15 @@ export function BodyWrapper({ children }: { children: ReactNode }) {
           ) : (
             <main>{children}</main>
           )}
-          <Toaster position="bottom-right" richColors closeButton />
+          <Toaster
+            position="top-center"
+            duration={5000}
+            toastOptions={{
+              unstyled: true,
+              className: "mp-toast font-sans",
+              classNames: { success: "[&_svg]:text-[#17864b]", error: "[&_svg]:text-[#d92d20]" },
+            }}
+          />
         </CookieConsentProvider>
       </Providers>
       <Analytics />

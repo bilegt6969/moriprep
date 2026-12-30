@@ -94,13 +94,13 @@ export function EmailCodeStep({
   const activeIndex = Math.min(code.length, LENGTH - 1);
 
   return (
-    <div>
+    <div className="text-center">
       <div
         aria-hidden="true"
-        className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100"
+        className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--mp-blue-t)]"
       >
         <svg
-          className="h-6 w-6 text-neutral-900"
+          className="h-7 w-7 text-[var(--mp-blue)]"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -113,12 +113,12 @@ export function EmailCodeStep({
         </svg>
       </div>
 
-      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-neutral-900">
+      <h1 className="mp-title">
         Check your email
       </h1>
-      <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+      <p className="mp-lede mt-2">
         Enter the 6-digit code we sent to{" "}
-        <span className="font-medium text-neutral-900 break-all">{email}</span>.
+        <span className="font-medium text-neutral-900 [overflow-wrap:anywhere]">{email}</span>.
       </p>
 
       <motion.div animate={shake} className="relative mt-8">
@@ -148,15 +148,13 @@ export function EmailCodeStep({
               <div
                 key={i}
                 className={[
-                  "relative flex aspect-[4/5] items-center justify-center rounded-xl border bg-white text-2xl font-semibold tabular-nums text-neutral-900",
-                  "transition-[border-color,box-shadow,background-color] duration-150 ease-out",
+                  "relative flex h-[60px] items-center justify-center rounded-[16px] text-2xl font-semibold tabular-nums text-neutral-900",
+                  "transition-[box-shadow,background-color] duration-150 ease-out",
                   error
-                    ? "border-red-300 bg-red-50/40"
+                    ? "bg-[#fef1f1] shadow-[inset_0_0_0_2px_#f3a3a3]"
                     : isActive
-                      ? "border-neutral-900 shadow-[0_0_0_3px_rgba(23,23,23,0.08)]"
-                      : digit
-                        ? "border-neutral-300"
-                        : "border-neutral-200",
+                      ? "bg-white shadow-[inset_0_0_0_2px_var(--mp-blue)]"
+                      : "bg-[var(--mp-panel)]",
                   // Gap after the third box mirrors the "123 456" in the email.
                   i === 3 ? "ml-1.5 sm:ml-2" : "",
                 ].join(" ")}
@@ -179,7 +177,7 @@ export function EmailCodeStep({
                     {digit}
                   </motion.span>
                 ) : isActive ? (
-                  <span className="h-7 w-[2px] animate-caret-blink motion-reduce:animate-none rounded-full bg-neutral-900" />
+                  <span className="h-7 w-[2px] animate-caret-blink motion-reduce:animate-none rounded-full bg-[var(--mp-blue)]" />
                 ) : null}
               </div>
             );
@@ -190,7 +188,7 @@ export function EmailCodeStep({
       <div
         id="email-code-status"
         aria-live="polite"
-        className="mt-4 min-h-[1.25rem] text-sm"
+        className="mt-4 min-h-[1.25rem] text-[14.5px]"
       >
         {verifying ? (
           <span className="inline-flex items-center gap-2 text-neutral-500">
@@ -217,13 +215,13 @@ export function EmailCodeStep({
             Checking…
           </span>
         ) : error ? (
-          <span className="text-red-600">{error}</span>
+          <span className="font-medium text-[#b42318]">{error}</span>
         ) : notice ? (
           <span className="text-neutral-500">{notice}</span>
         ) : null}
       </div>
 
-      <div className="mt-6 flex items-center justify-between text-sm">
+      <div className="mt-6 flex items-center justify-between text-[15px]">
         <button
           type="button"
           onClick={onBack}
@@ -248,13 +246,13 @@ export function EmailCodeStep({
           type="button"
           onClick={handleResend}
           disabled={secondsLeft > 0 || verifying}
-          className="-mx-2 rounded-full px-2 py-2 font-medium text-neutral-900 tabular-nums transition-[color,transform] duration-100 hover:underline active:scale-[0.96] disabled:text-neutral-400 disabled:no-underline disabled:active:scale-100"
+          className="-mx-2 rounded-full px-2 py-2 font-medium text-neutral-900 tabular-nums transition-[color,transform] duration-100 hover:underline active:scale-[0.96] disabled:text-neutral-500 disabled:no-underline disabled:active:scale-100"
         >
           {secondsLeft > 0 ? `Resend in ${secondsLeft}s` : "Resend code"}
         </button>
       </div>
 
-      <p className="mt-8 text-xs leading-relaxed text-neutral-400">
+      <p className="mt-8 text-[13.5px] leading-relaxed text-[var(--mp-muted)]">
         Can&apos;t find it? Check your spam or promotions folder.
       </p>
     </div>

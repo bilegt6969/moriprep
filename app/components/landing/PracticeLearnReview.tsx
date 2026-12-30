@@ -103,7 +103,7 @@ export function PracticeLearnReview() {
                   />
                   {phone.label}
                 </p>
-                <p className="text-[0.8125rem] text-[#8a8580]">{phone.hint}</p>
+                <p className="text-[0.8125rem] text-[#76767e]">{phone.hint}</p>
               </div>
             </div>
           ))}

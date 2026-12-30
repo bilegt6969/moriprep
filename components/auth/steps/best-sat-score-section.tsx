@@ -216,10 +216,10 @@ export function BestSatScoreSection({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-4">
+      <h1 className="mp-title mb-3">
         Enter your best DSAT super score
       </h1>
-      <p className="text-neutral-500 mb-8 max-w-lg mx-auto">
+      <p className="mp-lede mb-8 max-w-lg mx-auto">
         Enter your best Reading & Writing score and the date you achieved it,
         then your best Math score and its date. These can be from different test
         dates.
@@ -242,11 +242,8 @@ export function BestSatScoreSection({
               onChange={(e) => handleRwChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="200 – 800"
-              className={`flex-1 px-4 py-3 rounded-xl border transition-colors focus:outline-none ${
-                rwError
-                  ? "border-red-300 focus:border-red-500 bg-red-50"
-                  : "border-neutral-200 focus:border-neutral-400"
-              }`}
+              aria-invalid={!!rwError}
+              className="mp-field"
             />
           </div>
           {rwError && <p className="text-xs text-red-600 mt-1">{rwError}</p>}
@@ -261,7 +258,7 @@ export function BestSatScoreSection({
               <select
                 value={rwMonth}
                 onChange={(e) => handleRwMonthChange(e.target.value)}
-                className="w-full px-4 py-3 pr-10 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors appearance-none bg-white cursor-pointer"
+                className="mp-field !pr-10 appearance-none cursor-pointer"
               >
                 <option value="">Month</option>
                 {testMonths.map((month) => (
@@ -290,7 +287,7 @@ export function BestSatScoreSection({
               <select
                 value={rwYear}
                 onChange={(e) => handleRwYearChange(e.target.value)}
-                className="w-full px-4 py-3 pr-10 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors appearance-none bg-white cursor-pointer"
+                className="mp-field !pr-10 appearance-none cursor-pointer"
               >
                 <option value="">Year</option>
                 {years.map((year) => (
@@ -332,11 +329,8 @@ export function BestSatScoreSection({
               onChange={(e) => handleMathChange(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="200 – 800"
-              className={`flex-1 px-4 py-3 rounded-xl border transition-colors focus:outline-none ${
-                mathError
-                  ? "border-red-300 focus:border-red-500 bg-red-50"
-                  : "border-neutral-200 focus:border-neutral-400"
-              }`}
+              aria-invalid={!!mathError}
+              className="mp-field"
             />
           </div>
           {mathError && (
@@ -353,7 +347,7 @@ export function BestSatScoreSection({
               <select
                 value={mathMonth}
                 onChange={(e) => handleMathMonthChange(e.target.value)}
-                className="w-full px-4 py-3 pr-10 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors appearance-none bg-white cursor-pointer"
+                className="mp-field !pr-10 appearance-none cursor-pointer"
               >
                 <option value="">Month</option>
                 {testMonths.map((month) => (
@@ -382,7 +376,7 @@ export function BestSatScoreSection({
               <select
                 value={mathYear}
                 onChange={(e) => handleMathYearChange(e.target.value)}
-                className="w-full px-4 py-3 pr-10 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors appearance-none bg-white cursor-pointer"
+                className="mp-field !pr-10 appearance-none cursor-pointer"
               >
                 <option value="">Year</option>
                 {years.map((year) => (
@@ -410,7 +404,7 @@ export function BestSatScoreSection({
           </div>
         </div>
 
-        <p className="text-xs text-neutral-400">
+        <p className="text-[13px] text-neutral-500">
           Each section: 200–800, in multiples of 10
         </p>
       </div>
@@ -418,13 +412,13 @@ export function BestSatScoreSection({
       <div className="flex flex-col gap-3 items-center">
         <button
           onClick={handleSkip}
-          className="text-sm text-neutral-500 hover:text-neutral-700 underline"
+          className="-my-1 py-2 text-[15px] font-medium text-[#1d5fc7] hover:underline"
         >
           I don't know my section scores
         </button>
         <button
           onClick={handleSkip}
-          className="text-sm text-neutral-500 hover:text-neutral-700 underline"
+          className="-my-1 py-2 text-[15px] font-medium text-[#1d5fc7] hover:underline"
         >
           I don't have a score yet
         </button>

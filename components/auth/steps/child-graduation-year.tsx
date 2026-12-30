@@ -49,7 +49,7 @@ export function ChildGraduationYear({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-12">
+      <h1 className="mp-title mb-8">
         What's your child's graduation year?
       </h1>
 
@@ -58,19 +58,11 @@ export function ChildGraduationYear({
           <button
             key={year}
             onClick={() => handleSelect(year)}
-            className={`p-4 rounded-xl border transition-all duration-200 text-left group ${
-              data.childGraduationYear === year
-                ? "border-neutral-900 bg-neutral-50"
-                : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50"
-            }`}
+            type="button"
+            aria-pressed={!!(data.childGraduationYear === year)}
+            className="mp-choice mp-press"
           >
-            <span
-              className={`text-base font-medium underline ${
-                data.childGraduationYear === year
-                  ? "text-neutral-900"
-                  : "text-neutral-900 group-hover:text-neutral-700"
-              }`}
-            >
+            <span>
               {year}
             </span>
           </button>

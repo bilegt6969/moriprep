@@ -80,7 +80,7 @@ export function PhoneTile({
   return (
     <div
       className={cn(
-        "relative h-[28.5rem] overflow-hidden rounded-[1.5rem] bg-[#f6f5f3]",
+        "relative h-[28.5rem] overflow-hidden rounded-[1.5rem] bg-[#f5f5f7]",
         className,
       )}
     >
@@ -89,7 +89,7 @@ export function PhoneTile({
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-[#f6f5f3] to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-[#f5f5f7] to-transparent"
       />
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { auth, db } from "@/lib/firebase";
+import { Spinner } from "./auth-ui";
 import type { Auth } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { AnimatePresence, motion } from "framer-motion";
@@ -61,25 +62,22 @@ const customEase = [0.16, 1, 0.3, 1] as const;
 
 const slideVariants = {
   enter: (direction: number) => ({
-    x: direction > 0 ? 100 : -100,
+    x: direction > 0 ? 32 : -32,
     opacity: 0,
-    scale: 0.95,
   }),
   center: {
     x: 0,
     opacity: 1,
-    scale: 1,
     transition: {
       duration: 0.4,
       ease: customEase,
     },
   },
   exit: (direction: number) => ({
-    x: direction < 0 ? 100 : -100,
+    x: direction < 0 ? 32 : -32,
     opacity: 0,
-    scale: 0.95,
     transition: {
-      duration: 0.3,
+      duration: 0.15,
       ease: customEase,
     },
   }),
@@ -321,61 +319,38 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
   };
 
   return (
-    <div className="min-h-dvh bg-white flex flex-col">
-      {/* Progress Header */}
-      {!loading && (
-        <div className="w-full border-b border-neutral-100 px-6 py-4">
-          <div className="max-w-2xl mx-auto">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-medium text-neutral-600">
-                {currentStep + 1} of {totalSteps}
-              </span>
-              <img
-                src="/morin.svg"
-                alt="Sainto Logo"
-                className="h-6 w-auto opacity-80"
-              />
-            </div>
-            <div className="h-1.5 bg-neutral-100 rounded-full overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{
-                  width: `${((currentStep + 1) / totalSteps) * 100}%`,
-                }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
-                className="h-full bg-neutral-900 rounded-full"
-              />
-            </div>
-          </div>
+    <div className="mp flex min-h-dvh flex-col bg-white font-sans antialiased">
+      <header className="px-4 pt-[env(safe-area-inset-top)] sm:px-8">
+        <div className="mx-auto flex h-16 w-full max-w-[1024px] items-center justify-between">
+          <img src="/morin.svg" alt="Mori Prep" className="h-6 w-auto" />
+          {!loading && (
+            <p className="text-[14px] font-medium tabular-nums text-[var(--mp-muted)]">
+              Step {currentStep + 1} of {totalSteps}
+            </p>
+          )}
         </div>
-      )}
+      </header>
+      <div
+        role="progressbar"
+        aria-label="Setup"
+        aria-valuemin={1}
+        aria-valuemax={totalSteps}
+        aria-valuenow={currentStep + 1}
+        aria-valuetext={`Step ${currentStep + 1} of ${totalSteps}`}
+        className="h-0.5 bg-[var(--mp-line)]"
+      >
+        <div
+          className="h-full origin-left bg-[var(--mp-ink)] transition-transform duration-300 ease-out motion-reduce:transition-none"
+          style={{ transform: `scaleX(${loading ? 0 : (currentStep + 1) / totalSteps})` }}
+        />
+      </div>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col px-6 pt-8">
-        <div className="flex-1 flex items-center justify-center">
-          <div className="w-full max-w-2xl">
+      <div className="mx-auto flex w-full max-w-[1088px] flex-1 flex-col px-4 pt-10 sm:px-8 min-[56.25rem]:pt-24">
+        <div className="flex flex-1 items-start justify-center min-[56.25rem]:flex-none">
+          <div className="mp-split w-full max-w-2xl pb-8 min-[56.25rem]:max-w-none">
             {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <svg
-                  className="h-6 w-6 animate-spin text-neutral-400"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
+              <div className="flex justify-center py-24 text-neutral-400">
+                <Spinner label="Loading…" className="h-6 w-6" />
               </div>
             ) : (
               <AnimatePresence mode="wait" initial={false} custom={direction}>
@@ -394,62 +369,34 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps = {}) {
           </div>
         </div>
 
-        {/* Navigation Buttons - Fixed at bottom */}
         {!loading && (
-          // Pinned to the bottom so Next is always in reach on a phone
-          <div className="sticky bottom-0 z-10 -mx-6 mt-8 border-t border-neutral-100 bg-white/90 px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:border-t-0 sm:bg-white sm:pb-6">
-          <div className="max-w-2xl mx-auto w-full flex flex-wrap items-center justify-end gap-3">
+          // Pinned on small screens, so Continue is always in reach
+          <div className="sticky bottom-0 z-10 -mx-4 bg-white/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:-mx-8 sm:px-8 min-[56.25rem]:static min-[56.25rem]:ml-[47%] min-[56.25rem]:mr-0 min-[56.25rem]:px-0 min-[56.25rem]:pb-24">
             {saveError && (
-              <p role="alert" className="mr-auto text-sm text-red-600">
+              <p role="alert" className="mb-3 text-[14.5px] font-medium text-[#b42318]">
                 {saveError}
               </p>
             )}
-            <button
-              type="button"
-              data-no-enter
-              onClick={handleBack}
-              disabled={!canGoBack()}
-              className="px-6 py-2.5 rounded-full border border-neutral-200 text-neutral-700 font-medium transition-all hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-            >
-              Back
-            </button>
-            <button
-              type="button"
-              onClick={isLastStep ? handleComplete : handleNext}
-              disabled={!canGoNext() || completing}
-              className="px-6 py-2.5 rounded-full bg-neutral-900 text-white font-medium transition-all hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-neutral-900 flex items-center gap-2"
-            >
-              {completing ? (
-                <>
-                  <svg
-                    className="h-4 w-4 animate-spin text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Saving...
-                </>
-              ) : isLastStep ? (
-                "Complete"
-              ) : (
-                "Next"
+            <div className="mx-auto flex max-w-2xl gap-2.5 min-[56.25rem]:mx-0">
+              {canGoBack() && (
+                <button
+                  type="button"
+                  data-no-enter
+                  onClick={handleBack}
+                  className="mp-btn mp-btn--soft mp-press !h-12 px-6"
+                >
+                  Back
+                </button>
               )}
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={isLastStep ? handleComplete : handleNext}
+                disabled={!canGoNext() || completing}
+                className="mp-btn mp-btn--ink mp-btn--lg mp-press min-[56.25rem]:w-auto min-[56.25rem]:min-w-[140px]"
+              >
+                {completing ? <Spinner label="Saving…" /> : isLastStep ? "Finish" : "Continue"}
+              </button>
+            </div>
           </div>
         )}
       </div>

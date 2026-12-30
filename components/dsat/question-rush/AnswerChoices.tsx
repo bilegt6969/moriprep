@@ -3,6 +3,7 @@
 import { Check, X } from "lucide-react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { useId } from "react";
+import { AnswerAction } from "./AnswerAction";
 
 type AnswerChoicesProps = {
   choices: Record<string, string>;
@@ -18,6 +19,9 @@ type AnswerChoicesProps = {
   onAnswerHighlight: (answer: string) => void;
   onAnswerSubmit: () => void;
   onShowExplanation?: () => void;
+  /** Moves on. Leave out when there is nowhere to go. */
+  onNext?: () => void;
+  nextLabel?: string;
   onToggleElimination?: (event: MouseEvent, key: string) => void;
   renderChoice?: (key: string, value: string) => ReactNode;
   renderChoiceAsBlock?: boolean;
@@ -37,6 +41,8 @@ export default function AnswerChoices({
   onAnswerHighlight,
   onAnswerSubmit,
   onShowExplanation,
+  onNext,
+  nextLabel = "Next",
   onToggleElimination,
   renderChoice,
   renderChoiceAsBlock = false,
@@ -116,6 +122,32 @@ export default function AnswerChoices({
           borderClass = "border-gray-300 bg-gray-50/40";
         }
 
+        // One button per answer: Check, then Next, or Explain after a miss.
+        const action =
+          hasAnswered && isSelected && (isCorrect || lockOnAnswer)
+            ? onNext && {
+                label: nextLabel,
+                tone: isCorrect ? ("right" as const) : ("dark" as const),
+                run: onNext,
+                isNext: true,
+              }
+            : isWrongSelected
+              ? {
+                  label: "Explain",
+                  tone: "dark" as const,
+                  run: () => onShowExplanation?.(),
+                  isNext: false,
+                }
+              : isHighlighted &&
+                !isLocked &&
+                !showExplanation &&
+                !isPreviouslyWrong && {
+                  label: "Check",
+                  tone: "check" as const,
+                  run: onAnswerSubmit,
+                  isNext: false,
+                };
+
         return (
           <div
             key={key}
@@ -172,33 +204,26 @@ export default function AnswerChoices({
               </span>
             )}
 
-            {isHighlighted &&
-              !isLocked &&
-              !showExplanation &&
-              !isPreviouslyWrong && (
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onAnswerSubmit();
-                  }}
-                  className="ml-2 flex shrink-0 items-center justify-center rounded-full border-2 border-sky-600 bg-sky-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-sky-600"
-                >
-                  Check
-                </button>
-              )}
-
-            {isWrongSelected && !lockOnAnswer && (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onShowExplanation?.();
+            {action && (
+              <AnswerAction
+                label={action.label}
+                labels={[
+                  "Check",
+                  ...(lockOnAnswer ? [] : ["Explain"]),
+                  ...(onNext ? [nextLabel] : []),
+                ]}
+                tone={action.tone}
+                onAction={(event) => {
+                  // Keyboard users land on the new question's answers.
+                  if (action.isNext && event.detail === 0) {
+                    event.currentTarget
+                      .closest('[role="radiogroup"]')
+                      ?.querySelector<HTMLElement>('[role="radio"]')
+                      ?.focus();
+                  }
+                  action.run();
                 }}
-                className="ml-2 flex shrink-0 items-center justify-center rounded-full bg-black px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-gray-800"
-              >
-                Explain
-              </button>
+              />
             )}
 
             {isCrossOutMode && !isLocked && (

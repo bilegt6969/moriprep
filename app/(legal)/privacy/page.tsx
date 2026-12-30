@@ -156,7 +156,20 @@ export default function PrivacyPolicy() {
                 third parties. Your academic information is used solely to
                 provide our educational services and is never shared with
                 external parties except when legally required to protect our
-                community or comply with applicable laws.
+                community or comply with applicable laws, or when you choose to
+                share it yourself.
+              </p>
+              <p>
+                You can create a private parent link in your account. Anyone who
+                has that link can see your first name, how many questions you
+                answered each day, the share you got right, your streak, your
+                weakest topic, and the days until your test. It is off until you
+                create it, and turning it off stops the link working.
+              </p>
+              <p>
+                If you turn on the weekly email, our email provider delivers a
+                summary of your week to your own address. Every email has a link
+                to stop it.
               </p>
             </Section>
 
@@ -187,6 +200,14 @@ export default function PrivacyPolicy() {
             </h3>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+              <ChangelogItem
+                version="v1.3.0"
+                date="December 31, 2026"
+                changes={[
+                  "Explained the parent link, which you can turn on to share your progress.",
+                  "Explained the weekly email, which you can turn on or stop at any time.",
+                ]}
+              />
               <ChangelogItem
                 version="v1.2.0"
                 date="May 30, 2026"

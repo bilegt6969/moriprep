@@ -689,7 +689,7 @@ function QuestionDetailPageContent({
         >
           <div
             ref={passageRef}
-            className="max-w-3xl text-[16px] leading-[1.8] text-[#1C1C1E] font-serif"
+            className="max-w-3xl text-[17px] sm:text-[19px] leading-[1.7] text-[#1C1C1E] font-serif"
           >
             {question.has_graphic &&
               question.graphics &&
@@ -754,12 +754,12 @@ function QuestionDetailPageContent({
         {/* Right Pane: Question and Answers */}
         <div
           style={{ width: `${100 - leftPaneWidth}%` }}
-          className="relative flex flex-col border-gray-100 bg-gray-50/30 max-md:!w-full max-md:flex-none max-md:overflow-visible md:overflow-y-auto md:border-l"
+          className="relative flex flex-col border-gray-200 bg-white max-md:!w-full max-md:flex-none max-md:overflow-visible md:overflow-y-auto md:border-l"
         >
           {/* Question Header Bar */}
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-4 py-4 sm:px-6 md:px-8">
+          <div className="sticky top-3 z-10 mx-4 mt-3 flex items-center justify-between gap-2 rounded-full border-2 border-gray-200 bg-gray-100 py-1.5 pl-2 pr-4 md:mx-8">
             <div className="flex items-center gap-4">
-              <div className="bg-black text-white w-8 h-8 rounded-lg text-[15px] font-bold flex items-center justify-center shadow-sm">
+              <div className="bg-black text-white w-8 h-8 rounded-full text-[15px] font-bold flex items-center justify-center">
                 1
               </div>
 
@@ -812,20 +812,20 @@ function QuestionDetailPageContent({
             onMouseUp={handleTextSelection}
           >
             {question.prompt && (
-              <div className="mb-8 text-[16px] font-serif text-[#1C1C1E] leading-relaxed">
+              <div className="mb-6 text-[17px] sm:text-[19px] font-serif text-[#1C1C1E] leading-relaxed">
                 {question.prompt}
               </div>
             )}
 
             {/* Answers List */}
-            <div className="space-y-4">
+            <div className="space-y-3">
               {Object.entries(question.choices).map(([key, value]) => {
                 const isSelected = selectedAnswer === key;
                 const isHighlighted = highlightedAnswer === key;
                 const isEliminated = eliminatedChoices.has(key);
                 const isCorrectAnswer = key === question.correct_answer;
 
-                let borderClass = "border-gray-300";
+                let borderClass = "border-gray-400";
                 let bgClass = "bg-white";
                 let textClass = isEliminated
                   ? "text-gray-400 line-through"
@@ -833,15 +833,15 @@ function QuestionDetailPageContent({
 
                 if (showExplanation) {
                   if (isCorrectAnswer) {
-                    borderClass = "border-green-500 bg-green-50/20";
+                    borderClass = "border-green-600 bg-green-50";
                   } else if (isSelected) {
-                    borderClass = "border-red-500 bg-red-50/20";
+                    borderClass = "border-red-600 bg-red-50";
                   }
                 } else if (isHighlighted) {
                   borderClass = "border-sky-400";
                   bgClass = "bg-white";
                 } else if (!isEliminated) {
-                  borderClass = "border-gray-400 hover:border-gray-500";
+                  borderClass = "border-gray-600 hover:border-gray-900";
                 } else {
                   borderClass = "border-gray-200 bg-gray-50/30";
                 }
@@ -850,7 +850,7 @@ function QuestionDetailPageContent({
                   <div
                     key={key}
                     onClick={() => handleAnswerHighlight(key)}
-                    className={`group relative flex items-center gap-4 px-5 py-4 rounded-xl border-[1px] cursor-pointer transition-all ${borderClass} ${bgClass} min-w-0`}
+                    className={`group relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-all ${borderClass} ${bgClass} min-w-0`}
                   >
                     <div
                       className={`flex items-center justify-center w-7 h-7 rounded-full shrink-0 text-sm font-bold font-sans transition-colors ${isHighlighted ? "bg-sky-400 text-white" : showExplanation && isCorrectAnswer ? "bg-green-500 text-white" : showExplanation && isSelected ? "bg-red-500 text-white" : isSelected ? "bg-black text-white" : isEliminated ? "border-[1.5px] border-gray-300 text-gray-400" : "border-[1.5px] border-gray-400 text-[#1C1C1E]"}`}
@@ -859,7 +859,7 @@ function QuestionDetailPageContent({
                     </div>
 
                     <span
-                      className={`text-[15px] font-serif leading-relaxed flex-1 min-w-0 ${textClass}`}
+                      className={`text-[17px] sm:text-[19px] font-serif leading-relaxed flex-1 min-w-0 ${textClass}`}
                     >
                       {value}
                     </span>

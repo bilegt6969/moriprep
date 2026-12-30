@@ -818,16 +818,16 @@ body:has(.hide-footer-on-success) > :last-child {
 /* ==========================================================================
    Landing page system (app/page.tsx)
    One container, one section rhythm, one type scale.
-   Sans (Geist) carries headlines with Apple-tight tracking; EB Garamond is
-   the voice of every lede. Spacing in rem so it scales with user text size.
+   Sans (Geist) with Apple-tight tracking, matching the app kit (mp.css).
+   EB Garamond is for the hero only. Spacing in rem so it scales with user text size.
    ========================================================================== */
 .lp {
   --lp-ink: #121212;
-  --lp-ink-soft: #343433;
-  --lp-body: #57534e;
-  --lp-muted: #8a8580;
-  --lp-hairline: #efece8;
-  --lp-surface: #fbfaf9;
+  --lp-ink-soft: #3a3a3c;
+  --lp-body: #6e6e76;
+  --lp-muted: #76767e;
+  --lp-hairline: #ececef;
+  --lp-surface: #fbfbfc;
   --lp-blue: #0a7cff;
   --lp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --lp-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -874,21 +874,27 @@ body:has(.hide-footer-on-success) > :last-child {
 .lp-title {
   font-size: clamp(2rem, 1.35rem + 2.6vw, 3rem);
   line-height: 1.04;
-  letter-spacing: -0.03em;
-  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-weight: 600;
   color: var(--lp-ink);
   text-wrap: balance;
 }
 
-/* Lede — EB Garamond, the warm counterweight to the sans headlines. */
+/* Lede: same voice as .mp-lede in the app. */
 .lp-lede {
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  line-height: 1.5;
+  letter-spacing: -0.012em;
+  color: var(--lp-body);
+  text-wrap: pretty;
+  max-width: 34rem;
+}
+/* Hero only: EB Garamond, echoing the serif "mori" in the headline. */
+.lp-lede--serif {
   font-family: var(--font-eb-garamond);
   font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
   line-height: 1.42;
   letter-spacing: -0.005em;
-  color: var(--lp-body);
-  text-wrap: pretty;
-  max-width: 34rem;
 }
 
 /* Card title / small heading. */
@@ -896,7 +902,7 @@ body:has(.hide-footer-on-success) > :last-child {
   font-size: 1.1875rem;
   line-height: 1.25;
   letter-spacing: -0.015em;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--lp-ink);
 }
 

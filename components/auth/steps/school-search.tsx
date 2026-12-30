@@ -127,10 +127,10 @@ export function SchoolSearch({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-4">
+      <h1 className="mp-title mb-3">
         Enter your school <span className="text-red-500">*</span>
       </h1>
-      <p className="text-neutral-500 mb-8">
+      <p className="mp-lede mb-8">
         Searching in:{" "}
         <span className="font-medium text-neutral-900">{data.parentName}</span>
       </p>
@@ -198,10 +198,10 @@ export function SchoolSearch({
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Type your school name or number..."
-              className="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors"
+              className="mp-field"
             />
             {showDropdown && (
-              <div className="absolute z-10 w-full mt-2 bg-white border border-neutral-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+              <div className="absolute z-10 w-full mt-2 rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_16px_40px_-12px_rgba(0,0,0,0.22)] max-h-60 overflow-y-auto">
                 {filteredSchools.map((school) => (
                   <button
                     key={school.id}
@@ -228,7 +228,7 @@ export function SchoolSearch({
             onChange={(e) => setClassLetter(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Your class (e.g., A, B, C - optional)"
-            className="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors"
+            className="mp-field"
           />
           <p className="text-sm text-neutral-400">
             The letter of your class, like the A in 10A. Skip this if your class

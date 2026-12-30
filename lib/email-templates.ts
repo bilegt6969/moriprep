@@ -7,6 +7,8 @@
  * email wears it in the top-right corner, like a stamp on a letter.
  */
 
+import type { WeekSummary } from "@/lib/progress/summary";
+
 export const SITE_URL = "https://www.moriprep.xyz";
 const STAMP_URL = `${SITE_URL}/logo/logo-96.png`;
 
@@ -248,5 +250,79 @@ export function renderSignupAlertEmail(a: AlertEmailInput) {
     ]
       .filter((l, i, all) => l || all[i - 1])
       .join("\n"),
+  };
+}
+
+/* ------------------------------ Weekly email ----------------------------- */
+
+export function renderWeeklyEmail({
+  name,
+  week,
+  unsubscribe,
+}: {
+  name: string | null;
+  week: WeekSummary;
+  unsubscribe: string;
+}) {
+  const questions = `${week.answered} ${week.answered === 1 ? "question" : "questions"}`;
+  const heading = week.answered
+    ? `You answered ${questions} this week`
+    : "A new week, a fresh start";
+  const compare =
+    week.answered && week.answeredBefore
+      ? week.answered > week.answeredBefore
+        ? `That's ${week.answered - week.answeredBefore} more than last week.`
+        : week.answered < week.answeredBefore
+          ? `Last week it was ${week.answeredBefore}.`
+          : "The same as last week."
+      : week.answered
+        ? `You practiced on ${week.activeDays} of 7 days.`
+        : "You didn't practice this week. Ten questions today is enough to get going again.";
+
+  const rows: [string, string][] = [];
+  if (week.accuracy !== null) rows.push(["Correct this week", `${week.accuracy}%`]);
+  if (week.streak > 0) rows.push(["Streak", `${week.streak} ${week.streak === 1 ? "day" : "days"}`]);
+  if (week.weakest) rows.push(["Work on next", `${week.weakest.domain} (${week.weakest.accuracy}%)`]);
+  if (week.daysToTest !== null) {
+    rows.push(["Your test", week.daysToTest === 0 ? "Today. Good luck!" : `In ${week.daysToTest} ${week.daysToTest === 1 ? "day" : "days"}`]);
+  }
+
+  const rowHtml = rows
+    .map(
+      ([label, value]) => `
+          <tr>
+            <td valign="top" style="padding:13px 16px 13px 0;border-top:1px solid ${HAIRLINE};font-family:${FONT};font-size:15px;line-height:1.43;color:${INK_2};white-space:nowrap">${escapeHtml(label)}</td>
+            <td valign="top" align="right" style="padding:13px 0;border-top:1px solid ${HAIRLINE};font-family:${FONT};font-size:15px;line-height:1.43;font-weight:600;color:${INK}">${escapeHtml(value)}</td>
+          </tr>`,
+    )
+    .join("");
+
+  const body = `
+        <h1 style="margin:48px 0 0;font-family:${FONT};font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-0.02em;color:${INK}">${heading}</h1>
+        <p style="margin:14px 0 0;font-family:${FONT};font-size:17px;line-height:1.47;letter-spacing:-0.022em;color:${INK_2}">${name ? `Hi ${escapeHtml(name)}. ` : ""}${escapeHtml(compare)}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:32px 0 0">${rowHtml}
+        </table>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:32px 0 0">
+          <tr><td bgcolor="${ACTION}" style="background:${ACTION};border-radius:980px">
+            <a href="${SITE_URL}/question-rush/daily" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:500;color:#ffffff;text-decoration:none;border-radius:980px">Start today's questions</a>
+          </td></tr>
+        </table>`;
+
+  return {
+    subject: week.answered ? `Your week: ${questions}` : "Ready for a new week?",
+    html: letter({
+      preview: compare,
+      body,
+      footer: `You turned on this weekly email in your Mori Prep account. <a href="${escapeHtml(unsubscribe)}" style="color:${INK_3}">Stop it</a>.`,
+    }),
+    text: [
+      heading,
+      compare,
+      "",
+      ...rows.map(([label, value]) => `${label}: ${value}`),
+      "",
+      `Start today's questions: ${SITE_URL}/question-rush/daily`,
+      `Stop this email: ${unsubscribe}`,
+    ].join("\n"),
   };
 }

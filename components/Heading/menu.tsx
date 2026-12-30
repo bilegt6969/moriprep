@@ -94,6 +94,14 @@ export default function Menu({
         </NavigationMenu.Item>
 
         <NavigationMenu.Item>
+          <NavigationMenu.Link asChild>
+            <Link href="/research" className={linkClass}>
+              Research
+            </Link>
+          </NavigationMenu.Link>
+        </NavigationMenu.Item>
+
+        <NavigationMenu.Item>
           <NavigationMenu.Trigger
             className={cn(
               linkClass,
@@ -135,7 +143,7 @@ export default function Menu({
                     </h3>
                   </div>
                   <Link
-                    href="/about"
+                    href="/info/story"
                     className="mt-6 text-[12px] font-medium text-neutral-800 transition-colors hover:text-neutral-500"
                   >
                     Learn more &rarr;

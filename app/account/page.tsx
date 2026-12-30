@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountView } from "@/components/account/account-view";
 import { authErrorMessage } from "@/lib/auth/messages";
 import {
     auth,
@@ -24,7 +25,7 @@ import { onAuthStateChanged, signOut, verifyBeforeUpdateEmail } from "firebase/a
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 /** An SAT total: 400-1600 in steps of 10. Empty clears it (null); anything else is undefined. */
@@ -36,144 +37,16 @@ function parseSatScore(raw: string): number | null | undefined {
   return n >= 400 && n <= 1600 && n % 10 === 0 ? n : undefined;
 }
 
-// --- Reusable UI Components for the New Layout ---
-
-const SettingsSection = ({
-  title,
-  description,
-  children,
-  isLast = false,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-  isLast?: boolean;
-}) => (
-  <div className={`py-8 ${!isLast ? "border-b border-gray-200/70" : ""}`}>
-    <div className="max-w-2xl">
-      <h3 className="text-[15px] font-semibold text-[#111827] mb-1">{title}</h3>
-      <p className="text-[14px] text-gray-500 mb-5">{description}</p>
-      {children}
-    </div>
-  </div>
-);
-
-const StaticInput = ({
-  value,
-}: {
-  value: string | number | null | undefined;
-}) => (
-  <div className="bg-[#f3f4f6] text-[#111827] text-[14px] px-4 py-2.5 rounded-lg w-full max-w-md font-medium h-10 flex items-center">
-    {value || "Not provided"}
-  </div>
-);
-
-const EditableInput = ({
-  value,
-  onSave,
-  label,
-}: {
-  value: string | number | null | undefined;
-  onSave: (newValue: string) => Promise<void>;
-  label?: string;
-}) => {
-  const [isEditing, setIsEditing] = useState(false);
-  const [editValue, setEditValue] = useState(String(value ?? ""));
-  const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    if (!isEditing) {
-      setEditValue(String(value ?? ""));
-    }
-  }, [value, isEditing]);
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    try {
-      await onSave(editValue);
-      setIsEditing(false);
-      toast.success("Saved.");
-    } catch (error) {
-      console.error("Error saving:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to save. Please try again.",
-      );
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleCancel = () => {
-    setEditValue(String(value ?? ""));
-    setIsEditing(false);
-  };
-
-  if (isEditing) {
-    return (
-      <div className="flex items-center gap-2 w-full max-w-md">
-        <input
-          type="text"
-          aria-label={label || "Edit value"}
-          value={editValue}
-          onChange={(e) => setEditValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleSave();
-            if (e.key === "Escape") handleCancel();
-          }}
-          className="flex-1 bg-white border border-gray-300 text-[#111827] text-[14px] px-4 py-2.5 rounded-lg font-medium h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus:border-gray-500"
-          autoFocus
-        />
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={isSaving}
-          className="h-10 px-4 py-2 bg-[#111827] text-white rounded-lg text-[14px] font-medium hover:bg-gray-800 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
-        >
-          {isSaving ? "Saving…" : "Save"}
-        </button>
-        <button
-          type="button"
-          onClick={handleCancel}
-          disabled={isSaving}
-          className="h-10 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-[14px] font-medium hover:bg-gray-50 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
-        >
-          Cancel
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-2 w-full max-w-md">
-      <StaticInput value={value} />
-      <button
-        type="button"
-        onClick={() => setIsEditing(true)}
-        className="h-10 px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 active:scale-[0.96] rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,transform] duration-150 whitespace-nowrap"
-      >
-        Edit
-      </button>
-    </div>
-  );
-};
-
 const SkeletonLayout = () => (
-  <div className="w-full flex flex-col pt-8">
-    <div className="h-10 bg-gray-200 rounded-md w-48 mb-8 shimmer" />
-    <div className="flex gap-6 mb-8 border-b border-gray-200/70 pb-3">
-      <div className="h-5 bg-gray-200 rounded w-16 shimmer" />
-      <div className="h-5 bg-gray-200 rounded w-24 shimmer" />
-      <div className="h-5 bg-gray-200 rounded w-16 shimmer" />
-    </div>
-    <div className="py-8 border-b border-gray-200/70">
-      <div className="h-5 bg-gray-200 rounded w-24 mb-2 shimmer" />
-      <div className="h-4 bg-gray-200 rounded w-64 mb-6 shimmer" />
-      <div className="w-24 h-24 bg-gray-200 rounded-2xl shimmer" />
-    </div>
-    <div className="py-8 border-b border-gray-200/70">
-      <div className="h-5 bg-gray-200 rounded w-32 mb-2 shimmer" />
-      <div className="h-4 bg-gray-200 rounded w-72 mb-6 shimmer" />
-      <div className="h-10 bg-gray-200 rounded-lg max-w-md shimmer" />
+  <div
+    role="status"
+    aria-label="Loading your account…"
+    className="grid gap-10 min-[56.25rem]:grid-cols-[220px_minmax(0,1fr)] min-[56.25rem]:gap-20"
+  >
+    <div className="h-12 w-44 rounded-[12px] bg-[#f5f5f7] shimmer" />
+    <div>
+      <div className="h-10 w-56 rounded-[12px] bg-[#f0f0f2] shimmer" />
+      <div className="mt-12 h-[320px] w-full rounded-[12px] bg-[#f5f5f7] shimmer" />
     </div>
   </div>
 );
@@ -188,7 +61,6 @@ export default function AccountPage() {
   const [onboardingData, setOnboardingData] = useState<any>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // New feature states
   const [streakData, setStreakData] = useState<{
@@ -197,15 +69,6 @@ export default function AccountPage() {
   } | null>(null);
   const [domainAnalytics, setDomainAnalytics] = useState<any[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
-
-  // Active tab state
-  const [activeTab, setActiveTab] = useState("Account");
-  const [isEditingEmail, setIsEditingEmail] = useState(false);
-  const [pendingEmail, setPendingEmail] = useState("");
-  const [savingEmail, setSavingEmail] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleteConfirmText, setDeleteConfirmText] = useState("");
-  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     if (!auth) {
@@ -275,9 +138,8 @@ export default function AccountPage() {
     }
   };
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !auth?.currentUser || !storage) return;
+  const handlePhotoUpload = async (file: File) => {
+    if (!auth?.currentUser || !storage) return;
 
     // Validate file type and size
     if (!file.type.startsWith("image/")) {
@@ -312,14 +174,7 @@ export default function AccountPage() {
       toast.error("Failed to upload photo. Please try again.");
     } finally {
       setUploadingPhoto(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
     }
-  };
-
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
   };
 
   const handleSaveName = async (newName: string) => {
@@ -349,8 +204,10 @@ export default function AccountPage() {
 
   const handleSaveGraduationYear = async (newYear: string) => {
     if (!auth?.currentUser) throw new Error("Not authenticated");
-    await updateUserProfile({ graduationYear: newYear });
-    setOnboardingData((prev: any) => ({ ...prev, graduationYear: newYear }));
+    const year = newYear.trim();
+    if (!/^20[0-4]\d$/.test(year)) throw new Error("Enter a year, like 2027.");
+    await updateUserProfile({ graduationYear: year });
+    setOnboardingData((prev: any) => ({ ...prev, graduationYear: year }));
   };
 
   const handleSaveTopScore = async (newScore: string) => {
@@ -379,25 +236,26 @@ export default function AccountPage() {
     }));
   };
 
-  const handleEmailUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = pendingEmail.trim();
-    if (!trimmed || !auth?.currentUser) return;
-    setSavingEmail(true);
+  const handleEmailUpdate = async (newEmail: string) => {
+    if (!auth?.currentUser) throw new Error("Not authenticated");
+    const trimmed = newEmail.trim();
+    if (!/^\S+@\S+\.\S+$/.test(trimmed)) {
+      throw new Error("Enter an email address, like you@example.com.");
+    }
     try {
       // The address changes only once the link in the new inbox is opened.
       await verifyBeforeUpdateEmail(auth.currentUser, trimmed);
-      setIsEditingEmail(false);
-      setPendingEmail("");
-      toast.success(
-        `We sent a link to ${trimmed}. Open it to finish, then sign in with the new email.`,
-      );
-    } catch (error: any) {
+    } catch (error) {
       console.error("Email update error:", error);
-      toast.error(authErrorMessage(error, "Couldn't change your email. Please try again."));
-    } finally {
-      setSavingEmail(false);
+      throw new Error(authErrorMessage(error, "Couldn't change your email. Please try again."));
     }
+    toast.success(`Link sent to ${trimmed}. Open it, then sign in with the new email.`);
+  };
+
+  /** Shows a short message once a value is saved; errors stay in the sheet. */
+  const saved = (save: (value: string) => Promise<void>) => async (value: string) => {
+    await save(value);
+    toast.success("Saved");
   };
 
   const handleDownloadData = async () => {
@@ -431,13 +289,7 @@ export default function AccountPage() {
   };
 
   const handleDeleteAccount = async () => {
-    if (deleteConfirmText.trim().toUpperCase() !== "DELETE") {
-      toast.error("Type DELETE to confirm account deletion.");
-      return;
-    }
-    if (!auth?.currentUser || !db) return;
-
-    setDeletingAccount(true);
+    if (!auth?.currentUser || !db) throw new Error("Not authenticated");
     try {
       // The server deletes every stored record and then the auth user, so a
       // failure can't leave a half-deleted account behind.
@@ -460,60 +312,19 @@ export default function AccountPage() {
       router.push("/");
     } catch (error: any) {
       console.error("Delete account error:", error);
-      if (error?.code === "auth/requires-recent-login") {
-        toast.error(
-          "Please sign out and sign back in recently before deleting your account.",
-        );
-      } else {
-        toast.error(
-          error?.message || "Failed to delete account. Please try again.",
-        );
-      }
-    } finally {
-      setDeletingAccount(false);
+      throw new Error(
+        error?.code === "auth/requires-recent-login"
+          ? "For your safety, log out and sign back in, then try again."
+          : "Couldn't delete your account. Please try again.",
+      );
     }
   };
 
-  const handleFAQ = () => {
-    router.push("/#faq");
-  };
-
-  const handleContactSupport = () => {
-    window.location.href = "mailto:support@moriprep.xyz";
-  };
-
-  const handleReportBug = () => {
-    const subject = encodeURIComponent("Bug Report - Mori Prep");
-    const body = encodeURIComponent(
-      "Please describe the bug you encountered:\n\n" +
-        "Steps to reproduce:\n\n" +
-        "Expected behavior:\n\n" +
-        "Actual behavior:\n\n",
-    );
-    window.location.href = `mailto:support@moriprep.xyz?subject=${subject}&body=${body}`;
-  };
-
-  const handleFeatureRequest = () => {
-    const subject = encodeURIComponent("Feature Request - Mori Prep");
-    const body = encodeURIComponent(
-      "Please describe the feature you'd like to see:\n\n" +
-        "Why would this feature be useful?\n\n",
-    );
-    window.location.href = `mailto:support@moriprep.xyz?subject=${subject}&body=${body}`;
-  };
-
-  const tabs = [
-    "Account",
-    "Stats & Progress",
-    "Data & Privacy",
-    "Help & Support",
-  ];
-
   return (
-    <div className="min-h-screen w-full bg-[#fafafa] sm:bg-white text-[#111827] font-sans selection:bg-gray-200 selection:text-black flex flex-col items-center">
+    <div className="min-h-screen w-full bg-white text-[#111827] font-sans selection:bg-gray-200 selection:text-black flex flex-col items-center">
       {/* Top Navigation (Preserved exactly as requested) */}
       <div className="w-full bg-white/80 backdrop-blur-xl flex justify-center sticky top-0 z-50 border-b border-black/5">
-        <div className="w-full max-w-3xl px-2 py-3 flex justify-between items-center">
+        <div className="w-full max-w-[1088px] px-4 sm:px-8 py-3 flex justify-between items-center">
           <button
             type="button"
             onClick={() => window.history.back()}
@@ -547,7 +358,7 @@ export default function AccountPage() {
         </div>
       </div>
 
-      <div className="w-full max-w-[800px] px-4 sm:px-10 pt-10 pb-24 flex-1">
+      <div className="w-full max-w-[1088px] px-4 sm:px-8 pt-8 min-[56.25rem]:pt-16 pb-24 flex-1">
         <AnimatePresence mode="wait">
           {loadingProfile ? (
             <motion.div
@@ -566,521 +377,30 @@ export default function AccountPage() {
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-col"
             >
-              {/* Header */}
-              <h1 className="text-[32px] font-semibold tracking-tight text-[#111827] mb-8">
-                Account
-              </h1>
-
-              {/* Tabs */}
-              <div className="flex gap-6 border-b border-gray-200/70 mb-2 overflow-x-auto [&::-webkit-scrollbar]:hidden -mx-6 px-6 sm:mx-0 sm:px-0">
-                {tabs.map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`pb-3 px-2 py-2 text-[14px] font-medium transition-colors relative whitespace-nowrap ${
-                      activeTab === tab
-                        ? "text-[#111827]"
-                        : "text-gray-500 hover:text-gray-800"
-                    }`}
-                  >
-                    {tab}
-                    {activeTab === tab && (
-                      <motion.div
-                        layoutId="activeTabIndicator"
-                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#111827]"
-                      />
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {/* Content Sections */}
-              <div className="flex flex-col">
-                {/* Account Tab */}
-                {activeTab === "Account" && (
-                  <>
-                    <SettingsSection
-                      title="Avatar"
-                      description="Choose how your profile is displayed."
-                    >
-                      <div className="flex flex-col gap-3">
-                        <div className="relative w-24 h-24 rounded-2xl overflow-hidden shadow-sm bg-[#111827] flex items-center justify-center group">
-                          {userPhotoURL ? (
-                            <img
-                              src={userPhotoURL}
-                              alt="Profile"
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-white text-3xl font-medium tracking-tight">
-                              {userName
-                                ? userName.substring(0, 2).toUpperCase()
-                                : "U"}
-                            </span>
-                          )}
-
-                          {/* Upload Badge */}
-                          <motion.button
-                            type="button"
-                            aria-label="Upload profile photo"
-                            onClick={handleUploadClick}
-                            disabled={uploadingPhoto}
-                            whileHover={{ scale: 1.08 }}
-                            whileTap={{ scale: 0.96 }}
-                            className="absolute bottom-1.5 right-1.5 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-md text-gray-700 hover:text-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                          >
-                            <AnimatePresence mode="wait">
-                              {uploadingPhoto ? (
-                                <motion.svg
-                                  key="loading"
-                                  initial={{ opacity: 0, scale: 0.5 }}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  exit={{ opacity: 0, scale: 0.5 }}
-                                  className="animate-spin"
-                                  width="12"
-                                  height="12"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2.5"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                                </motion.svg>
-                              ) : (
-                                <motion.svg
-                                  key="upload"
-                                  initial={{ opacity: 0, scale: 0.5 }}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  exit={{ opacity: 0, scale: 0.5 }}
-                                  width="12"
-                                  height="12"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2.5"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                  <polyline points="17 8 12 3 7 8" />
-                                  <line x1="12" y1="3" x2="12" y2="15" />
-                                </motion.svg>
-                              )}
-                            </AnimatePresence>
-                          </motion.button>
-                        </div>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handlePhotoUpload}
-                          className="hidden"
-                        />
-                        <p className="text-[13px] text-gray-500">
-                          We recommend a size of at least 256x256 px. Max 5MB.
-                        </p>
-                      </div>
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Account Name"
-                      description="Shown on the leaderboard and on your account."
-                    >
-                      <EditableInput label="Account Name" value={userName} onSave={handleSaveName} />
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Account Email"
-                      description="Manage the email you use to sign in and receive updates."
-                    >
-                      {isEditingEmail ? (
-                        <form
-                          onSubmit={handleEmailUpdate}
-                          className="flex flex-wrap items-center gap-2 w-full max-w-md"
-                        >
-                          <input
-                            type="email"
-                            aria-label="New email address"
-                            required
-                            autoFocus
-                            value={pendingEmail}
-                            onChange={(e) => setPendingEmail(e.target.value)}
-                            placeholder="you@example.com"
-                            className="flex-1 min-w-[200px] bg-white border border-gray-300 text-[#111827] text-[14px] px-4 py-2.5 rounded-lg font-medium h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus:border-gray-500"
-                          />
-                          <button
-                            type="submit"
-                            disabled={savingEmail}
-                            className="h-10 px-4 py-2 bg-[#111827] text-white rounded-lg text-[14px] font-medium hover:bg-gray-800 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
-                          >
-                            {savingEmail ? "Saving…" : "Save"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={savingEmail}
-                            onClick={() => {
-                              setIsEditingEmail(false);
-                              setPendingEmail("");
-                            }}
-                            className="h-10 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-[14px] font-medium hover:bg-gray-50 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
-                          >
-                            Cancel
-                          </button>
-                        </form>
-                      ) : (
-                        <div className="flex items-center gap-3">
-                          <StaticInput value={userEmail} />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPendingEmail(userEmail ?? "");
-                              setIsEditingEmail(true);
-                            }}
-                            className="h-10 px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 active:scale-[0.96] rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,transform] duration-150 whitespace-nowrap"
-                          >
-                            Update
-                          </button>
-                        </div>
-                      )}
-                    </SettingsSection>
-
-                    {onboardingData?.school && (
-                      <SettingsSection
-                        title="Institution"
-                        description="The primary school or institution you are currently attending."
-                      >
-                        <EditableInput
-                          label="Institution"
-                          value={onboardingData.school}
-                          onSave={handleSaveInstitution}
-                        />
-                      </SettingsSection>
-                    )}
-
-                    {(onboardingData?.role ||
-                      onboardingData?.graduationYear) && (
-                      <SettingsSection
-                        title="Academic Details"
-                        description="Your current academic status and expected graduation."
-                      >
-                        <div className="flex flex-col sm:flex-row gap-4 max-w-md">
-                          <div className="flex-1">
-                            <label className="text-[12px] font-medium text-gray-500 mb-1.5 block ml-1">
-                              Role
-                            </label>
-                            <EditableInput
-                              label="Role"
-                              value={
-                                onboardingData.role
-                                  ? onboardingData.role
-                                      .charAt(0)
-                                      .toUpperCase() +
-                                    onboardingData.role.slice(1)
-                                  : null
-                              }
-                              onSave={handleSaveRole}
-                            />
-                          </div>
-                          <div className="flex-[2]">
-                            <label className="text-[12px] font-medium text-gray-500 mb-1.5 block ml-1">
-                              Graduation Year
-                            </label>
-                            <EditableInput
-                              label="Graduation Year"
-                              value={onboardingData.graduationYear}
-                              onSave={handleSaveGraduationYear}
-                            />
-                          </div>
-                        </div>
-                      </SettingsSection>
-                    )}
-
-                    {(onboardingData?.bestTotalScore ||
-                      onboardingData?.goalScore) && (
-                      <SettingsSection
-                        title="Test Scores"
-                        description="Your current standing and target goals for standardized testing."
-                      >
-                        <div className="flex flex-col sm:flex-row gap-4 max-w-md">
-                          <div className="flex-1">
-                            <label className="text-[12px] font-medium text-gray-500 mb-1.5 block ml-1">
-                              Top Score
-                            </label>
-                            <EditableInput
-                              label="Top Score"
-                              value={onboardingData.bestTotalScore}
-                              onSave={handleSaveTopScore}
-                            />
-                          </div>
-                          <div className="flex-1">
-                            <label className="text-[12px] font-medium text-gray-500 mb-1.5 block ml-1">
-                              Target Score
-                            </label>
-                            <EditableInput
-                              label="Target Score"
-                              value={onboardingData.goalScore}
-                              onSave={handleSaveTargetScore}
-                            />
-                          </div>
-                        </div>
-                      </SettingsSection>
-                    )}
-
-                    <SettingsSection
-                      title="Session Management"
-                      description="Log out of your account on this device."
-                      isLast={true}
-                    >
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="h-10 px-5 py-2 bg-white border border-red-200 hover:border-red-300 hover:bg-red-50 active:scale-[0.96] text-red-600 rounded-lg text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,transform] duration-150"
-                      >
-                        Log out
-                      </button>
-                    </SettingsSection>
-                  </>
-                )}
-
-                {/* Stats & Progress Tab */}
-                {activeTab === "Stats & Progress" && (
-                  <div className="flex flex-col">
-                    <SettingsSection
-                      title="Study Streak"
-                      description="Track your consistency with daily practice."
-                    >
-                      <div className="flex items-center gap-6">
-                        <div className="text-center">
-                          <div className="text-3xl font-bold tabular-nums text-[#111827]">
-                            {streakData?.currentStreak || 0}
-                          </div>
-                          <div className="text-[13px] text-gray-500 mt-1">
-                            Current Streak
-                          </div>
-                        </div>
-                        <div className="w-px h-12 bg-gray-200"></div>
-                        <div className="text-center">
-                          <div className="text-3xl font-bold tabular-nums text-[#111827]">
-                            {streakData?.longestStreak || 0}
-                          </div>
-                          <div className="text-[13px] text-gray-500 mt-1">
-                            Longest Streak
-                          </div>
-                        </div>
-                      </div>
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Domain Analytics"
-                      description="Time spent and performance by subject domain."
-                    >
-                      <div className="space-y-3 max-w-md">
-                        {domainAnalytics.length > 0 ? (
-                          domainAnalytics
-                            .slice(0, 5)
-                            .map((domain: any, index: number) => (
-                              <div
-                                key={index}
-                                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                              >
-                                <div>
-                                  <div className="text-[14px] font-medium text-[#111827]">
-                                    {domain.domain}
-                                  </div>
-                                  <div className="text-[12px] text-gray-500">
-                                    {Math.round(domain.accuracy)}% accuracy
-                                  </div>
-                                </div>
-                                <div className="text-right">
-                                  <div className="text-[14px] font-medium text-[#111827]">
-                                    {Math.round(domain.totalTime / 60000)}m
-                                  </div>
-                                  <div className="text-[12px] text-gray-500">
-                                    {domain.questionsAnswered} questions
-                                  </div>
-                                </div>
-                              </div>
-                            ))
-                        ) : (
-                          <div className="text-[14px] text-gray-500">
-                            No data yet
-                          </div>
-                        )}
-                      </div>
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Recent Sessions"
-                      description="Your last 5 study sessions."
-                      isLast={true}
-                    >
-                      <div className="space-y-3 max-w-md">
-                        {sessions.length > 0 ? (
-                          sessions.map((session: any, index: number) => (
-                            <div
-                              key={index}
-                              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                            >
-                              <div>
-                                <div className="text-[14px] font-medium text-[#111827]">
-                                  {new Date(
-                                    session.startTime,
-                                  ).toLocaleDateString()}
-                                </div>
-                                <div className="text-[12px] text-gray-500">
-                                  {session.questionsAttempted} questions
-                                </div>
-                              </div>
-                              <div className="text-[14px] font-medium text-[#111827]">
-                                {Math.round(session.duration / 60000)}m
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="text-[14px] text-gray-500">
-                            No sessions yet
-                          </div>
-                        )}
-                      </div>
-                    </SettingsSection>
-                  </div>
-                )}
-
-                {/* Data & Privacy Tab */}
-                {activeTab === "Data & Privacy" && (
-                  <div className="flex flex-col">
-                    <SettingsSection
-                      title="Download Your Data"
-                      description="Get a copy of all your practice data and progress."
-                    >
-                      <button
-                        onClick={handleDownloadData}
-                        className="h-10 px-5 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors"
-                      >
-                        Download Data
-                      </button>
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Delete Account"
-                      description="Permanently delete your account and all associated data."
-                    >
-                      {showDeleteConfirm ? (
-                        <div className="max-w-md rounded-xl border border-red-200 bg-red-50/50 p-4 space-y-3">
-                          <p className="text-[13.5px] font-medium text-red-900">
-                            This permanently deletes your account and practice history. Type{" "}
-                            <span className="font-mono font-semibold">DELETE</span> to confirm.
-                          </p>
-                          <input
-                            type="text"
-                            aria-label="Type DELETE to confirm account deletion"
-                            value={deleteConfirmText}
-                            onChange={(e) => setDeleteConfirmText(e.target.value)}
-                            placeholder="Type DELETE"
-                            className="w-full bg-white border border-red-200 text-[#111827] text-[14px] px-3.5 py-2 rounded-lg font-medium h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                          />
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={handleDeleteAccount}
-                              disabled={
-                                deletingAccount ||
-                                deleteConfirmText.trim().toUpperCase() !== "DELETE"
-                              }
-                              className="h-9 px-4 bg-red-600 text-white rounded-lg text-[13.5px] font-medium hover:bg-red-700 active:scale-[0.96] disabled:opacity-50 transition-[background-color,transform] duration-150"
-                            >
-                              {deletingAccount ? "Deleting…" : "Confirm deletion"}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={deletingAccount}
-                              onClick={() => {
-                                setShowDeleteConfirm(false);
-                                setDeleteConfirmText("");
-                              }}
-                              className="h-9 px-4 bg-white border border-gray-200 text-gray-700 rounded-lg text-[13.5px] font-medium hover:bg-gray-50 active:scale-[0.96] transition-[background-color,transform] duration-150"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setShowDeleteConfirm(true)}
-                          className="h-10 px-5 py-2 bg-white border border-red-200 hover:border-red-300 hover:bg-red-50 active:scale-[0.96] text-red-600 rounded-lg text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[background-color,border-color,transform] duration-150"
-                        >
-                          Delete Account
-                        </button>
-                      )}
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Privacy Settings"
-                      description="Manage your privacy preferences."
-                      isLast={true}
-                    >
-                      <StaticInput value="Standard privacy settings" />
-                    </SettingsSection>
-                  </div>
-                )}
-
-                {/* Help & Support Tab */}
-                {activeTab === "Help & Support" && (
-                  <div className="flex flex-col">
-                    <SettingsSection
-                      title="FAQ"
-                      description="Find answers to commonly asked questions."
-                    >
-                      <button
-                        onClick={handleFAQ}
-                        className="h-10 px-5 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors"
-                      >
-                        View FAQ
-                      </button>
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Contact Support"
-                      description="Get help from our support team."
-                    >
-                      <button
-                        onClick={handleContactSupport}
-                        className="h-10 px-5 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors"
-                      >
-                        Contact Support
-                      </button>
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Report a Bug"
-                      description="Let us know if something isn't working right."
-                    >
-                      <button
-                        onClick={handleReportBug}
-                        className="h-10 px-5 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors"
-                      >
-                        Report Bug
-                      </button>
-                    </SettingsSection>
-
-                    <SettingsSection
-                      title="Feature Requests"
-                      description="Suggest new features or improvements."
-                      isLast={true}
-                    >
-                      <button
-                        onClick={handleFeatureRequest}
-                        className="h-10 px-5 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors"
-                      >
-                        Submit Request
-                      </button>
-                    </SettingsSection>
-                  </div>
-                )}
-              </div>
+              <AccountView
+                name={userName}
+                email={userEmail}
+                photoURL={userPhotoURL}
+                joined={userCreatedDate}
+                uploadingPhoto={uploadingPhoto}
+                onPhoto={handlePhotoUpload}
+                profile={onboardingData ?? {}}
+                streak={streakData}
+                domains={domainAnalytics}
+                sessions={sessions}
+                onSave={{
+                  name: saved(handleSaveName),
+                  email: handleEmailUpdate,
+                  school: saved(handleSaveInstitution),
+                  role: saved(handleSaveRole),
+                  graduationYear: saved(handleSaveGraduationYear),
+                  bestTotalScore: saved(handleSaveTopScore),
+                  goalScore: saved(handleSaveTargetScore),
+                }}
+                onLogout={handleLogout}
+                onDownload={handleDownloadData}
+                onDelete={handleDeleteAccount}
+              />
             </motion.div>
           )}
         </AnimatePresence>
