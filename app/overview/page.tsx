@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareCardButton } from "@/components/share/share-card-button";
 import { auth, db, doc, updateDoc } from "@/lib/firebase";
 import { getUserProgress, type UserProgress } from "@/lib/dsat/questions-api";
 import { getWarmupPlan } from "@/lib/dsat/warmup";
@@ -932,7 +933,21 @@ export default function OverviewPage() {
 
         {/* Streak */}
         <Rise className="mp-card flex flex-col lg:col-span-4">
-          <CardHead icon={Flame} hue="orange" label="Streak" />
+          <CardHead icon={Flame} hue="orange" label="Streak">
+            {practiceStreak >= 2 && (
+              <ShareCardButton
+                className="mp-btn mp-btn--soft mp-btn--sm mp-press"
+                card={{
+                  label: "My practice streak",
+                  big: String(practiceStreak),
+                  line: "days in a row",
+                  progress: 1,
+                  color: "#ff9f0a",
+                  fileName: `moriprep-streak-${practiceStreak}`,
+                }}
+              />
+            )}
+          </CardHead>
           <div className="mt-7 flex items-baseline gap-1.5">
             <CountUp value={practiceStreak} className="mp-num text-[56px]" />
             <span className="text-[15px] font-medium text-[var(--mp-muted)]">

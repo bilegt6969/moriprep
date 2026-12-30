@@ -57,6 +57,9 @@ export async function GET(request: NextRequest) {
       answers,
       sessions,
       reports,
+      mockResults,
+      parentLinks,
+      emailPreferences,
     ] = await Promise.all([
       byId("users", uid),
       byId("userStats", uid),
@@ -68,6 +71,9 @@ export async function GET(request: NextRequest) {
       byField("userAnswers"),
       byField("userSessions"),
       byField("questionReports"),
+      byField("mockResults"),
+      byField("parentLinks"),
+      byId("emailPreferences", uid),
     ]);
 
     const body = JSON.stringify(
@@ -83,6 +89,9 @@ export async function GET(request: NextRequest) {
         answers,
         sessions,
         questionReports: reports,
+        mockResults,
+        parentLinks,
+        emailPreferences,
       },
       null,
       2,

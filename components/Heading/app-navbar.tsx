@@ -43,6 +43,7 @@ import {
   HelpCircle,
   History,
   House,
+  Landmark,
   LogOut,
   Newspaper,
   NotebookPen,
@@ -104,6 +105,7 @@ const G = {
   rush: glyph(Zap),
   test: glyph(ClipboardCheck),
   ielts: glyph(Globe2),
+  csca: glyph(Landmark),
   lessons: glyph(GraduationCap),
   vocab: glyph(BookA),
   resources: glyph(FolderDown),
@@ -151,6 +153,7 @@ const navGroups: NavGroup[] = [
       { label: "Question Rush", href: "/question-rush", icon: G.rush },
       { label: "Practice Test", href: "/practice-test", icon: G.test },
       { label: "IELTS", href: "/ielts", icon: G.ielts },
+      { label: "CSCA", href: "/csca", icon: G.csca },
     ],
   },
   {

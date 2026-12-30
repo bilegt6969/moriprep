@@ -22,6 +22,8 @@ const PAGES: Entry[] = [
   ["/resources", "weekly", 0.8],
   ["/vocabulary", "weekly", 0.8],
   ["/ielts", "weekly", 0.8],
+  ["/csca", "weekly", 0.8],
+  ["/try", "monthly", 0.8],
   ["/blog", "weekly", 0.7],
   ["/info/story", "monthly", 0.5],
   ["/contact", "monthly", 0.4],

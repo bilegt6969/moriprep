@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
           "/review",
           "/plan",
           "/copy-code",
+          "/p/",
           // Design previews, not meant for search results.
           "/replica",
           "/mp-preview",

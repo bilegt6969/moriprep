@@ -2,6 +2,7 @@ import type { IeltsTest } from "@/types/ielts";
 import { CAMBRIDGE_TESTS } from "./cambridge";
 import listeningV100T1 from "./listening/v100-t1";
 import readingV100T1 from "./reading/v100-t1";
+import readingV100T2 from "./reading/v100-t2";
 import writingV100T1 from "./writing/v100-t1";
 
 /**
@@ -18,6 +19,7 @@ import writingV100T1 from "./writing/v100-t1";
 export const IELTS_TESTS: IeltsTest[] = [
   ...CAMBRIDGE_TESTS,
   readingV100T1,
+  readingV100T2,
   listeningV100T1,
   writingV100T1,
 ];

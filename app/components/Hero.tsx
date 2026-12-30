@@ -428,7 +428,15 @@ export function Hero() {
             className="flex items-center justify-center"
             variants={itemVariants}
           >
-            <MagneticStartButton />
+            <div className="flex flex-col items-center gap-1.5">
+              <MagneticStartButton />
+              <a
+                href="/try"
+                className="lp-press relative z-10 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-[0.9375rem] font-medium text-neutral-800 shadow-[0_0_0_1px_rgba(0,0,0,0.1)]"
+              >
+                Try 5 questions
+              </a>
+            </div>
           </motion.div>
         </motion.div>
       </div>

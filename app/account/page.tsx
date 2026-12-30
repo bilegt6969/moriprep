@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  ParentLinkSetting,
+  WeeklyEmailSetting,
+} from "@/components/account/sharing-settings";
 import { authErrorMessage } from "@/lib/auth/messages";
 import {
     auth,
@@ -951,6 +955,20 @@ export default function AccountPage() {
                 {/* Data & Privacy Tab */}
                 {activeTab === "Data & Privacy" && (
                   <div className="flex flex-col">
+                    <SettingsSection
+                      title="Weekly Email"
+                      description="Questions done, weakest topic and days until your test."
+                    >
+                      <WeeklyEmailSetting />
+                    </SettingsSection>
+
+                    <SettingsSection
+                      title="Parent Link"
+                      description="A private page that shows a parent how your week went."
+                    >
+                      <ParentLinkSetting />
+                    </SettingsSection>
+
                     <SettingsSection
                       title="Download Your Data"
                       description="Get a copy of all your practice data and progress."

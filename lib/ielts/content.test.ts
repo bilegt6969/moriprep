@@ -58,7 +58,7 @@ describe("IELTS content", () => {
 
   it("lists volumes with per-module counts", () => {
     const originals = listVolumes().find((v) => v.number === 100);
-    expect(originals?.modules).toEqual({ reading: 1, listening: 1, writing: 1 });
+    expect(originals?.modules).toEqual({ reading: 2, listening: 1, writing: 1 });
     expect(originals?.title).toBe("Mori Prep Originals");
     expect(getTest("reading-v1-t1")?.title).toBe("The Return of the Dark Sky");
   });
