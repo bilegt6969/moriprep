@@ -549,10 +549,10 @@ export function ProvinceCitySelector({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-4">
+      <h1 className="mp-title mb-3">
         Select your Province / City <span className="text-red-500">*</span>
       </h1>
-      <p className="text-neutral-500 mb-8">
+      <p className="mp-lede mb-8">
         This helps us narrow down your school search.
       </p>
 
@@ -649,7 +649,7 @@ export function ProvinceCitySelector({
             {selectedLocation && !isEditingLocation ? (
               <div
                 onClick={startEditingLocation}
-                className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-full border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 transition-colors text-left cursor-pointer"
+                className="w-full flex items-center justify-between gap-2 min-h-[52px] px-3 py-2 rounded-[16px] bg-[#f5f5f7] hover:bg-[#eeeef1] transition-colors text-left cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2 font-medium text-neutral-900">
                   <span className="px-3 py-1.5 rounded-full bg-neutral-900 text-white text-sm font-medium">
@@ -680,7 +680,7 @@ export function ProvinceCitySelector({
                   }}
                   onFocus={() => setShowLocationDropdown(true)}
                   placeholder="Search province or city..."
-                  className="w-full px-5 py-3 pr-10 rounded-full border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors bg-white text-left"
+                  className="mp-field !pr-10"
                 />
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none">
                   <ChevronRightIcon />
@@ -696,7 +696,7 @@ export function ProvinceCitySelector({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.2, ease: customEase }}
-                    className="absolute z-20 w-full mt-2 bg-white border border-neutral-200 rounded-xl shadow-lg max-h-64 overflow-y-auto"
+                    className="absolute z-20 w-full mt-2 rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_16px_40px_-12px_rgba(0,0,0,0.22)] max-h-64 overflow-y-auto"
                   >
                     {filteredLocations.length > 0 ? (
                       filteredLocations.map((location) => (
@@ -735,7 +735,7 @@ export function ProvinceCitySelector({
               {selectedSchool && !isEditingSchool ? (
                 <div
                   onClick={startEditingSchool}
-                  className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-full border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center justify-between gap-2 min-h-[52px] px-3 py-2 rounded-[16px] bg-[#f5f5f7] hover:bg-[#eeeef1] transition-colors text-left cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-2 font-medium text-neutral-900 text-sm truncate">
                     <span className="px-3 py-1.5 rounded-full bg-neutral-900 text-white text-sm font-medium truncate max-w-[280px]">
@@ -766,7 +766,7 @@ export function ProvinceCitySelector({
                     }}
                     onFocus={() => setShowSchoolDropdown(true)}
                     placeholder="Type number or school name..."
-                    className="w-full px-5 py-3 pr-10 rounded-full border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors bg-white text-left"
+                    className="mp-field !pr-10"
                   />
                   <div className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none">
                     <ChevronRightIcon />
@@ -781,7 +781,7 @@ export function ProvinceCitySelector({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.2, ease: customEase }}
-                    className="absolute z-20 w-full mt-2 bg-white border border-neutral-200 rounded-xl shadow-lg max-h-64 overflow-y-auto"
+                    className="absolute z-20 w-full mt-2 rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(18,18,18,0.06),0_16px_40px_-12px_rgba(0,0,0,0.22)] max-h-64 overflow-y-auto"
                   >
                     {filteredSchoolList.length > 0 ? (
                       filteredSchoolList.map((school) => (
@@ -844,11 +844,8 @@ export function ProvinceCitySelector({
                       key={g}
                       type="button"
                       onClick={() => handleGradeSelect(g)}
-                      className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                        grade === g
-                          ? "bg-neutral-900 text-white"
-                          : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
-                      }`}
+                      aria-pressed={grade === g}
+                      className="mp-press min-h-11 min-w-11 rounded-full bg-[#f5f5f7] px-4 text-[15px] font-medium text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4] aria-pressed:bg-[#eaf2ff] aria-pressed:font-semibold aria-pressed:shadow-[inset_0_0_0_2px_#3784f4]"
                     >
                       {g}
                     </button>
@@ -865,17 +862,14 @@ export function ProvinceCitySelector({
                         key={letter}
                         type="button"
                         onClick={() => handleClassLetterSelect(letter)}
-                        className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                          classLetter === letter
-                            ? "bg-neutral-900 text-white"
-                            : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
-                        }`}
+                        aria-pressed={classLetter === letter}
+                        className="mp-press min-h-11 min-w-11 rounded-full bg-[#f5f5f7] px-4 text-[15px] font-medium text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4] aria-pressed:bg-[#eaf2ff] aria-pressed:font-semibold aria-pressed:shadow-[inset_0_0_0_2px_#3784f4]"
                       >
                         {letter}
                       </button>
                     ))}
                   </div>
-                  <p className="text-sm text-neutral-400 mt-2">
+                  <p className="text-sm text-neutral-500 mt-2">
                     Select your class letter
                   </p>
                 </div>

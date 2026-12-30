@@ -97,24 +97,24 @@ export function DomainPerformance({
               <p className="font-medium text-neutral-900">{domain.name}</p>
             </div>
           </div>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {barOptions.map((option) => (
               <button
                 key={option.value}
                 onClick={() => handleDomainChange(domain.key, option.value)}
-                className={`p-3 rounded-lg border transition-all duration-200 text-center group ${
+                type="button"
+                aria-pressed={
                   domainPerformance[
                     domain.key as keyof typeof domainPerformance
                   ] === option.value
-                    ? "border-neutral-900 bg-neutral-50"
-                    : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50"
-                }`}
+                }
+                className="mp-press rounded-[14px] bg-[#f5f5f7] p-3 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4] aria-pressed:bg-[#eaf2ff] aria-pressed:shadow-[inset_0_0_0_2px_#3784f4]"
               >
                 <div className="text-xs mb-1 leading-none tracking-tight">
                   {"●".repeat(option.value)}
                   {"○".repeat(7 - option.value)}
                 </div>
-                <div className="text-xs font-medium text-neutral-900 group-hover:text-neutral-700 underline">
+                <div className="text-[13px] font-semibold text-neutral-900">
                   {option.label}
                 </div>
               </button>
@@ -132,10 +132,10 @@ export function DomainPerformance({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-4">
+      <h1 className="mp-title mb-3">
         Your DSAT domain performance
       </h1>
-      <p className="text-neutral-500 mb-8 max-w-lg mx-auto">
+      <p className="mp-lede mb-8 max-w-lg mx-auto">
         If you have a Digital SAT score report, enter your domain performance
         bars for each section. This helps us identify your strengths and
         weaknesses.
@@ -149,13 +149,13 @@ export function DomainPerformance({
       <div className="flex flex-col gap-3 items-center mt-8">
         <button
           onClick={handleSkip}
-          className="text-sm text-neutral-500 hover:text-neutral-700 underline"
+          className="-my-1 py-2 text-[15px] font-medium text-[#1d5fc7] hover:underline"
         >
           I don't have my score report
         </button>
         <button
           onClick={handleSkip}
-          className="text-sm text-neutral-500 hover:text-neutral-700 underline"
+          className="-my-1 py-2 text-[15px] font-medium text-[#1d5fc7] hover:underline"
         >
           I prefer not to enter this now
         </button>

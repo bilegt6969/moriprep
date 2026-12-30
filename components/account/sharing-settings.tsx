@@ -4,9 +4,6 @@ import { useAuthUid } from "@/hooks/use-auth-uid";
 import { auth } from "@/lib/firebase";
 import { useEffect, useState } from "react";
 
-const BUTTON =
-  "h-10 px-5 bg-white border border-gray-200 hover:bg-gray-50 active:scale-[0.96] rounded-lg text-[14px] font-medium text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.04)] disabled:opacity-50 transition-[background-color,transform] duration-150";
-
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const token = await auth?.currentUser?.getIdToken();
   if (!token) throw new Error("Not signed in");
@@ -73,15 +70,15 @@ function Switch({
       aria-checked={on}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className="group flex min-h-11 w-full items-center justify-between gap-6 text-left text-[15px] font-medium text-[#111827] outline-none disabled:opacity-50"
+      className="group flex min-h-11 w-full items-center justify-between gap-6 text-left text-[16px] font-medium tracking-[-0.012em] text-[#121212] outline-none disabled:opacity-50"
     >
       {label}
       <span
         aria-hidden="true"
-        className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[#3784f4] group-focus-visible:ring-offset-2 ${on ? "bg-[#2fbf71]" : "bg-[#e9e9eb]"}`}
+        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[#3784f4] group-focus-visible:ring-offset-2 ${on ? "bg-[#2fbf71]" : "bg-[#d9d9de]"}`}
       >
         <span
-          className={`absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15)] transition-[transform,width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${on ? "translate-x-5 group-active:translate-x-4" : ""} group-active:w-[31px]`}
+          className={`absolute left-[2px] top-[2px] h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] transition-[transform,width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${on ? "translate-x-4 group-active:translate-x-3" : ""} group-active:w-6`}
         />
       </span>
     </button>
@@ -91,7 +88,7 @@ function Switch({
 export function WeeklyEmailSetting() {
   const { value, busy, error, save } = useSetting<{ weekly: boolean }>("/api/user/email-preferences");
   return (
-    <div className="max-w-md">
+    <div>
       <Switch
         label="Email me every Sunday"
         on={value?.weekly ?? false}
@@ -120,7 +117,7 @@ export function ParentLinkSetting() {
   };
 
   return (
-    <div className="max-w-md">
+    <div>
       <Switch label="Share with a parent" on={!!url} disabled={busy || !value} onChange={(on) => save(on ? "POST" : "DELETE")} />
       {url && (
         <div className="mt-2 flex gap-2">
@@ -129,14 +126,14 @@ export function ParentLinkSetting() {
             aria-label="Parent link"
             value={url}
             onFocus={(e) => e.target.select()}
-            className="h-10 min-w-0 flex-1 rounded-lg bg-gray-100 px-3.5 text-[14px] text-[#111827] outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4]"
+            className="h-11 min-w-0 flex-1 rounded-[12px] bg-[#f5f5f7] px-3.5 text-[14px] text-[#111827] outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4]"
           />
-          <button type="button" onClick={copy} className={BUTTON}>
+          <button type="button" onClick={copy} className="mp-btn mp-btn--ink mp-btn--sm mp-press !h-11">
             <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
           </button>
         </div>
       )}
-      <p className="mt-2 text-[13px] leading-[1.5] text-gray-500">
+      <p className="mt-2 text-[13px] leading-[1.5] text-[#6e6e76]">
         Anyone with the link sees your first name, questions per day, share correct, streak, weakest
         topic and days until your test. Turning it off stops the link.
       </p>

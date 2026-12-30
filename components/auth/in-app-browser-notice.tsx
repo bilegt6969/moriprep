@@ -24,7 +24,7 @@ export function InAppBrowserNotice({ app }: { app: string }) {
   };
 
   return (
-    <div className="mt-8 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-600">
+    <div className="rounded-[20px] bg-[#f5f5f7] p-5 text-[14.5px] text-[#6e6e76]">
       <p className="font-medium text-neutral-900">Want to use Google?</p>
       <p className="mt-1 leading-relaxed">
         Google sign-in doesn’t work inside {app}. Open this page in Safari or
@@ -33,7 +33,7 @@ export function InAppBrowserNotice({ app }: { app: string }) {
       <button
         type="button"
         onClick={copyLink}
-        className="mt-3 w-full rounded-full border border-neutral-200 bg-white px-5 py-2.5 font-medium text-neutral-900 transition-colors hover:bg-neutral-100"
+        className="mp-btn mp-btn--white mp-press mt-4 w-full"
       >
         {copied === "yes" ? "Link copied" : "Copy link"}
       </button>

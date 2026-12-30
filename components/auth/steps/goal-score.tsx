@@ -126,10 +126,10 @@ export function GoalScore({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-4">
+      <h1 className="mp-title mb-3">
         What's your target SAT score? <span className="text-red-500">*</span>
       </h1>
-      <p className="text-neutral-500 mb-12 max-w-lg mx-auto">
+      <p className="mp-lede mb-8 max-w-lg mx-auto">
         An estimate works great if you're not sure yet. Click a bar to select
         your goal, or type it in below.{" "}
         <span className="text-neutral-400">(400–1600)</span>
@@ -160,7 +160,7 @@ export function GoalScore({
         </div>
 
         {/* Min/Max labels */}
-        <div className="flex justify-between mt-2 text-xs text-neutral-400 tabular-nums">
+        <div className="flex justify-between mt-2 text-[13px] text-neutral-400 tabular-nums">
           <span>400</span>
           <span>1600</span>
         </div>
@@ -183,7 +183,7 @@ export function GoalScore({
               const newScore = Math.max(MIN_SCORE, current - 10);
               handleScoreChange(newScore);
             }}
-            className="w-12 h-12 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300 transition-colors flex items-center justify-center text-2xl font-medium text-neutral-700"
+            className="mp-press w-14 h-14 shrink-0 rounded-full bg-[#f5f5f7] hover:bg-[#ececef] flex items-center justify-center text-2xl font-medium text-neutral-900"
           >
             -
           </button>
@@ -200,7 +200,7 @@ export function GoalScore({
             onChange={handleInputChange}
             onBlur={handleBlur}
             onKeyDown={handleKeyDown}
-            className="min-w-0 flex-1 px-4 py-3 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors text-center text-2xl font-medium"
+            className="mp-field min-w-0 flex-1 !h-14 text-center !text-2xl !font-semibold tabular-nums"
           />
           <button
             type="button"
@@ -210,14 +210,14 @@ export function GoalScore({
               const newScore = Math.min(MAX_SCORE, current + 10);
               handleScoreChange(newScore);
             }}
-            className="w-12 h-12 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300 transition-colors flex items-center justify-center text-2xl font-medium text-neutral-700"
+            className="mp-press w-14 h-14 shrink-0 rounded-full bg-[#f5f5f7] hover:bg-[#ececef] flex items-center justify-center text-2xl font-medium text-neutral-900"
           >
             +
           </button>
         </div>
         <p
           id="goal-score-hint"
-          className={`mt-2 text-xs ${goalScore && !valid ? "text-red-600" : "text-neutral-400"}`}
+          className={`mt-2 text-[13px] ${goalScore && !valid ? "text-red-600" : "text-neutral-500"}`}
         >
           {goalScore && !valid
             ? "Enter a score from 400 to 1600, in steps of 10."

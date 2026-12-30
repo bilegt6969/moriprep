@@ -8,7 +8,7 @@ We credit these openly. Mori Prep is not connected to, or endorsed by, any of th
 
 | Source | What we took from it | Where you see it |
 | --- | --- | --- |
-| [family.co](https://family.co) | Bright palette, big tight headlines, soft grey panels | Overview, landing page, results (`components/mp/`) |
+| [family.co](https://family.co) | Bright palette, big tight headlines, soft grey panels, thin-line lists, side menus, question-left layouts | Overview, landing page, results, sign-in, setup questions, account (`components/mp/`) |
 | [Apple](https://www.apple.com) | Restraint: calm motion, instant press feedback, card grids, translucent bars, headlines that end in a full stop | Whole site |
 | College Board's Bluebook app | The testing layout: timer on top, passage beside the question, Mark for Review, cross-out, question list at the bottom | Practice and mock tests |
 | OnePrep | Skill lists with counts, and the "jump in" tiles | Practice setup, Overview |
@@ -24,6 +24,21 @@ When a new page looks off, compare it with these.
 
 1. **Overview and the first screen of the landing page** set the general look.
 2. **Reading and Writing practice (`/question-rush/rw`)** sets the look of every question screen.
+
+## Patterns from Family
+
+We follow family.co, the **website**. Its phone app gives us ideas, not layouts: Mori Prep is a website, so no app tabs, icon tiles or grouped menus. Family's drawings, logo and font stay theirs.
+
+- **Content is up to 1,024px wide**, with lots of white space and thin lines between sections.
+- **Question left, answers right** on a wide screen. Stacked on a phone.
+- **Pages with sections** (like Account) use a plain text menu on the left.
+- **Lists are rows with thin lines**: label, value, then a text link such as "Edit".
+- **Corners are 12px** on fields, answers and panels in these pages. Only buttons are pills.
+- **Fields are filled grey, with no border.** Focus adds a blue ring. An error turns the field red and says how to fix it.
+- **A picked answer** gets a blue tint, a ring and a check.
+- **Editing one thing opens a small dialog** in the middle of the screen.
+- **Messages are a small white pill** at the top of the screen.
+- **Red is only for deleting**, and deleting always asks first.
 
 ## Colour
 
@@ -51,7 +66,7 @@ Colour never carries meaning alone: add an icon or a word.
 ## Shape and motion
 
 - Main button: black pill. Second button: grey pill. One black button per view.
-- Cards: grey panel, 28px corners, no border.
+- Cards on Overview and results: grey panel, 28px corners, no border.
 - A press shrinks a button to 97%. Springs do not bounce.
 - Respect reduced motion, reduced transparency and higher contrast settings.
 
@@ -64,6 +79,9 @@ Short, plain sentences. Say what happened and what to do next.
 | Need | Use |
 | --- | --- |
 | Page header, cards, rings, bars, buttons | `components/mp/kit.tsx`, `components/mp/mp.css` |
+| A dialog | `components/mp/dialog.tsx` |
+| Fields, answers, thin-line lists, setup layout, message pill | `.mp-field`, `.mp-choice`, `.mp-list`, `.mp-split`, `.mp-toast` in `components/mp/mp.css` |
+| Sign-in header, Google button, error | `components/auth/auth-ui.tsx` |
 | A question screen | `components/dsat/question-rush/SessionFrame.tsx` |
 | Answer choices | `components/dsat/question-rush/AnswerChoices.tsx` |
 | Landing sections | `.lp-*` styles in `app/globals.css` |
@@ -71,4 +89,4 @@ Short, plain sentences. Say what happened and what to do next.
 
 ## Not on this system yet
 
-Account, resources, sign-in, vocabulary study, the math question bank and practice setup.
+Resources, vocabulary study, the math question bank and practice setup.

@@ -56,7 +56,7 @@ export function GraduationYear({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-12">
+      <h1 className="mp-title mb-8">
         What year are you graduating? <span className="text-red-500">*</span>
       </h1>
 
@@ -65,38 +65,22 @@ export function GraduationYear({
           <button
             key={year}
             onClick={() => handleSelect(year)}
-            className={`p-4 rounded-xl border transition-all duration-200 text-left group ${
-              data.graduationYear === year
-                ? "border-neutral-900 bg-neutral-50"
-                : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50"
-            }`}
+            type="button"
+            aria-pressed={!!(data.graduationYear === year)}
+            className="mp-choice mp-press"
           >
-            <span
-              className={`text-base font-medium underline ${
-                data.graduationYear === year
-                  ? "text-neutral-900"
-                  : "text-neutral-900 group-hover:text-neutral-700"
-              }`}
-            >
+            <span>
               {year}
             </span>
           </button>
         ))}
         <button
           onClick={handleGraduatedSelect}
-          className={`p-4 rounded-xl border transition-all duration-200 text-left group ${
-            data.graduationYear?.startsWith("I've graduated")
-              ? "border-neutral-900 bg-neutral-50"
-              : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50"
-          }`}
+          type="button"
+            aria-pressed={!!(data.graduationYear?.startsWith("I've graduated"))}
+            className="mp-choice mp-press"
         >
-          <span
-            className={`text-base font-medium underline ${
-              data.graduationYear?.startsWith("I've graduated")
-                ? "text-neutral-900"
-                : "text-neutral-900 group-hover:text-neutral-700"
-            }`}
-          >
+          <span>
             I've graduated
           </span>
         </button>
@@ -118,7 +102,7 @@ export function GraduationYear({
             value={gradYear}
             onChange={(e) => handleYearChange(e.target.value)}
             placeholder="e.g., 2024"
-            className="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors"
+            className="mp-field"
           />
         </motion.div>
       )}

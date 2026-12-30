@@ -83,7 +83,7 @@ export function RoleSelection({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: customEase }}
-        className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-4"
+        className="mp-title mb-3"
       >
         Who are you? <span className="text-red-500">*</span>
       </motion.h1>
@@ -92,12 +92,12 @@ export function RoleSelection({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.1, ease: customEase }}
-        className="text-lg text-neutral-500 mb-12"
+        className="mp-lede mb-8"
       >
         Select your role to personalize your experience
       </motion.p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto">
         {roles.map((role, index) => (
           <motion.button
             key={role.value}
@@ -110,13 +110,11 @@ export function RoleSelection({
               ease: customEase,
             }}
             onClick={() => handleSelect(role.value)}
-            className={`p-6 rounded-2xl border transition-all duration-300 text-left group hover:shadow-lg hover:shadow-neutral-200/50 ${
-              data.role === role.value
-                ? "border-neutral-900 bg-neutral-50 shadow-md"
-                : "border-neutral-200 bg-white hover:border-neutral-900 hover:bg-neutral-50"
-            }`}
+            type="button"
+            aria-pressed={data.role === role.value}
+            className="mp-choice mp-press"
           >
-            <div className="flex items-start gap-4">
+            <div className="flex items-center gap-4">
               <div className="relative w-16 h-16 rounded-xl overflow-hidden">
                 <NextImage
                   src={role.image}
@@ -127,10 +125,10 @@ export function RoleSelection({
                 />
               </div>
               <div className="flex-1">
-                <span className="text-lg font-semibold text-neutral-900 group-hover:text-neutral-900 block mb-1 underline">
+                <span className="block text-[17px] font-semibold">
                   {role.label}
                 </span>
-                <span className="text-sm text-neutral-500 group-hover:text-neutral-600">
+                <span className="text-[14px] font-normal text-[var(--mp-muted)]">
                   {role.description}
                 </span>
               </div>

@@ -67,10 +67,10 @@ export function BestSatScoreTotal({
       animate="visible"
       className="text-center"
     >
-      <h1 className="text-4xl md:text-5xl font-medium tracking-tight text-neutral-900 mb-4">
+      <h1 className="mp-title mb-3">
         Enter your best SAT score to date
       </h1>
-      <p className="text-neutral-500 mb-8 max-w-lg mx-auto">
+      <p className="mp-lede mb-8 max-w-lg mx-auto">
         Official scores and full practice tests both count. Skip if you have not
         tested yet. We still tailor your plan.
       </p>
@@ -91,7 +91,7 @@ export function BestSatScoreTotal({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder="Enter recent score"
-            className="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:border-neutral-400 focus:outline-none transition-colors"
+            className="mp-field"
           />
           <p className="text-xs text-neutral-400 mt-2">Between 400 and 1600</p>
         </div>
@@ -99,7 +99,7 @@ export function BestSatScoreTotal({
 
       <button
         onClick={handleSkip}
-        className="text-sm text-neutral-500 hover:text-neutral-700 mb-8"
+        className="-my-1 py-2 text-[15px] font-medium text-[#1d5fc7] hover:underline mb-8"
       >
         I don't have a score yet
       </button>
