@@ -15,7 +15,7 @@ const COLORS = {
   yellow: "#FFBE4C",
   orange: "#FF5310",
   red: "#EF4444",
-  heading: "#343433",
+  heading: "#3a3a3c",
 };
 
 const containerVariants = {
@@ -462,7 +462,7 @@ function AnimatedFunCard() {
             delay: index * 0.04,
           }}
           // Notice we removed the "hidden md:flex" and "md:hidden" logic entirely
-          className="relative flex h-14 w-14 shrink-0 select-none cursor-grab items-center justify-center rounded-full text-2xl shadow-sm ring-4 ring-[#f6f5f3] touch-none"
+          className="relative flex h-14 w-14 shrink-0 select-none cursor-grab items-center justify-center rounded-full text-2xl shadow-sm ring-4 ring-[#f5f5f7] touch-none"
           style={{
             backgroundColor: bubble.color,
             marginLeft: index === 0 ? 0 : -16,
@@ -496,7 +496,7 @@ export function Explore() {
           viewport={{ once: true, margin: "-80px" }}
         >
           <motion.div
-            className="flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] bg-[#f6f5f3] p-4 sm:col-span-2 md:p-5 lg:col-span-1 lg:row-span-2"
+            className="flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] bg-[#f5f5f7] p-4 sm:col-span-2 md:p-5 lg:col-span-1 lg:row-span-2"
             variants={itemVariants}
           >
             <AnimatedFeaturesCard />
@@ -507,7 +507,7 @@ export function Explore() {
           </motion.div>
 
           <motion.div
-            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f6f5f3] p-4 md:p-5"
+            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f5f5f7] p-4 md:p-5"
             variants={itemVariants}
           >
             <div className="flex h-28 items-center justify-center rounded-2xl bg-[#eaf8ee]">
@@ -520,7 +520,7 @@ export function Explore() {
           </motion.div>
 
           <motion.div
-            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f6f5f3] p-4 md:p-5"
+            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f5f5f7] p-4 md:p-5"
             variants={itemVariants}
           >
             <AnimatedTimelineCard />
@@ -531,7 +531,7 @@ export function Explore() {
           </motion.div>
 
           <motion.div
-            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f6f5f3] p-4 md:p-5"
+            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f5f5f7] p-4 md:p-5"
             variants={itemVariants}
           >
             <AnimatedSessionsCard />
@@ -542,7 +542,7 @@ export function Explore() {
           </motion.div>
 
           <motion.div
-            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f6f5f3] p-4 md:p-5"
+            className="flex flex-col justify-between gap-5 rounded-[1.75rem] bg-[#f5f5f7] p-4 md:p-5"
             variants={itemVariants}
           >
             <AnimatedFunCard />

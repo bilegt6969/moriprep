@@ -455,7 +455,7 @@ function Organise() {
                       <p className="truncate text-[0.9375rem] font-medium tracking-[-0.012em] text-[#121212]">
                         {q.topic}
                       </p>
-                      <p className="flex items-center gap-1.5 truncate text-[0.75rem] text-[#8a8580]">
+                      <p className="flex items-center gap-1.5 truncate text-[0.75rem] text-[#76767e]">
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full"
                           style={{ background: LEVEL_TINT[q.level] }}
@@ -500,7 +500,7 @@ function Organise() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="px-4 py-6 text-center text-[0.875rem] text-[#8a8580]"
+                className="px-4 py-6 text-center text-[0.875rem] text-[#76767e]"
               >
                 No starred questions yet.
               </motion.li>
@@ -565,12 +565,12 @@ function DomainChart() {
     <div ref={ref} className="w-full max-w-[30rem]">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#8a8580]">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#76767e]">
             Accuracy
           </p>
           <p className="mt-0.5 flex items-baseline text-[2.5rem] font-semibold leading-none tracking-[-0.035em] text-[#121212]">
             <Rolling value={d.pct} />
-            <span className="ml-0.5 text-[1.25rem] tracking-[-0.02em] text-[#8a8580]">
+            <span className="ml-0.5 text-[1.25rem] tracking-[-0.02em] text-[#76767e]">
               %
             </span>
           </p>
@@ -582,7 +582,7 @@ function DomainChart() {
           </p>
         </div>
         <ul
-          className="flex shrink-0 gap-3 pb-0.5 text-[0.75rem] font-medium text-[#8a8580]"
+          className="flex shrink-0 gap-3 pb-0.5 text-[0.75rem] font-medium text-[#76767e]"
           aria-hidden="true"
         >
           <li className="flex items-center gap-1.5">

@@ -163,12 +163,12 @@ function Question({ item, n, auto }: { item: Item; n: number; auto: boolean }) {
           <span className="grid h-5 min-w-5 place-items-center rounded-[0.25rem] bg-[#121212] px-1 text-[0.6875rem] font-semibold text-white">
             {n}
           </span>
-          <span className="inline-flex items-center gap-1 text-[0.6875rem] text-[#57534e]">
+          <span className="inline-flex items-center gap-1 text-[0.6875rem] text-[#6e6e76]">
             <Bookmark className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
             Mark for review
           </span>
           {item.section === "Math" && (
-            <span className="ml-auto inline-flex items-center gap-1 text-[0.6875rem] text-[#8a8580]">
+            <span className="ml-auto inline-flex items-center gap-1 text-[0.6875rem] text-[#76767e]">
               <Calculator
                 className="h-3 w-3"
                 strokeWidth={2}
@@ -252,7 +252,7 @@ function Question({ item, n, auto }: { item: Item; n: number; auto: boolean }) {
                 Try again
               </button>
             </div>
-            <p className="mt-1 text-[0.75rem] leading-[1.45] text-[#57534e]">
+            <p className="mt-1 text-[0.75rem] leading-[1.45] text-[#6e6e76]">
               {item.why}
             </p>
           </motion.div>
@@ -279,14 +279,14 @@ export function PracticeTablet({
             <p className="truncate text-[0.6875rem] font-semibold text-[#121212]">
               Section 1, Module 1
             </p>
-            <p className="truncate text-[0.625rem] text-[#8a8580]">
+            <p className="truncate text-[0.625rem] text-[#76767e]">
               {item.section}
             </p>
           </div>
           <p className="text-[0.875rem] font-semibold text-[#121212]">
             <Timer running={auto} />
           </p>
-          <span className="justify-self-end rounded-full bg-black/[0.05] px-2 py-0.5 text-[0.625rem] font-medium text-[#57534e]">
+          <span className="justify-self-end rounded-full bg-black/[0.05] px-2 py-0.5 text-[0.625rem] font-medium text-[#6e6e76]">
             Hide
           </span>
         </div>
@@ -296,7 +296,7 @@ export function PracticeTablet({
           </Swap>
         </div>
         <div className="lp-tablet__foot">
-          <span className="text-[0.625rem] text-[#8a8580]">Mori Prep</span>
+          <span className="text-[0.625rem] text-[#76767e]">Mori Prep</span>
           <span className="inline-flex items-center gap-1 rounded-[0.4rem] bg-[#121212] px-2 py-1 text-[0.625rem] font-semibold text-white">
             Question {index + 7} of 27
             <ChevronUp
@@ -327,7 +327,7 @@ function LessonPage() {
       <h3 className="mt-1.5 text-[1.375rem] font-semibold leading-[1.15] tracking-[-0.025em] text-[#121212]">
         When to use a semicolon
       </h3>
-      <p className="mt-2.5 text-[0.8125rem] leading-[1.55] text-[#57534e]">
+      <p className="mt-2.5 text-[0.8125rem] leading-[1.55] text-[#6e6e76]">
         A semicolon joins two ideas that could each stand alone as a sentence.
       </p>
       <div className="mt-3.5 rounded-[0.75rem] bg-[#eefaf2] px-3 py-2.5">
@@ -359,7 +359,7 @@ function LessonPage() {
           >
             ×
           </span>
-          <span className="text-[#8a8580] line-through decoration-[#ff3b30]/50">
+          <span className="text-[#76767e] line-through decoration-[#ff3b30]/50">
             The bus was late; because of the snow.
           </span>
         </li>
@@ -373,7 +373,7 @@ function LessonPage() {
           <motion.span
             key={i}
             className="h-1 flex-1 origin-left rounded-full"
-            style={{ background: i < 3 ? "#30b158" : "#efece8" }}
+            style={{ background: i < 3 ? "#30b158" : "#ececef" }}
             initial={{ scaleX: i < 3 ? 0 : 1 }}
             animate={{ scaleX: 1 }}
             transition={{
@@ -383,7 +383,7 @@ function LessonPage() {
             }}
           />
         ))}
-        <span className="ml-2 text-[0.6875rem] tabular-nums text-[#a8a5a2]">
+        <span className="ml-2 text-[0.6875rem] tabular-nums text-[#a1a1a8]">
           3 of 5
         </span>
       </div>
@@ -435,7 +435,7 @@ function StrategyGuide() {
               <p className="text-[0.875rem] font-semibold tracking-[-0.01em] text-[#121212]">
                 {title}
               </p>
-              <p className="text-[0.75rem] leading-[1.45] text-[#57534e]">
+              <p className="text-[0.75rem] leading-[1.45] text-[#6e6e76]">
                 {body}
               </p>
             </div>
@@ -544,7 +544,7 @@ function Grow({
   delay: number;
 }) {
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-[#efece8]">
+    <div className="h-1.5 overflow-hidden rounded-full bg-[#ececef]">
       <motion.div
         className="h-full origin-left rounded-full"
         style={{ background: color }}
@@ -566,7 +566,7 @@ const ACCURACY: [string, number, number][] = [
 function AccuracyCard() {
   return (
     <div className="lp-page lp-page--wide">
-      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#8a8580]">
+      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#76767e]">
         Accuracy by domain
       </p>
       <p className="mt-0.5 text-[1.0625rem] font-semibold tracking-[-0.015em] text-[#121212]">
@@ -576,7 +576,7 @@ function AccuracyCard() {
         {ACCURACY.map(([name, pct, delta], i) => (
           <li key={name}>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[0.8125rem]">
-              <span className="truncate text-[#343433]">{name}</span>
+              <span className="truncate text-[#3a3a3c]">{name}</span>
               <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
                 <span
                   className="text-[0.6875rem] font-medium"
@@ -604,7 +604,7 @@ const WEAK: [string, string, number, string][] = [
 function WeakSpotsCard() {
   return (
     <div className="lp-page lp-page--wide">
-      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#8a8580]">
+      <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#76767e]">
         Needs review
       </p>
       <p className="mt-0.5 text-[1.0625rem] font-semibold tracking-[-0.015em] text-[#121212]">
@@ -636,7 +636,7 @@ function WeakSpotsCard() {
               <p className="text-[0.875rem] font-semibold tracking-[-0.01em] text-[#121212]">
                 {topic}
               </p>
-              <p className="truncate text-[0.6875rem] text-[#8a8580]">
+              <p className="truncate text-[0.6875rem] text-[#76767e]">
                 {domain}
               </p>
             </div>
@@ -667,12 +667,12 @@ function PacingCard() {
     <div className="lp-page lp-page--wide">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#8a8580]">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-[#76767e]">
             Average pace
           </p>
           <p className="mt-1 flex items-baseline gap-1 text-[2.25rem] font-semibold leading-none tracking-[-0.035em] tabular-nums text-[#121212]">
             {avg}
-            <span className="text-[0.9375rem] tracking-[-0.01em] text-[#8a8580]">
+            <span className="text-[0.9375rem] tracking-[-0.01em] text-[#76767e]">
               s per question
             </span>
           </p>
@@ -714,11 +714,11 @@ function PacingCard() {
           ))}
         </div>
       </div>
-      <div className="mt-1.5 flex justify-between text-[0.625rem] tabular-nums text-[#a8a5a2]">
+      <div className="mt-1.5 flex justify-between text-[0.625rem] tabular-nums text-[#a1a1a8]">
         <span>Q1</span>
         <span>Q27</span>
       </div>
-      <p className="mt-3 text-[0.75rem] text-[#57534e]">
+      <p className="mt-3 text-[0.75rem] text-[#6e6e76]">
         <span className="font-semibold text-[#e0480c]">{over} questions</span>{" "}
         ran over the target time.
       </p>

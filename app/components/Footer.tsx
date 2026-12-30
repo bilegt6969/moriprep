@@ -33,7 +33,7 @@ function FooterLogo() {
 
 export function Footer() {
   return (
-    <footer className="bg-white w-full py-12 lg:py-16 px-[clamp(1.25rem,4vw,2.5rem)] flex justify-center font-sans border-t border-[#efece8]">
+    <footer className="bg-white w-full py-12 lg:py-16 px-[clamp(1.25rem,4vw,2.5rem)] flex justify-center font-sans border-t border-[#ececef]">
       <div className="max-w-6xl w-full flex flex-col gap-10 lg:gap-12 lg:flex-row lg:justify-between lg:items-start">
         {/* Top row on mobile: Logo + Socials side by side */}
         <div className="flex items-center justify-between lg:block lg:flex-shrink-0 lg:pt-[2px]">

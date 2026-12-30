@@ -1,14 +1,13 @@
 "use client";
 
+import { HUES, MpPage, MpSection, Rise } from "@/components/mp/kit";
 import { useAuthUid } from "@/hooks/use-auth-uid";
 import { getMockResults } from "@/lib/mock/client";
 import type { SavedMockResult } from "@/lib/mock/types";
+import { Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import "./mock.css";
-
-/** One blue, from deep to light, so the bar reads as parts of one paper. */
-const SHADES = ["#0a4a8f", "#0071e3", "#5aa9f5", "#a9d2fa"];
+import { TOPIC_HUES } from "./mock-results";
 
 export function CscaHome({
   testId,
@@ -38,64 +37,79 @@ export function CscaHome({
     };
   }, [uid, testId]);
 
-  return (
-    <main className="mk mx-auto w-full max-w-[860px] pb-24 font-sans">
-      <section className="px-2 pb-16 pt-12 text-center sm:pb-20 sm:pt-20">
-        <h1 className="mk-title">CSCA Mathematics</h1>
-        <p className="mk-lede mx-auto mt-5 max-w-[32rem]">
-          A full practice test in English. {count} questions, {minutes} minutes, and your score the
-          moment you finish.
-        </p>
-        <Link href="/csca/math-mock-1" className="mk-btn mk-btn--fill mk-press mt-9">
-          Take Mock 1
-        </Link>
-      </section>
+  const best = results.length ? Math.max(...results.map((r) => r.score)) : null;
 
-      <section aria-labelledby="mk-inside" className="rounded-[32px] bg-[var(--mk-mist)] p-7 sm:p-11">
-        <h2 id="mk-inside" className="mk-h2">What&apos;s on it</h2>
-        <div aria-hidden="true" className="mt-8 flex h-14 gap-1 overflow-hidden rounded-2xl">
-          {topics.map((t, i) => (
-            <span key={t.name} style={{ flexGrow: t.total, flexBasis: 0, background: SHADES[i % SHADES.length] }} />
-          ))}
+  return (
+    <MpPage>
+      <Rise as="header" className="mb-10 flex items-end justify-between gap-6 md:mb-14">
+        <div className="min-w-0 max-w-[44rem]">
+          <p className="mp-eyebrow mb-3" style={{ color: HUES.purple.c }}>
+            CSCA Mathematics
+          </p>
+          <h1 className="mp-display">Get ready for the CSCA.</h1>
+          <p className="mp-lede mt-4 max-w-[34rem]">
+            A full practice test in English. {count} questions, {minutes} minutes, and your score
+            the moment you finish.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-2">
+            <Link href="/csca/math-mock-1" className="mp-btn mp-btn--ink mp-press">
+              <Play className="h-4 w-4" fill="currentColor" />
+              Take Mock 1
+            </Link>
+          </div>
         </div>
-        <ul className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2">
-          {topics.map((t, i) => (
-            <li key={t.name} className="flex items-center gap-3 text-[17px] tracking-[-0.015em]">
-              <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ background: SHADES[i % SHADES.length] }} />
-              <span className="flex-1 font-medium">{t.name}</span>
-              <span className="tabular-nums text-[var(--mk-2)]">{t.total}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-9 max-w-[38rem] text-[15px] leading-[1.47] text-[var(--mk-2)]">
+        <img
+          src="/character/teacher.png"
+          alt=""
+          className="pointer-events-none hidden w-[190px] shrink-0 select-none object-contain lg:block"
+        />
+      </Rise>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {topics.map((t, i) => {
+          const hue = HUES[TOPIC_HUES[i % TOPIC_HUES.length]];
+          return (
+            <Rise key={t.name} className="mp-card flex flex-col">
+              <h2 className="text-[14px] font-semibold tracking-[-0.01em]" style={{ color: hue.d }}>
+                {t.name}
+              </h2>
+              <p className="mt-10 flex items-baseline gap-1.5">
+                <span className="mp-num text-[52px]">{t.total}</span>
+                <span className="text-[15px] font-medium text-[var(--mp-muted)]">questions</span>
+              </p>
+            </Rise>
+          );
+        })}
+      </div>
+      <Rise>
+        <p className="mt-4 max-w-[44rem] text-[14px] leading-relaxed text-[var(--mp-muted)]">
           Written by Mori Prep, not taken from a past paper. The number of questions on each topic is
           our own estimate.
         </p>
-      </section>
+      </Rise>
 
       {error && (
-        <p role="alert" className="mt-8 text-center text-[17px] text-[var(--mk-red)]">
+        <p role="alert" className="mt-8 text-[15px] font-medium" style={{ color: HUES.orange.d }}>
           We couldn&apos;t load your past scores.
         </p>
       )}
-      {results.length > 0 && (
-        <section aria-labelledby="mk-scores" className="mt-4 rounded-[32px] bg-[var(--mk-mist)] p-7 sm:p-11">
-          <h2 id="mk-scores" className="mk-h2">Your scores</h2>
-          <ul className="mt-5">
+      {best !== null && (
+        <MpSection title="Your scores." sub={`Your best is ${best} of ${count}.`}>
+          <ul className="overflow-hidden rounded-[22px] shadow-[0_0_0_1px_var(--mp-line)]">
             {results.map((r) => (
-              <li key={r.id} className="flex items-baseline justify-between gap-4 border-t border-[var(--mk-line)] py-4 text-[17px] first:border-t-0">
-                <span className="text-[var(--mk-2)]">
+              <li key={r.id} className="flex items-baseline justify-between gap-4 border-t border-[var(--mp-line)] px-5 py-4 text-[15px] first:border-t-0">
+                <span className="text-[var(--mp-muted)]">
                   {new Date(r.createdAt).toLocaleDateString("en-US", { month: "long", day: "numeric" })}
                 </span>
-                <span className="text-[1.375rem] font-semibold tabular-nums tracking-[-0.02em]">
+                <span className="font-semibold tabular-nums">
                   {r.score}
-                  <span className="text-[17px] font-normal text-[var(--mk-2)]"> of {r.total}</span>
+                  <span className="text-[var(--mp-muted)]">/{r.total}</span>
                 </span>
               </li>
             ))}
           </ul>
-        </section>
+        </MpSection>
       )}
-    </main>
+    </MpPage>
   );
 }

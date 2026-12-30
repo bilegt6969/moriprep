@@ -32,7 +32,7 @@ const BlogCoverImage: FC<{ src: string; alt: string }> = ({ src, alt }) => {
   const [isError, setIsError] = useState(false);
 
   return (
-    <div className="relative z-10 flex aspect-[2160/1140] items-center justify-center overflow-hidden rounded-[1.25rem] bg-[#f6f5f3]">
+    <div className="relative z-10 flex aspect-[2160/1140] items-center justify-center overflow-hidden rounded-[1.25rem] bg-[#f5f5f7]">
       {!isLoaded && !isError && (
         <div
           className="absolute inset-0 z-0 animate-pulse bg-gray-200"
@@ -112,7 +112,7 @@ export default function LatestFromMoriPrep() {
                   <div className="flex flex-col gap-4">
                     <BlogCoverImage src={post.image} alt={post.title} />
 
-                    <p className="m-0 text-[0.875rem] tabular-nums text-[#8a8580]">
+                    <p className="m-0 text-[0.875rem] tabular-nums text-[#76767e]">
                       {post.date}
                     </p>
                   </div>

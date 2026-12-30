@@ -78,7 +78,7 @@ function Switch({
       {label}
       <span
         aria-hidden="true"
-        className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[#0071e3] group-focus-visible:ring-offset-2 ${on ? "bg-[#34c759]" : "bg-[#e9e9eb]"}`}
+        className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-[#3784f4] group-focus-visible:ring-offset-2 ${on ? "bg-[#2fbf71]" : "bg-[#e9e9eb]"}`}
       >
         <span
           className={`absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15)] transition-[transform,width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${on ? "translate-x-5 group-active:translate-x-4" : ""} group-active:w-[31px]`}
@@ -129,7 +129,7 @@ export function ParentLinkSetting() {
             aria-label="Parent link"
             value={url}
             onFocus={(e) => e.target.select()}
-            className="h-10 min-w-0 flex-1 rounded-lg bg-gray-100 px-3.5 text-[14px] text-[#111827] outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]"
+            className="h-10 min-w-0 flex-1 rounded-lg bg-gray-100 px-3.5 text-[14px] text-[#111827] outline-none focus-visible:ring-2 focus-visible:ring-[#3784f4]"
           />
           <button type="button" onClick={copy} className={BUTTON}>
             <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>

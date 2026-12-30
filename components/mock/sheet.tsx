@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/mp/mp.css";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from "framer-motion";
 import { useRef, type ReactNode } from "react";
@@ -38,7 +39,7 @@ export function Sheet({
   return (
     <AnimatePresence>
       {open && (
-        <div className="mk pointer-events-none fixed inset-0 z-50 flex items-end justify-center font-sans sm:p-4">
+        <div className="mp pointer-events-none fixed inset-0 z-50 flex items-end justify-center font-sans sm:p-4">
           <motion.div
             aria-hidden="true"
             className="absolute inset-0 bg-black/30"
@@ -55,7 +56,7 @@ export function Sheet({
             aria-modal="true"
             aria-label={title}
             tabIndex={-1}
-            className="relative flex max-h-[85dvh] w-full max-w-[600px] flex-col rounded-t-[32px] bg-white shadow-[0_24px_80px_-12px_rgba(0,0,0,0.35)] sm:rounded-[32px]"
+            className="relative flex max-h-[85dvh] w-full max-w-[600px] flex-col rounded-t-[28px] bg-white shadow-[0_24px_80px_-12px_rgba(0,0,0,0.35)] sm:rounded-[28px]"
             initial={away}
             animate={{ ...(reduce ? { opacity: 1 } : { y: 0 }), pointerEvents: "auto" }}
             exit={{ ...away, pointerEvents: "none" }}
@@ -75,8 +76,8 @@ export function Sheet({
             >
               <div aria-hidden="true" className="mx-auto mb-3 h-[5px] w-9 rounded-full bg-black/15" />
               <div className="flex items-center justify-between gap-4">
-                <h2 className="mk-h2">{title}</h2>
-                <button type="button" onClick={onClose} className="mk-press min-h-11 px-1 text-[17px] font-medium text-[var(--mk-blue)]">
+                <h2 className="mp-h2 !text-[24px]">{title}</h2>
+                <button type="button" onClick={onClose} className="mp-btn mp-btn--soft mp-btn--sm mp-press">
                   Done
                 </button>
               </div>

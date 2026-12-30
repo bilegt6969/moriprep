@@ -1,44 +1,21 @@
 "use client";
 
+import AnswerChoices from "@/components/dsat/question-rush/AnswerChoices";
+import { HUES, MpBar, MpPage, MpRing, MpSection, Rise } from "@/components/mp/kit";
 import { ShareCardButton } from "@/components/share/share-card-button";
-import { CHOICE_KEYS, type MockResult, type PublicMockTest } from "@/lib/mock/types";
-import { motion, useReducedMotion } from "framer-motion";
-import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { type MockResult, type PublicMockTest } from "@/lib/mock/types";
+import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import "./mock.css";
 import { MathLine } from "./math-line";
 import { Sheet } from "./sheet";
 
-const SPRING = { type: "spring", bounce: 0, duration: 1 } as const;
+const NONE: ReadonlySet<string> = new Set();
 
-function ScoreRing({ score, total }: { score: number; total: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <div className="relative mx-auto h-64 w-64 sm:h-72 sm:w-72">
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r="44" fill="none" stroke="var(--mk-mist)" strokeWidth="9" />
-        {score > 0 && (
-          <motion.circle
-            cx="50"
-            cy="50"
-            r="44"
-            fill="none"
-            stroke="var(--mk-blue)"
-            strokeWidth="9"
-            strokeLinecap="round"
-            initial={reduce ? false : { pathLength: 0 }}
-            animate={{ pathLength: score / total }}
-            transition={SPRING}
-          />
-        )}
-      </svg>
-      <p aria-hidden="true" className="absolute inset-0 grid place-content-center text-center">
-        <span className="text-[5.5rem] font-semibold leading-none tracking-[-0.05em] tabular-nums">{score}</span>
-        <span className="mt-1 text-[1.1875rem] text-[var(--mk-2)]">of {total}</span>
-      </p>
-    </div>
-  );
-}
+/** Same order as on the CSCA page, so a topic keeps its colour. */
+export const TOPIC_HUES = ["purple", "blue", "green", "orange"] as const;
 
 export function MockResults({
   test,
@@ -55,7 +32,6 @@ export function MockResults({
   homeHref: string;
   onAgain: () => void;
 }) {
-  const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -69,151 +45,155 @@ export function MockResults({
   const q = test.questions[at];
   const r = result.questions[at];
 
+  const pct = result.score / result.total;
+  const hue = pct >= 0.7 ? "green" : pct >= 0.5 ? "yellow" : "orange";
+
   return (
-    <main className="mk mx-auto w-full max-w-[680px] px-5 pb-28 pt-6 font-sans sm:px-6">
-      <Link href={homeHref} className="mk-press -ml-2 inline-flex min-h-11 items-center gap-0.5 pr-3 text-[17px] text-[var(--mk-blue)]">
-        <ChevronLeft aria-hidden="true" className="h-6 w-6" />
-        {trial ? "Practice" : "CSCA"}
-      </Link>
+    <div className="min-h-dvh bg-white px-4 sm:px-6">
+      <MpPage className="!max-w-[880px] !pt-10 md:!pt-16">
+        <Rise as="header" className="flex items-end justify-between gap-6">
+          <div>
+            <p className="mp-eyebrow mb-3" style={{ color: HUES.purple.c }}>
+              {test.title}
+            </p>
+            <h1 ref={heading} tabIndex={-1} className="mp-display outline-none">
+              {result.score} of {result.total} correct.
+            </h1>
+            {uid ? (
+              <p role={saved ? undefined : "alert"} className="mp-lede mt-4 max-w-[30rem]">
+                {saved ? "Saved to your account." : "We couldn't save this score. Refresh the page to try again."}
+              </p>
+            ) : (
+              <p className="mp-lede mt-4 max-w-[30rem]">
+                Sign up free and this score will be waiting in your account.
+              </p>
+            )}
+            <div className="mt-7 flex flex-wrap items-center gap-2">
+              {uid ? (
+                <Link href={homeHref} className="mp-btn mp-btn--ink mp-press">
+                  Done
+                </Link>
+              ) : (
+                <>
+                  <Link href={`/signup?next=${next}`} className="mp-btn mp-btn--ink mp-press">
+                    Sign up to save it
+                  </Link>
+                  <Link href={`/sign-in?next=${next}`} className="mp-btn mp-btn--soft mp-press">
+                    I have an account
+                  </Link>
+                </>
+              )}
+              <ShareCardButton
+                className="mp-btn mp-btn--soft mp-press"
+                card={{
+                  label: trial ? "SAT practice" : "CSCA Mathematics",
+                  big: String(result.score),
+                  line: `of ${result.total} correct`,
+                  progress: pct,
+                  color: HUES[hue].c,
+                  fileName: `moriprep-${test.id}`,
+                }}
+              >
+                Share
+              </ShareCardButton>
+              <button type="button" onClick={onAgain} className="mp-btn mp-btn--soft mp-press">
+                Start again
+              </button>
+            </div>
+          </div>
+          <Image src="/character/yoga-horse.png" alt="" width={190} height={190} className="pointer-events-none hidden w-[170px] shrink-0 select-none md:block" />
+        </Rise>
 
-      <section className="pt-8 text-center">
-        <h1 ref={heading} tabIndex={-1} className="sr-only">
-          {test.title}: {result.score} of {result.total} correct
-        </h1>
-        <ScoreRing score={result.score} total={result.total} />
-
-        {uid ? (
-          <p role={saved ? undefined : "alert"} className="mk-lede mx-auto mt-8 max-w-[26rem]">
-            {saved ? "Saved to your account." : "We couldn't save this score. Refresh the page to try again."}
-          </p>
-        ) : (
-          <>
-            <h2 className="mt-9 text-[1.75rem] font-semibold leading-[1.14] tracking-[-0.022em]">Sign up to save your score</h2>
-            <p className="mk-lede mx-auto mt-2 max-w-[24rem]">It&apos;s free, and this result will be waiting for you.</p>
-          </>
-        )}
-        <div className="mt-7 flex flex-wrap justify-center gap-2.5">
-          {!uid && (
-            <Link href={`/signup?next=${next}`} className="mk-btn mk-btn--fill mk-press">
-              Sign up
-            </Link>
+        <Rise className={`mt-10 grid gap-4 ${trial ? "" : "md:grid-cols-12"}`}>
+          <div className={`mp-card grid place-items-center !py-8 ${trial ? "" : "md:col-span-5"}`}>
+            <MpRing value={pct} hue={hue} size={168} stroke={16}>
+              <div>
+                <span className="mp-num block text-[36px]">{Math.round(pct * 100)}%</span>
+                <span className="mt-1 block text-[12px] text-[var(--mp-muted)]">correct</span>
+              </div>
+            </MpRing>
+          </div>
+          {!trial && (
+            <ul className="mp-card flex flex-col justify-center gap-5 md:col-span-7">
+              {result.groups.map((g, i) => (
+                <li key={g.name}>
+                  <div className="mb-2 flex items-baseline justify-between gap-4 text-[15px] font-semibold tracking-[-0.01em]">
+                    <span>{g.name}</span>
+                    <span className="tabular-nums">
+                      {g.score}
+                      <span className="text-[var(--mp-muted)]">/{g.total}</span>
+                    </span>
+                  </div>
+                  <MpBar value={g.score / g.total} hue={TOPIC_HUES[i % TOPIC_HUES.length]} delay={0.2 + i * 0.08} />
+                </li>
+              ))}
+            </ul>
           )}
-          <ShareCardButton
-            className={`mk-btn mk-press ${uid ? "mk-btn--fill" : "mk-btn--quiet"}`}
-            card={{
-              label: trial ? "SAT practice" : "CSCA Mathematics",
-              big: String(result.score),
-              line: `of ${result.total} correct`,
-              progress: result.score / result.total,
-              fileName: `moriprep-${test.id}`,
-            }}
-          >
-            Share
-          </ShareCardButton>
-          <button type="button" onClick={onAgain} className="mk-btn mk-btn--quiet mk-press">
-            Start again
-          </button>
-        </div>
-        {!uid && (
-          <Link href={`/sign-in?next=${next}`} className="mt-3 inline-flex min-h-11 items-center px-4 text-[17px] text-[var(--mk-blue)]">
-            I have an account
-          </Link>
-        )}
-      </section>
+        </Rise>
 
-      {!trial && (
-        <section className="mt-16" aria-labelledby="mk-topics">
-          <h2 id="mk-topics" className="mk-h2">Topics</h2>
-          <ul className="mt-6 grid gap-6">
-            {result.groups.map((g) => (
-              <li key={g.name}>
-                <div className="flex items-baseline justify-between gap-4 text-[17px] tracking-[-0.015em]">
-                  <span className="font-medium">{g.name}</span>
-                  <span className="tabular-nums text-[var(--mk-2)]">
-                    {g.score} of {g.total}
-                  </span>
-                </div>
-                <div aria-hidden="true" className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-[var(--mk-mist)]">
-                  <motion.div
-                    className="h-full origin-left rounded-full bg-[var(--mk-blue)]"
-                    initial={reduce ? false : { scaleX: 0 }}
-                    animate={{ scaleX: g.score / g.total }}
-                    transition={SPRING}
-                  />
-                </div>
+        <MpSection title="Your answers." sub="Tap a number to see the question.">
+          <ol className={`grid gap-2 ${result.total > 10 ? "grid-cols-6 sm:grid-cols-8 md:grid-cols-12" : "max-w-[420px] grid-cols-5"}`}>
+            {result.questions.map((item, i) => (
+              <li key={item.number}>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={`Question ${item.number}, ${item.isCorrect ? "correct" : "missed"}`}
+                  onClick={() => {
+                    setAt(i);
+                    setOpen(true);
+                  }}
+                  className="mock-cell mp-press !content-center gap-1"
+                  style={{
+                    background: item.isCorrect ? HUES.green.t : HUES.orange.t,
+                    color: item.isCorrect ? HUES.green.d : HUES.orange.d,
+                  }}
+                >
+                  {item.number}
+                  {item.isCorrect ? <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} /> : <X aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} />}
+                </button>
               </li>
             ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="mt-16" aria-labelledby="mk-answers">
-        <h2 id="mk-answers" className="mk-h2">Answers</h2>
-        <p className="mt-1.5 text-[17px] leading-[1.47] text-[var(--mk-2)]">Tap a number to see the question.</p>
-        <ol className={`mt-6 grid gap-2 ${result.total > 10 ? "grid-cols-6 sm:grid-cols-8" : "grid-cols-5"}`}>
-          {result.questions.map((item, i) => (
-            <li key={item.number}>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={`Question ${item.number}, ${item.isCorrect ? "correct" : "missed"}`}
-                onClick={() => {
-                  setAt(i);
-                  setOpen(true);
-                }}
-                className="mk-cell mk-press !content-center gap-1"
-                style={{
-                  background: item.isCorrect ? "var(--mk-green-t)" : "var(--mk-red-t)",
-                  color: item.isCorrect ? "var(--mk-green)" : "var(--mk-red)",
-                }}
-              >
-                {item.number}
-                {item.isCorrect ? <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} /> : <X aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} />}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>
+          </ol>
+        </MpSection>
+      </MpPage>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={`Question ${q.number}`}>
-        <p className="mk-question mk-question--long whitespace-pre-line">
+        <p className="mock-math whitespace-pre-line font-serif text-[18px] leading-[1.6]">
           <MathLine text={q.question} />
         </p>
-        <ul className="mt-6 grid gap-2">
-          {CHOICE_KEYS.map((key) => {
-            const right = key === r.correct;
-            const mine = key === r.chosen;
-            return (
-              <li
-                key={key}
-                className="flex min-h-14 items-center gap-4 rounded-2xl px-4 py-3 text-[17px] leading-[1.35]"
-                style={{
-                  background: right ? "var(--mk-green-t)" : mine ? "var(--mk-red-t)" : "var(--mk-mist)",
-                }}
-              >
-                <span className="w-4 shrink-0 text-[15px] font-semibold opacity-60">{key}</span>
-                <span className="min-w-0 flex-1">
-                  <MathLine text={q.choices[key]} />
-                </span>
-                {(right || mine) && (
-                  <span className="shrink-0 text-[15px] font-semibold" style={{ color: right ? "var(--mk-green)" : "var(--mk-red)" }}>
-                    {right ? (mine ? "You got it" : "Correct answer") : "Your answer"}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {!r.chosen && <p className="mt-4 text-[15px] text-[var(--mk-2)]">You left this one blank.</p>}
+        <div className="mt-5">
+          <AnswerChoices
+            choices={q.choices}
+            correctAnswer={r.correct}
+            // A blank still shows the right answer.
+            selectedAnswer={r.chosen ?? "-"}
+            highlightedAnswer=""
+            eliminatedChoices={NONE}
+            wrongAnswers={NONE}
+            showExplanation
+            isCrossOutMode={false}
+            lockOnAnswer
+            revealCorrectAnswer
+            onAnswerHighlight={() => {}}
+            onAnswerSubmit={() => {}}
+            renderChoice={(_, value) => (
+              <span className="mock-math min-w-0">
+                <MathLine text={value} />
+              </span>
+            )}
+          />
+        </div>
+        {!r.chosen && <p className="mt-4 text-[14px] text-[var(--mp-muted)]">You left this one blank.</p>}
         <div className="mt-6 flex items-center justify-between">
-          <button type="button" aria-label="Previous question" disabled={at === 0} onClick={() => setAt(at - 1)} className="mk-btn mk-btn--quiet mk-press !w-12 !px-0">
-            <ChevronLeft aria-hidden="true" className="h-6 w-6" />
+          <button type="button" aria-label="Previous question" disabled={at === 0} onClick={() => setAt(at - 1)} className="mp-btn mp-btn--soft mp-press !w-[46px] !px-0">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           </button>
-          <button type="button" aria-label="Next question" disabled={at === result.total - 1} onClick={() => setAt(at + 1)} className="mk-btn mk-btn--quiet mk-press !w-12 !px-0">
-            <ChevronRight aria-hidden="true" className="h-6 w-6" />
+          <button type="button" disabled={at === result.total - 1} onClick={() => setAt(at + 1)} className="mp-btn mp-btn--ink mp-press">
+            Next <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       </Sheet>
-    </main>
+    </div>
   );
 }

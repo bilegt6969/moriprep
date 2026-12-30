@@ -231,7 +231,7 @@ export function Inside() {
                   <span className="block text-[0.9375rem] font-medium leading-[1.45] tracking-[-0.01em] text-[#121212]">
                     {title}
                   </span>
-                  <span className="block text-[0.875rem] leading-[1.45] text-[#8a8580]">
+                  <span className="block text-[0.875rem] leading-[1.45] text-[#76767e]">
                     {desc}
                   </span>
                 </span>

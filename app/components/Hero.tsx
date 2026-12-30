@@ -415,7 +415,7 @@ export function Hero() {
 
           {/* Subtext */}
           <motion.p
-            className="lp-lede mx-auto mb-8 max-w-[36rem]"
+            className="lp-lede lp-lede--serif mx-auto mb-8 max-w-[36rem]"
             variants={itemVariants}
           >
             Mongolia’s first open Digital SAT platform. Practice with official
