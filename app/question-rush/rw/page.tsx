@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveTime } from "@/hooks/use-active-time";
 import AnswerChoices from "@/components/dsat/question-rush/AnswerChoices";
 import PassageContent from "@/components/dsat/question-rush/PassageContent";
 import {
@@ -292,7 +293,6 @@ function RWPracticePageContent() {
   const answeredQuestions = progress.answered;
   const markedQuestions = progress.marked;
   const isAnsweredDataSettled = progress.settled;
-  const [questionStartTime, setQuestionStartTime] = useState<number>(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isTimerPaused, setIsTimerPaused] = useState(false);
   const [warmupSecondsRemaining, setWarmupSecondsRemaining] = useState(
@@ -651,9 +651,14 @@ function RWPracticePageContent() {
     }
   }, []);
 
+  // Time on this question, leaving out pauses
+  const getQuestionMs = useActiveTime(
+    !!selectedQuestion && !(warmupMode ? isWarmupPaused : isTimerPaused),
+    selectedQuestion?.question_id,
+  );
+
   // Reset question state when the actual question changes
   useEffect(() => {
-    setQuestionStartTime(Date.now());
     setEliminatedChoices(new Set());
     setSelectedAnswer("");
     setHighlightedAnswer("");
@@ -985,7 +990,7 @@ function RWPracticePageContent() {
       }
 
       if (selectedQuestion) {
-        const timeSpent = Date.now() - questionStartTime;
+        const timeSpent = getQuestionMs();
         // Save to localStorage as fallback (user-specific)
         const userId = user?.uid || "guest";
         const newAttempt: Attempt = {

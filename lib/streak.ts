@@ -58,6 +58,30 @@ export function computeStreak(stamps: Stamp[], now: Date = new Date()): number {
   return streak;
 }
 
+/** The most consecutive days with at least one answer, at any time. */
+export function computeLongestStreak(stamps: Stamp[]): number {
+  const days = new Set<number>();
+  for (const s of stamps) {
+    const d = toDate(s);
+    if (d) days.add(dayKey(d));
+  }
+  let longest = 0;
+  for (const day of days) {
+    const cursor = new Date(day);
+    cursor.setDate(cursor.getDate() - 1);
+    if (days.has(cursor.getTime())) continue; // not the first day of a run
+
+    let run = 0;
+    cursor.setDate(cursor.getDate() + 1);
+    while (days.has(cursor.getTime())) {
+      run += 1;
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    longest = Math.max(longest, run);
+  }
+  return longest;
+}
+
 /** Newest first; entries without a usable timestamp go last. */
 export function sortByNewest<T>(items: T[], get: (item: T) => Stamp): T[] {
   return [...items].sort((a, b) => {

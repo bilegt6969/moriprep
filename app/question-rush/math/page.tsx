@@ -3,6 +3,7 @@
 import DesmosCalculator from "@/components/dsat/DesmosCalculator";
 import { MathText } from "@/components/MathText";
 import { SanitizedQuestionHtml } from "@/components/SanitizedQuestionHtml";
+import { useActiveTime } from "@/hooks/use-active-time";
 import { mathDomainSkills } from "@/lib/dsat/math-domain-skills";
 import { isMathAnswerCorrect } from "@/lib/dsat/math-answer";
 import {
@@ -587,6 +588,11 @@ function MathPracticeContent() {
   }, [isDarkMode]);
 
   const currentQuestion = questionsData[currentQuestionIndex];
+  // The clock on screen counts the whole session; this counts one question.
+  const getQuestionMs = useActiveTime(
+    !isPaused && !showExplanation && !loading,
+    currentQuestion?.question_id,
+  );
   const isRawMathHtmlQuestion =
     currentQuestion?.source_file.startsWith("raw-math/") ?? false;
   const isStudentProducedResponse =
@@ -604,12 +610,16 @@ function MathPracticeContent() {
       setWrongAnswers((prev) => new Set(prev).add(letter));
     }
 
-    // Save progress
+    recordAnswer(letter, correct);
+  };
+
+  // Save the attempt and mark the question as answered
+  const recordAnswer = (answer: string, correct: boolean) => {
+    const timeSpent = getQuestionMs();
     if (user) {
-      const timeSpent = timeElapsed;
       saveUserProgress(
         currentQuestion.question_id,
-        letter,
+        answer,
         correct,
         timeSpent,
         currentQuestion,
@@ -621,9 +631,9 @@ function MathPracticeContent() {
       );
       localProgress.push({
         questionId: currentQuestion.question_id,
-        answer: letter,
+        answer,
         isCorrect: correct,
-        timeSpent: timeElapsed,
+        timeSpent,
         attemptedAt: new Date().toISOString(),
       });
       localStorage.setItem("userProgress_math", JSON.stringify(localProgress));
@@ -634,7 +644,7 @@ function MathPracticeContent() {
       const updated = new Map(prev);
       updated.set(currentQuestion.question_id, {
         isCorrect: correct,
-        answer: letter,
+        answer,
       });
       if (user) {
         saveAnsweredQuestions(updated);
@@ -742,16 +752,7 @@ function MathPracticeContent() {
     if (!correct) {
       setWrongAnswers((prev) => new Set(prev).add(submittedAnswer));
     }
-    if (user) {
-      const timeSpent = timeElapsed;
-      saveUserProgress(
-        currentQuestion.question_id,
-        submittedAnswer,
-        correct,
-        timeSpent,
-        currentQuestion,
-      );
-    }
+    recordAnswer(submittedAnswer, correct);
   };
 
   // Toggle elimination (cross-out mode)

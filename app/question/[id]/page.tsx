@@ -1,6 +1,8 @@
 "use client";
 
+import { useActiveTime } from "@/hooks/use-active-time";
 import { saveUserProgress } from "@/lib/dsat/questions-api";
+import { attemptMs } from "@/lib/dsat/progress-stats";
 import { auth } from "@/lib/firebase";
 import { Attempt, DSATQuestion } from "@/types/dsat";
 import { onAuthStateChanged } from "firebase/auth";
@@ -66,9 +68,13 @@ function QuestionDetailPageContent({
   >(new Map());
 
   const [user, setUser] = useState<any>(null);
-  const [questionStartTime, setQuestionStartTime] = useState<number>(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isTimerPaused, setIsTimerPaused] = useState(false);
+  // Time on this question, leaving out pauses
+  const getQuestionMs = useActiveTime(
+    !!question && !isTimerPaused,
+    question?.question_id,
+  );
 
   const [showDirections, setShowDirections] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -118,7 +124,6 @@ function QuestionDetailPageContent({
   }, []);
 
   useEffect(() => {
-    setQuestionStartTime(Date.now());
     setEliminatedChoices(new Set());
     setSelectedAnswer("");
     setHighlightedAnswer("");
@@ -196,7 +201,7 @@ function QuestionDetailPageContent({
       clearHighlights();
 
       if (question) {
-        const timeSpent = Date.now() - questionStartTime;
+        const timeSpent = getQuestionMs();
         // Save to localStorage as fallback
         const newAttempt: Attempt = {
           answer: highlightedAnswer,
@@ -1088,7 +1093,7 @@ function QuestionDetailPageContent({
                         {attempt.isCorrect ? "Correct" : "Incorrect"}
                       </span>
                       <span className="text-xs text-gray-500">
-                        {(attempt.timeSpent / 1000).toFixed(1)}s
+                        {((attemptMs(attempt.timeSpent) ?? 0) / 1000).toFixed(1)}s
                       </span>
                     </div>
                     <p className="text-sm text-gray-700">

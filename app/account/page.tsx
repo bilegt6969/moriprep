@@ -12,12 +12,12 @@ import {
 } from "@/lib/firebase";
 import {
     getDomainAnalytics,
-    getStreak,
+    getUserAnswers,
     getUserProfile,
     getUserSessions,
-    updateStreak,
     updateUserProfile,
 } from "@/lib/user-api";
+import { computeLongestStreak, computeStreak } from "@/lib/streak";
 import type { Auth } from "firebase/auth";
 import { onAuthStateChanged, signOut, updateEmail } from "firebase/auth";
 import { AnimatePresence, motion } from "framer-motion";
@@ -242,10 +242,12 @@ export default function AccountPage() {
           setOnboardingData(userData);
         }
 
-        // Update streak
-        await updateStreak();
-        const streak = await getStreak();
-        setStreakData(streak);
+        // Same source as the Overview page: days with a saved answer
+        const stamps = (await getUserAnswers()).map((a) => a.timestamp);
+        setStreakData({
+          currentStreak: computeStreak(stamps),
+          longestStreak: computeLongestStreak(stamps),
+        });
 
         // Fetch domain analytics
         const analytics = await getDomainAnalytics();
@@ -892,7 +894,7 @@ export default function AccountPage() {
                                 </div>
                                 <div className="text-right">
                                   <div className="text-[14px] font-medium text-[#111827]">
-                                    {Math.round(domain.totalTime / 60)}m
+                                    {Math.round(domain.totalTime / 60000)}m
                                   </div>
                                   <div className="text-[12px] text-gray-500">
                                     {domain.questionsAnswered} questions
@@ -931,7 +933,7 @@ export default function AccountPage() {
                                 </div>
                               </div>
                               <div className="text-[14px] font-medium text-[#111827]">
-                                {Math.round(session.duration / 60)}m
+                                {Math.round(session.duration / 60000)}m
                               </div>
                             </div>
                           ))

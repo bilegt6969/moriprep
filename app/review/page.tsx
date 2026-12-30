@@ -146,8 +146,9 @@ export default function MistakeNotebookPage() {
         </p>
         <h1 className="mp-display">Every miss comes back.</h1>
         <p className="mp-lede mt-4 max-w-[36rem]">
-          Questions you got wrong return for review. Get one right {MASTERY_STREAK} times
-          in a row, spaced out over a few days, and it&apos;s mastered.
+          Questions you got wrong return for review. Get one right{" "}
+          {MASTERY_STREAK}{" "}
+          times in a row, spaced out over a few days, and it&apos;s mastered.
         </p>
         {!loading && visible && visible.due.length > 0 && (
           <div className="mt-7 flex flex-wrap gap-2">

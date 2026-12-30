@@ -2,6 +2,7 @@
 
 import type { UserProgress, UserStats } from "@/lib/dsat/questions-api";
 import { getUserProgress, getUserStats } from "@/lib/dsat/questions-api";
+import { attemptMs } from "@/lib/dsat/progress-stats";
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
@@ -65,11 +66,16 @@ export default function DashboardPage() {
     );
   }
 
-  const accuracy = stats
+  const accuracy = stats?.totalQuestions
     ? ((stats.correctAnswers / stats.totalQuestions) * 100).toFixed(1)
     : "0";
-  const averageTimeSeconds = stats
-    ? (stats.averageTime / 1000).toFixed(1)
+  // Averaged here because the stored average mixed seconds and milliseconds.
+  const times = progress
+    .flatMap((p) => p.attempts ?? [])
+    .map((a) => attemptMs(a.timeSpent))
+    .filter((ms) => ms !== null);
+  const averageTimeSeconds = times.length
+    ? (times.reduce((sum, ms) => sum + ms, 0) / times.length / 1000).toFixed(1)
     : "0";
 
   return (
@@ -185,7 +191,7 @@ export default function DashboardPage() {
                             ).toLocaleDateString()}{" "}
                             •{" "}
                             {lastAttempt
-                              ? (lastAttempt.timeSpent / 1000).toFixed(1) + "s"
+                              ? ((attemptMs(lastAttempt.timeSpent) ?? 0) / 1000).toFixed(1) + "s"
                               : "N/A"}
                           </p>
                         </div>
