@@ -135,6 +135,25 @@ describe("email code signup", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("points Google-only accounts to the Google button", async () => {
+    store.getUserByEmail.mockResolvedValue({
+      uid: "g",
+      providerData: [{ providerId: "google.com" }],
+    });
+    const res = await send(req({ email: "g@gmail.com" }));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("Google");
+  });
+
+  it("lets a class of 40 on one school connection ask for codes", async () => {
+    for (let i = 0; i < 40; i++) {
+      store.doc = null;
+      store.counter = null;
+      fetchMock.mockResolvedValue(new Response("{}"));
+      expect((await send(req({ email: `s${i}@school.mn` }))).status).toBe(200);
+    }
+  });
+
   it("reports unavailable when the email can't be sent, so signup can fall back", async () => {
     fetchMock.mockResolvedValue(
       new Response("domain not verified", { status: 403 }),

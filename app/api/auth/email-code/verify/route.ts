@@ -20,7 +20,8 @@ import { NextRequest, NextResponse } from "next/server";
 export async function POST(request: NextRequest) {
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`email-code-verify:${ip}`, 20, 10 * 60_000).ok) {
+  // Generous because a class can share one address; each code allows 5 tries.
+  if (!rateLimit(`email-code-verify:${ip}`, 200, 10 * 60_000).ok) {
     return NextResponse.json(
       { error: "Too many tries. Wait a few minutes and try again." },
       { status: 429 },

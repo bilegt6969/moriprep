@@ -20,6 +20,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, type CSSProperties, type ReactNode } from "react";
 import "./mp.css";
 
@@ -510,6 +511,7 @@ export function MpEmpty({
 
 /** Banner nudging guests to sign in so progress is saved. */
 export function MpSignInBanner({ what = "your progress" }: { what?: string }) {
+  const pathname = usePathname();
   return (
     <Rise className="mb-8">
       <div className="mp-card flex flex-col items-start gap-4 sm:flex-row sm:items-center">
@@ -518,7 +520,7 @@ export function MpSignInBanner({ what = "your progress" }: { what?: string }) {
           <p className="mp-h3">You&apos;re browsing as a guest.</p>
           <p className="mt-0.5 text-[14px] text-[var(--mp-muted)]">Sign in to save {what}. It&apos;s free, forever.</p>
         </div>
-        <Link href="/sign-in" className="mp-btn mp-btn--ink mp-btn--sm mp-press">
+        <Link href={`/sign-in?next=${encodeURIComponent(pathname ?? "/overview")}`} className="mp-btn mp-btn--ink mp-btn--sm mp-press">
           Sign in
         </Link>
       </div>

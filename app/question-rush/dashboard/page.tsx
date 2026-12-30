@@ -56,7 +56,7 @@ export default function DashboardPage() {
         <div className="text-center">
           <p className="text-xl mb-4">Please sign in to view your progress</p>
           <button
-            onClick={() => (window.location.href = "/sign-in")}
+            onClick={() => (window.location.href = "/sign-in?next=/question-rush/dashboard")}
             className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
           >
             Sign In

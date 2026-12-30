@@ -29,6 +29,21 @@ const nextConfig = {
     optimizePackageImports: ["lottie-react"],
   },
 
+  // Serves Firebase's sign-in helper from this site, so full-page Google
+  // sign-in works in browsers that block third-party storage.
+  async rewrites() {
+    return [
+      {
+        source: "/__/auth/:path*",
+        destination: "https://bytecode-c55af.firebaseapp.com/__/auth/:path*",
+      },
+      {
+        source: "/__/firebase/:path*",
+        destination:
+          "https://bytecode-c55af.firebaseapp.com/__/firebase/:path*",
+      },
+    ];
+  },
   async headers() {
     return [
       {

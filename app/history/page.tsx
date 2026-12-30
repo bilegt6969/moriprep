@@ -219,7 +219,7 @@ export default function HistoryPage() {
           <p className="mp-lede mx-auto mt-2 max-w-sm !text-[15px]">
             Every question you answer is saved here, so you can come back to the ones you missed.
           </p>
-          <Link href="/sign-in" className="mp-btn mp-btn--ink mp-press mt-7">
+          <Link href="/sign-in?next=/history" className="mp-btn mp-btn--ink mp-press mt-7">
             Sign in
           </Link>
         </Rise>
