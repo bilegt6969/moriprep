@@ -2,21 +2,30 @@
 
 import { SKILL_MAP } from "@/lib/lessons";
 import { useInView, useReducedMotion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import {
+  Calculator,
+  Check,
+  CircleCheck,
+  Highlighter,
+  Lightbulb,
+  Strikethrough,
+  Timer,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { LessonsStage, PerformanceStage, PracticeStage } from "./ShowcaseVisuals";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { LessonsScreen, PerformanceScreen, PracticeScreen } from "./ShowcaseVisuals";
 import "./showcase.css";
 import { Eyebrow } from "./ui";
 
-const STEP_MS = 5200;
+const STEP_MS = 4600;
 
 /**
- * Plays through the details on its own while on screen, waits while the
+ * Plays through the features on its own while on screen, waits while the
  * pointer or keyboard focus is inside, and hands control to the visitor for
  * good the moment they pick or touch something.
  */
-function useDetails(count: number) {
+function useFeatures(count: number) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-25% 0px" });
   const reduce = !!useReducedMotion();
@@ -24,20 +33,25 @@ function useDetails(count: number) {
   const [auto, setAuto] = useState(true);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
+  const playing = auto && inView && !reduce && !hover && !focus;
+
+  useEffect(() => {
+    if (!playing) return;
+    const t = window.setTimeout(() => setActive((a) => (a + 1) % count), STEP_MS);
+    return () => window.clearTimeout(t);
+  }, [playing, active, count]);
+
   return {
     ref,
     active,
-    auto: auto && !reduce,
-    playing: auto && inView && !reduce && !hover && !focus,
+    playing,
     select: (i: number) => {
       setActive(i);
       setAuto(false);
     },
-    advance: () => setActive((a) => (a + 1) % count),
     stop: () => setAuto(false),
     pauseProps: {
-      onPointerEnter: (e: React.PointerEvent) =>
-        e.pointerType === "mouse" && setHover(true),
+      onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && setHover(true),
       onPointerLeave: () => setHover(false),
       onFocus: () => setFocus(true),
       onBlur: () => setFocus(false),
@@ -45,9 +59,32 @@ function useDetails(count: number) {
   };
 }
 
-export type Details = ReturnType<typeof useDetails>;
+/** A phone drawn in CSS, cropped by the bottom of its tile. */
+function Phone({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="sc-phone" role="group" aria-label={label}>
+      <div className="sc-phone__screen">
+        <div className="sc-phone__status" aria-hidden="true">
+          <span>9:41</span>
+          <i />
+          <svg width="62" height="13" viewBox="0 0 62 13" fill="currentColor">
+            <rect y="8" width="3" height="4.5" rx="1" />
+            <rect x="4.6" y="5.6" width="3" height="6.9" rx="1" />
+            <rect x="9.2" y="3" width="3" height="9.5" rx="1" />
+            <rect x="13.8" y=".5" width="3" height="12" rx="1" />
+            <path d="M28.5 12.6 25.9 10a3.7 3.7 0 0 1 5.2 0l-2.6 2.6Zm-4-4.1L23 7a7.8 7.8 0 0 1 11 0l-1.5 1.5a5.7 5.7 0 0 0-8 0Zm-2.9-3L20.2 4a11.7 11.7 0 0 1 16.6 0l-1.4 1.5a9.7 9.7 0 0 0-13.8 0Z" />
+            <rect x="39.5" y=".9" width="19" height="11.2" rx="3.4" fill="none" stroke="currentColor" opacity=".4" />
+            <rect x="41.2" y="2.6" width="15.6" height="7.8" rx="1.9" />
+            <path d="M60 4.6v3.8c.8-.3 1.3-1 1.3-1.9S60.8 4.9 60 4.6Z" opacity=".5" />
+          </svg>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
 
-type Detail = { label: string; desc: string };
+type Feature = { label: string; icon?: LucideIcon };
 
 function Showcase({
   id,
@@ -55,20 +92,24 @@ function Showcase({
   color,
   title,
   lede,
+  features,
+  demo,
+  screen,
   link,
-  details,
-  stage,
+  flip,
 }: {
   id: string;
   eyebrow: string;
   color: string;
   title: ReactNode;
   lede: string;
-  link: { href: string; label: string };
-  details: Detail[];
-  stage: (d: Details) => ReactNode;
+  features: Feature[];
+  demo: string;
+  screen: (active: number, playing: boolean) => ReactNode;
+  link: { href: string; title: string; sub: string; art: string };
+  flip?: boolean;
 }) {
-  const d = useDetails(details.length);
+  const f = useFeatures(features.length);
   return (
     <section
       className="lp-container"
@@ -76,82 +117,63 @@ function Showcase({
       style={{ "--accent": color } as CSSProperties}
     >
       <div className="lp-section lp-hairline">
-        <div className="sc-head">
+        <div ref={f.ref} className="sc-row" data-flip={flip || undefined} {...f.pauseProps}>
+          <div
+            id={`${id}-stage`}
+            className="sc-tile"
+            role="tabpanel"
+            aria-labelledby={`${id}-tab-${f.active}`}
+            onPointerDown={f.stop}
+          >
+            <Phone label={demo}>{screen(f.active, f.playing)}</Phone>
+          </div>
           <div>
             <Eyebrow color={color}>{eyebrow}</Eyebrow>
             <h2 id={id} className="lp-title mt-4">
               {title}
             </h2>
-          </div>
-          <div>
-            <p className="lp-lede">{lede}</p>
-            <Link href={link.href} className="lp-link mt-2">
-              {link.label}
-              <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-
-        <div ref={d.ref} {...d.pauseProps}>
-          <div
-            id={`${id}-stage`}
-            className="sc-stage"
-            role="tabpanel"
-            aria-labelledby={`${id}-tab-${d.active}`}
-            onPointerDown={d.stop}
-          >
-            {stage(d)}
-          </div>
-
-          <div
-            role="tablist"
-            aria-labelledby={id}
-            className="sc-details"
-            data-count={details.length}
-            onKeyDown={(e) => {
-              const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-              if (!step) return;
-              e.preventDefault();
-              const next = (d.active + step + details.length) % details.length;
-              d.select(next);
-              document.getElementById(`${id}-tab-${next}`)?.focus();
-            }}
-          >
-            {details.map(({ label, desc }, i) => {
-              const on = i === d.active;
-              return (
+            <p className="lp-lede mt-5">{lede}</p>
+            <div
+              role="tablist"
+              aria-labelledby={id}
+              className="sc-features"
+              data-two={features.length > 3 || undefined}
+              onKeyDown={(e) => {
+                const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (!step) return;
+                e.preventDefault();
+                const next = (f.active + step + features.length) % features.length;
+                f.select(next);
+                document.getElementById(`${id}-tab-${next}`)?.focus();
+              }}
+            >
+              {features.map(({ label, icon: Icon = Check }, i) => (
                 <button
-                  key={i}
+                  key={label}
                   id={`${id}-tab-${i}`}
                   type="button"
                   role="tab"
-                  aria-selected={on}
+                  aria-selected={i === f.active}
                   aria-controls={`${id}-stage`}
-                  tabIndex={on ? 0 : -1}
-                  onClick={() => d.select(i)}
-                  className="sc-detail"
+                  tabIndex={i === f.active ? 0 : -1}
+                  onClick={() => f.select(i)}
+                  className="sc-feature"
                 >
-                  <span className="sc-detail__line" aria-hidden="true">
-                    {on && (
-                      <span
-                        className={d.auto ? "sc-detail__fill sc-detail__fill--timed" : "sc-detail__fill"}
-                        style={
-                          d.auto
-                            ? {
-                                animationDuration: `${STEP_MS}ms`,
-                                animationPlayState: d.playing ? "running" : "paused",
-                              }
-                            : undefined
-                        }
-                        onAnimationEnd={d.advance}
-                      />
-                    )}
-                  </span>
-                  <span className="sc-detail__label">{label}</span>
-                  <span className="sc-detail__desc">{desc}</span>
+                  <Icon size={19} strokeWidth={2.1} aria-hidden="true" />
+                  {label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+            <Link href={link.href} className="sc-link">
+              <span className="sc-link__art">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={link.art} alt="" loading="lazy" />
+              </span>
+              <span>
+                <span className="sc-link__title">{link.title}</span>
+                <span className="sc-link__sub">{link.sub}</span>
+              </span>
+            </Link>
           </div>
         </div>
       </div>
@@ -163,16 +185,15 @@ const SKILLS = Object.values(SKILL_MAP)
   .flat()
   .reduce((n, d) => n + d.skills.length, 0);
 
-/** Three product sections: practice, lessons, analytics. Every line here
+/** Three product rows: practice, lessons, analytics. Every line here
  *  describes something the site does today; keep it that way. */
 export function Showcases() {
-  const [math, setMath] = useState(false);
   return (
     <>
       <Showcase
         id="show-practice"
         eyebrow="Seamless"
-        color="#b7801f"
+        color="#a86f12"
         title={
           <>
             The best way to
@@ -180,20 +201,27 @@ export function Showcases() {
             practice the DSAT.
           </>
         }
-        lede="All eight domains, on a screen that works like test day. Try it here: mark it up, cross answers out, and check yourself."
-        link={{ href: "/question-rush", label: "Answer your first question" }}
-        details={[
-          math
-            ? { label: "Graph it", desc: "The Desmos calculator opens beside the question." }
-            : { label: "Mark it up", desc: "Highlight or underline the words that matter as you read." },
-          { label: "Cross answers out", desc: "Rule out what can't be right, and bring it back if you change your mind." },
-          { label: "Check right away", desc: "Find out now, while you still remember how you got there." },
-          { label: "See why", desc: "Open the explanation without leaving the question." },
+        lede="Questions from all eight domains, with the tools you'll use on test day. Go on, tap an answer."
+        features={[
+          { label: "Highlighter", icon: Highlighter },
+          { label: "Cross out", icon: Strikethrough },
+          { label: "Instant check", icon: CircleCheck },
+          { label: "Explanations", icon: Lightbulb },
+          { label: "Desmos", icon: Calculator },
+          { label: "Hide the timer", icon: Timer },
         ]}
-        stage={(d) => <PracticeStage details={d} math={math} onMath={setMath} />}
+        demo="Practice question you can try"
+        screen={(i, playing) => <PracticeScreen index={i} playing={playing} />}
+        link={{
+          href: "/question-rush",
+          title: "Answer your first question",
+          sub: "Open the question bank",
+          art: "/character/student.png",
+        }}
       />
       <Showcase
         id="show-learn"
+        flip
         eyebrow="Simple"
         color="#1a8549"
         title={
@@ -203,14 +231,20 @@ export function Showcases() {
             you care about.
           </>
         }
-        lede="Learn one rule by trying it, then go straight to questions on that same skill."
-        link={{ href: "/lessons", label: "Browse the lessons" }}
-        details={[
-          { label: "Lessons you do", desc: "Start with sentence boundaries: six short parts, about 12 minutes." },
-          { label: "Every skill in one place", desc: `All ${SKILLS} DSAT skills, each one linked to practice questions.` },
-          { label: "Folders to download", desc: "Files for Math, Reading and Writing, and college applications." },
+        lede="Learn a rule by trying it, then go straight to questions on that same skill. The first lesson is sentence boundaries."
+        features={[
+          { label: "Lessons you do, not just read" },
+          { label: `All ${SKILLS} skills, linked to practice` },
+          { label: "Folders to download" },
         ]}
-        stage={(d) => <LessonsStage index={d.active} />}
+        demo="Lesson you can try"
+        screen={(i) => <LessonsScreen index={i} />}
+        link={{
+          href: "/lessons",
+          title: "Browse the lessons",
+          sub: "Start with sentence boundaries",
+          art: "/character/teacher.png",
+        }}
       />
       <Showcase
         id="show-review"
@@ -224,13 +258,19 @@ export function Showcases() {
           </>
         }
         lede="See how you do in each domain, which skills need work, and how long you take. Plain numbers, no jargon."
-        link={{ href: "/analytics", label: "See your analytics" }}
-        details={[
-          { label: "Domain by domain", desc: "Your accuracy in each part of the test, side by side." },
-          { label: "Down to the skill", desc: "Open a domain to find the exact skill that's costing you points." },
-          { label: "Time per question", desc: "Your average time, next to your time on the ones you got right." },
+        features={[
+          { label: "Domain by domain" },
+          { label: "Down to the skill" },
+          { label: "Time per question" },
         ]}
-        stage={(d) => <PerformanceStage index={d.active} />}
+        demo="Analytics with example numbers"
+        screen={(i) => <PerformanceScreen index={i} />}
+        link={{
+          href: "/analytics",
+          title: "See your analytics",
+          sub: "Built from the questions you answer",
+          art: "/character/yoga-horse.png",
+        }}
       />
     </>
   );

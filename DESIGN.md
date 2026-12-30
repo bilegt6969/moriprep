@@ -9,6 +9,7 @@ We credit these openly. Mori Prep is not connected to, or endorsed by, any of th
 | Source | What we took from it | Where you see it |
 | --- | --- | --- |
 | [family.co](https://family.co) | Bright palette, big tight headlines, soft grey panels, thin-line lists, side menus, question-left layouts | Overview, landing page, results, sign-in, setup questions, account (`components/mp/`) |
+| [Benji Taylor](https://benji.org/family-values), who designed Family | Show things only when they matter, keep what stays on screen still, give every move a direction | The phones on the landing page |
 | [Apple](https://www.apple.com) | Restraint: calm motion, instant press feedback, card grids, translucent bars, headlines that end in a full stop | Whole site |
 | College Board's Bluebook app | The testing layout: timer on top, passage beside the question, Mark for Review, cross-out, question list at the bottom | Practice and mock tests |
 | OnePrep | Skill lists with counts, and the "jump in" tiles | Practice setup, Overview |
@@ -85,6 +86,7 @@ Short, plain sentences. Say what happened and what to do next.
 | A question screen | `components/dsat/question-rush/SessionFrame.tsx` |
 | Answer choices | `components/dsat/question-rush/AnswerChoices.tsx` |
 | Landing sections | `.lp-*` styles in `app/globals.css` |
+| Landing rows with a phone | `app/components/landing/Showcases.tsx`, `ShowcaseVisuals.tsx`, `showcase.css` |
 | Articles and papers | `app/blog`, `app/research` (papers are listed in `lib/research-papers.ts`) |
 
 ## Not on this system yet
