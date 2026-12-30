@@ -1,4 +1,5 @@
 import { BLOG_POSTS } from "@/lib/blog-posts";
+import { RESEARCH_PAPERS } from "@/lib/research-papers";
 import { LESSONS } from "@/lib/lessons";
 import { MetadataRoute } from "next";
 
@@ -25,6 +26,7 @@ const PAGES: Entry[] = [
   ["/csca", "weekly", 0.8],
   ["/try", "monthly", 0.8],
   ["/blog", "weekly", 0.7],
+  ["/research", "monthly", 0.7],
   ["/info/story", "monthly", 0.5],
   ["/contact", "monthly", 0.4],
   ["/privacy", "monthly", 0.2],
@@ -50,6 +52,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${BASE_URL}/blog/${slug}`,
       lastModified,
       changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+    ...RESEARCH_PAPERS.map((paper) => ({
+      url: `${BASE_URL}/research/${paper.slug}`,
+      lastModified: new Date(paper.isoDate),
+      changeFrequency: "yearly" as const,
       priority: 0.6,
     })),
   ];

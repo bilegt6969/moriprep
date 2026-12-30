@@ -94,6 +94,14 @@ export default function Menu({
         </NavigationMenu.Item>
 
         <NavigationMenu.Item>
+          <NavigationMenu.Link asChild>
+            <Link href="/research" className={linkClass}>
+              Research
+            </Link>
+          </NavigationMenu.Link>
+        </NavigationMenu.Item>
+
+        <NavigationMenu.Item>
           <NavigationMenu.Trigger
             className={cn(
               linkClass,
