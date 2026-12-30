@@ -1,5 +1,6 @@
 "use client";
 
+import { modernizeMathML } from "@/lib/dsat/mathml";
 import DOMPurify from "dompurify";
 import { useEffect, useState } from "react";
 
@@ -64,6 +65,10 @@ const MATHML_SVG_ATTRIBUTES = [
   "class",
   "src",
   "bevelled",
+  "open",
+  "close",
+  "separators",
+  "notation",
   "displaystyle",
   "xmlns",
   "xmlns:xlink",
@@ -123,13 +128,15 @@ export function SanitizedQuestionHtml({
   const [sanitizedHtml, setSanitizedHtml] = useState("");
 
   useEffect(() => {
-    setSanitizedHtml(
-      DOMPurify.sanitize(html, {
-        ADD_TAGS: MATHML_SVG_TAGS,
-        ADD_ATTR: MATHML_SVG_ATTRIBUTES,
-        RETURN_TRUSTED_TYPE: false,
-      }),
-    );
+    const fragment = DOMPurify.sanitize(html, {
+      ADD_TAGS: MATHML_SVG_TAGS,
+      ADD_ATTR: MATHML_SVG_ATTRIBUTES,
+      RETURN_DOM_FRAGMENT: true,
+    });
+    modernizeMathML(fragment);
+    const holder = document.createElement("div");
+    holder.append(fragment);
+    setSanitizedHtml(holder.innerHTML);
   }, [html]);
 
   return (

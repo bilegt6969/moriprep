@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeStreak, sortByNewest } from "./streak";
+import { computeLongestStreak, computeStreak, sortByNewest } from "./streak";
 
 const now = new Date(2026, 11, 6, 15, 0, 0);
 const day = (offset: number, hour = 10) =>
@@ -28,6 +28,15 @@ describe("computeStreak", () => {
   it("accepts Firestore-style timestamps and skips bad values", () => {
     const secs = { seconds: Math.floor(new Date(day(0)).getTime() / 1000) };
     expect(computeStreak([secs, "not a date", null, day(1)], now)).toBe(2);
+  });
+});
+
+describe("computeLongestStreak", () => {
+  it("finds the longest run, not the latest one", () => {
+    expect(computeLongestStreak([day(0), day(5), day(6), day(7), day(7)])).toBe(3);
+  });
+  it("is zero without answers", () => {
+    expect(computeLongestStreak([])).toBe(0);
   });
 });
 

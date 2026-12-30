@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 import { allSkills, domainSkills, domains } from "@/lib/dsat/domain-skills";
+import { useAuthUid } from "@/hooks/use-auth-uid";
 import { PRACTICE_CONFIG_KEY } from "@/lib/dsat/practice-session";
 
 interface RWPracticeConfigPopupProps {
@@ -87,6 +88,7 @@ export function RWPracticeConfigPopup({
     [],
   );
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const { uid } = useAuthUid();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [attemptFilter, setAttemptFilter] = useState<string>("all");
   const [filteredCount, setFilteredCount] = useState<number>(0);
@@ -504,7 +506,7 @@ export function RWPracticeConfigPopup({
       </Section>
 
       {/* History filters */}
-      <Section title="From your history" note="Needs sign-in">
+      <Section title="From your history" note={uid ? undefined : "Needs sign-in"}>
         <div className="space-y-3">
           <Seg
             label="Result"

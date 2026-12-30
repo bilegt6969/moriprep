@@ -1,3 +1,4 @@
+import { attemptMs } from "@/lib/dsat/progress-stats";
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
 import { computeStreak } from "@/lib/streak";
 import { allSkills, domainSkills } from "@/lib/dsat/domain-skills";
@@ -273,9 +274,9 @@ export async function GET(request: NextRequest) {
         const lastAttempt = progress.attempts[progress.attempts.length - 1];
         if (lastAttempt.isCorrect) {
           domainDetailedStats[domain].correct++;
-          domainDetailedStats[domain].correctTime += lastAttempt.timeSpent || 0;
+          domainDetailedStats[domain].correctTime += attemptMs(lastAttempt.timeSpent) ?? 0;
         }
-        domainDetailedStats[domain].totalTime += lastAttempt.timeSpent || 0;
+        domainDetailedStats[domain].totalTime += attemptMs(lastAttempt.timeSpent) ?? 0;
       }
 
       // Skill stats - normalize skill name to match official names
@@ -302,10 +303,10 @@ export async function GET(request: NextRequest) {
         if (lastAttempt.isCorrect) {
           skillDetailedStats[normalizedSkill].correct++;
           skillDetailedStats[normalizedSkill].correctTime +=
-            lastAttempt.timeSpent || 0;
+            attemptMs(lastAttempt.timeSpent) ?? 0;
         }
         skillDetailedStats[normalizedSkill].totalTime +=
-          lastAttempt.timeSpent || 0;
+          attemptMs(lastAttempt.timeSpent) ?? 0;
       }
     });
 
@@ -410,7 +411,7 @@ export async function GET(request: NextRequest) {
           if (!progress.attempts) return total;
           const attemptsTime = progress.attempts.reduce(
             (acc: number, attempt: any) => {
-              return acc + (attempt.timeSpent || 0);
+              return acc + (attemptMs(attempt.timeSpent) ?? 0);
             },
             0,
           );

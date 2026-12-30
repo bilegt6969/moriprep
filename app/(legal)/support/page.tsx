@@ -102,22 +102,27 @@ export default function Support() {
               Support Center
             </h1>
             <p style={{ fontSize: 16, color: "#666", margin: 0 }}>
-              Get help with orders, account issues, and general inquiries.
+              Get help with your account, your practice, and anything else.
             </p>
           </motion.div>
 
           <div style={contentStyle}>
             <Section variants={itemVariants} title="1. Contact Us">
               <p>
-                Our support team is available to assist you with any questions
-                or concerns. Reach out to us through:
+                Questions, problems or ideas? Reach out to us through:
               </p>
               <ul style={listStyle}>
                 <li>
-                  <strong>Email:</strong> bilegt6969@gmail.cpm
+                  <strong>Email:</strong>{" "}
+                  <a href="mailto:bilegt6969@gmail.com" style={linkStyle}>
+                    bilegt6969@gmail.com
+                  </a>
                 </li>
                 <li>
-                  <strong>Phone:</strong> +976 9019-5589
+                  <strong>Phone:</strong>{" "}
+                  <a href="tel:+97690195589" style={linkStyle}>
+                    +976 9019-5589
+                  </a>
                 </li>
                 <li>
                   <strong>Hours:</strong> Monday - Friday, 9:00 AM - 6:00 PM
@@ -127,134 +132,53 @@ export default function Support() {
             </Section>
 
             <Section variants={itemVariants} title="2. Common Issues">
-              <p>Find quick solutions to frequently encountered problems:</p>
               <ul style={listStyle}>
                 <li>
-                  <strong>Order Not Received:</strong> Track your order using
-                  the unique transaction code provided. If delivery is delayed
-                  beyond the estimated time, contact our logistics partner.
+                  <strong>Cannot sign in:</strong> Use “Forgot
+                  password?” on the{" "}
+                  <Link href="/sign-in" style={linkStyle}>
+                    sign-in page
+                  </Link>{" "}
+                  to reset your password. If that does not work, email us.
                 </li>
                 <li>
-                  <strong>Payment Issues:</strong> Ensure your bank transfer was
-                  successful. If you encounter errors, verify the transaction
-                  code and contact your bank.
+                  <strong>Mistake in a question:</strong> Press
+                  “Report” above the question and tell us what is
+                  wrong.
                 </li>
                 <li>
-                  <strong>Account Access:</strong> If you cannot log in, use the
-                  "Forgot Password" feature or contact support for account
-                  recovery.
-                </li>
-                <li>
-                  <strong>Item Quality:</strong> If an item does not match its
-                  description, initiate a dispute within 48 hours of delivery.
+                  <strong>Progress is missing:</strong> Answers are saved to
+                  your account only while you are signed in. Check that you are
+                  using the same account you practiced with.
                 </li>
               </ul>
             </Section>
 
-            <Section variants={itemVariants} title="3. Dispute Resolution">
+            <Section variants={itemVariants} title="3. Your Account and Data">
               <p>
-                If you have a dispute with a buyer or seller, follow these
-                steps:
+                You can change your name and email, download your data, or
+                delete your account from the{" "}
+                <Link href="/account" style={linkStyle}>
+                  Account page
+                </Link>
+                .
               </p>
-              <ul style={listStyle}>
-                <li>
-                  Contact the other party directly to resolve the issue
-                  amicably.
-                </li>
-                <li>
-                  If unresolved, submit a dispute request through our support
-                  channel with evidence (photos, messages, transaction details).
-                </li>
-                <li>
-                  Our team will review the case and mediate a fair resolution
-                  within 5-7 business days.
-                </li>
-              </ul>
             </Section>
 
-            <Section variants={itemVariants} title="4. Returns & Refunds">
+            <Section variants={itemVariants} title="4. FAQ">
               <p>
-                Returns and refunds are handled on a case-by-case basis. To
-                request a return:
-              </p>
-              <ul style={listStyle}>
-                <li>
-                  Ensure the item is in the same condition as received and
-                  initiate the request within 7 days of delivery.
-                </li>
-                <li>
-                  Provide proof of the issue (photos, videos) to support your
-                  claim.
-                </li>
-                <li>
-                  Refunds are processed via the original payment method once the
-                  return is approved and received.
-                </li>
-              </ul>
-            </Section>
-
-            <Section variants={itemVariants} title="5. FAQ">
-              <p>
-                <strong>Q: How long does delivery take?</strong>
+                <strong>Q: Is Mori Prep free?</strong>
                 <br />
-                A: Delivery typically takes 2-5 business days within
-                Ulaanbaatar, depending on the item and location.
+                A: Yes. Practice is free.
               </p>
               <p>
-                <strong>Q: Is my payment information secure?</strong>
+                <strong>Q: Is the estimated score an official SAT score?</strong>
                 <br />
-                A: Yes, we use secure bank transfers with unique transaction
-                codes. We never store your bank login details.
-              </p>
-              <p>
-                <strong>Q: Can I cancel an order?</strong>
-                <br />
-                A: Orders can be cancelled before the seller confirms shipment.
-                After confirmation, cancellation depends on the seller's policy.
+                A: No. It is a rough estimate from your answers, not an official
+                College Board score.
               </p>
             </Section>
           </div>
-
-          <motion.hr variants={itemVariants} style={dividerStyle} />
-
-          {/* Changelog Section */}
-          <motion.div variants={itemVariants}>
-            <h3
-              style={{
-                fontSize: 22,
-                fontWeight: 600,
-                letterSpacing: "-0.02em",
-                margin: "0 0 32px 0",
-                color: "#111",
-              }}
-            >
-              Changelog
-            </h3>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-              <ChangelogItem
-                version="v1.2.0"
-                date="May 30, 2026"
-                changes={[
-                  "Updated contact information and support hours.",
-                  "Added FAQ section for common inquiries.",
-                ]}
-              />
-              <ChangelogItem
-                version="v1.1.0"
-                date="February 15, 2025"
-                changes={[
-                  "Expanded dispute resolution process.",
-                  "Added returns and refunds policy.",
-                ]}
-              />
-              <ChangelogItem
-                version="v1.0.0"
-                date="July 10, 2024"
-                changes={["Initial publication of Support Center."]}
-              />
-            </div>
-          </motion.div>
         </motion.div>
       </div>
     </div>
@@ -301,45 +225,6 @@ function Section({
   );
 }
 
-function ChangelogItem({
-  version,
-  date,
-  changes,
-}: {
-  version: string;
-  date: string;
-  changes: string[];
-}) {
-  return (
-    <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-      <div style={{ width: 120, flexShrink: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: "#111" }}>
-          {version}
-        </div>
-        <div style={{ fontSize: 13, color: "#888", marginTop: 4 }}>{date}</div>
-      </div>
-
-      <div style={{ flex: 1, minWidth: 250 }}>
-        <ul style={{ ...listStyle, margin: 0 }}>
-          {changes.map((change, i) => (
-            <li
-              key={i}
-              style={{
-                marginBottom: 12,
-                color: "#555",
-                fontSize: 14,
-                lineHeight: 1.5,
-              }}
-            >
-              {change}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
 // Styles
 
 const cardStyle: React.CSSProperties = {
@@ -356,8 +241,7 @@ const listStyle: React.CSSProperties = {
   paddingLeft: 20,
 };
 
-const dividerStyle: React.CSSProperties = {
-  border: "none",
-  borderTop: "1px solid #f0f0f3",
-  margin: "56px 0",
+const linkStyle: React.CSSProperties = {
+  color: "#111",
+  textDecoration: "underline",
 };

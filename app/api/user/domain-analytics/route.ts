@@ -1,3 +1,4 @@
+import { attemptMs } from "@/lib/dsat/progress-stats";
 import { handleAuthError, verifyAuthToken } from "@/lib/auth-verification";
 import {
   collection,
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
       }
 
       attempts.forEach((attempt: any) => {
-        domainStats[domain].totalTime += attempt.timeSpent || 0;
+        domainStats[domain].totalTime += attemptMs(attempt.timeSpent) ?? 0;
         domainStats[domain].totalAttempts += 1;
         if (attempt.isCorrect) {
           domainStats[domain].correctAttempts += 1;
