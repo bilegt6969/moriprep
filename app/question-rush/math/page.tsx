@@ -36,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AnswerAction } from "@/components/dsat/question-rush/AnswerAction";
 import React, {
   Suspense,
   useCallback,
@@ -1461,6 +1462,29 @@ function MathPracticeContent() {
                             borderClass = "border-gray-300 bg-gray-50/40";
                           }
 
+                          // One button per answer: Check, then Next, or
+                          // Explain after a miss.
+                          const action = isRightAnswerShown
+                            ? currentQuestionIndex < questionsData.length - 1 && {
+                                label: "Next",
+                                tone: "right" as const,
+                                run: goToNext,
+                              }
+                            : isWrongSelected
+                              ? {
+                                  label: "Explain",
+                                  tone: "dark" as const,
+                                  run: () => setShowExplanation(true),
+                                }
+                              : isHighlighted &&
+                                !isLocked &&
+                                !showExplanation &&
+                                !isPreviouslyWrong && {
+                                  label: "Check",
+                                  tone: "check" as const,
+                                  run: handleAnswerSubmit,
+                                };
+
                           return (
                             <div
                               key={key}
@@ -1513,31 +1537,13 @@ function MathPracticeContent() {
                                 </span>
                               )}
 
-                              {isHighlighted &&
-                                !isLocked &&
-                                !showExplanation &&
-                                !isPreviouslyWrong && (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleAnswerSubmit();
-                                    }}
-                                    className="flex items-center justify-center px-4 py-2 shrink-0 bg-sky-500 hover:bg-sky-600 border-2 border-sky-600 rounded-full transition-colors ml-2 text-white text-sm font-semibold"
-                                  >
-                                    Check
-                                  </button>
-                                )}
-
-                              {isWrongSelected && (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setShowExplanation(true);
-                                  }}
-                                  className="flex items-center justify-center px-4 py-2 shrink-0 bg-black hover:bg-gray-800 rounded-full transition-colors ml-2 text-white text-sm font-semibold"
-                                >
-                                  Explain
-                                </button>
+                              {action && (
+                                <AnswerAction
+                                  label={action.label}
+                                  labels={["Check", "Explain", "Next"]}
+                                  tone={action.tone}
+                                  onAction={action.run}
+                                />
                               )}
 
                               {isCrossOutMode && !isLocked && (

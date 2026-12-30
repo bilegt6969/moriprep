@@ -13,40 +13,119 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { LessonsScreen, PerformanceScreen, PracticeScreen } from "./ShowcaseVisuals";
 import "./showcase.css";
 import { Eyebrow } from "./ui";
 
-const STEP_MS = 4600;
+/** One beat of a demo: tap a control (`data-tap`), sweep across text, or wait. */
+type Step = string | { sweep: string } | number;
+
+/** Tells a phone to show a feature as if it had just been demonstrated.
+ *  -1 is the opening screen, which is also where the loop ends. */
+export type Jump = { to: number };
+
+const HOLD_MS = 1500;
 
 /**
- * Plays through the features on its own while on screen, waits while the
- * pointer or keyboard focus is inside, and hands control to the visitor for
- * good the moment they pick or touch something.
+ * Plays the features one after another while on screen. A finger taps the
+ * phone's own buttons, so every change has a visible cause and the loop
+ * undoes itself instead of cutting back. It waits while the pointer or
+ * keyboard focus is inside, and hands control to the visitor for good the
+ * moment they pick or touch something.
  */
-function useFeatures(count: number) {
+function useFeatures(scripts: Step[][]) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-25% 0px" });
   const reduce = !!useReducedMotion();
+  const stage = useRef<HTMLDivElement>(null);
+  const finger = useRef<HTMLSpanElement>(null);
+  const at = useRef(0);
   const [active, setActive] = useState(0);
+  const [jump, setJump] = useState<Jump>({ to: 0 });
   const [auto, setAuto] = useState(true);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const playing = auto && inView && !reduce && !hover && !focus;
 
   useEffect(() => {
-    if (!playing) return;
-    const t = window.setTimeout(() => setActive((a) => (a + 1) % count), STEP_MS);
-    return () => window.clearTimeout(t);
-  }, [playing, active, count]);
+    const dot = finger.current;
+    if (!playing || !dot) return;
+    let timer = 0;
+    // Clearing the timer leaves the script waiting forever, which ends it.
+    const wait = (ms: number) =>
+      new Promise<void>((done) => {
+        timer = window.setTimeout(done, ms);
+      });
+
+    const find = (name: string) =>
+      [...(stage.current?.querySelectorAll<HTMLElement>(`[data-tap="${name}"]`) ?? [])].find(
+        (el) => !el.closest("[inert]"),
+      );
+    const move = async (x: number, y: number, ms: number) => {
+      const screen = dot.parentElement!;
+      const box = screen.getBoundingClientRect();
+      const scale = box.width / screen.offsetWidth; // the phone shrinks on small screens
+      dot.style.transitionDuration = `${ms}ms, 200ms, 150ms`;
+      dot.style.translate = `${(x - box.left) / scale}px ${(y - box.top) / scale}px`;
+      dot.dataset.on = "";
+      await wait(ms);
+    };
+    const run = async (step: Step) => {
+      if (typeof step === "number") return wait(step);
+      const el = find(typeof step === "string" ? step : step.sweep);
+      if (!el) return;
+      if (typeof step === "string") {
+        const r = el.getBoundingClientRect();
+        await move(r.left + r.width / 2, r.top + r.height / 2, 620);
+        dot.dataset.down = "";
+        await wait(150);
+        (el.querySelector("button") ?? el).click();
+        await wait(170);
+      } else {
+        const lines = [...el.getClientRects()];
+        await move(lines[0]!.left, lines[0]!.top + lines[0]!.height / 2, 620);
+        dot.dataset.down = "";
+        await wait(120);
+        el.click();
+        for (const [i, r] of lines.entries()) {
+          if (i) await move(r.left, r.top + r.height / 2, 0);
+          await move(r.right, r.top + r.height / 2, 700 / lines.length);
+        }
+      }
+      delete dot.dataset.down;
+      await wait(420);
+    };
+
+    void (async () => {
+      // Whatever was half done, start again from the end of the last feature.
+      setJump({ to: at.current - 1 });
+      await wait(700);
+      for (;;) {
+        setActive(at.current);
+        for (const step of scripts[at.current]!) await run(step);
+        delete dot.dataset.on;
+        await wait(HOLD_MS);
+        at.current = (at.current + 1) % scripts.length;
+      }
+    })();
+    return () => {
+      window.clearTimeout(timer);
+      delete dot.dataset.on;
+      delete dot.dataset.down;
+    };
+  }, [playing, scripts]);
 
   return {
     ref,
+    stage,
+    finger,
     active,
+    jump,
     playing,
     select: (i: number) => {
       setActive(i);
+      setJump({ to: i });
       setAuto(false);
     },
     stop: () => setAuto(false),
@@ -60,7 +139,15 @@ function useFeatures(count: number) {
 }
 
 /** A phone drawn in CSS, cropped by the bottom of its tile. */
-function Phone({ label, children }: { label: string; children: ReactNode }) {
+function Phone({
+  label,
+  finger,
+  children,
+}: {
+  label: string;
+  finger: Ref<HTMLSpanElement>;
+  children: ReactNode;
+}) {
   return (
     <div className="sc-phone" role="group" aria-label={label}>
       <div className="sc-phone__screen">
@@ -79,6 +166,7 @@ function Phone({ label, children }: { label: string; children: ReactNode }) {
           </svg>
         </div>
         {children}
+        <span ref={finger} className="sc-finger" aria-hidden="true" />
       </div>
     </div>
   );
@@ -93,6 +181,7 @@ function Showcase({
   title,
   lede,
   features,
+  scripts,
   demo,
   screen,
   link,
@@ -104,12 +193,14 @@ function Showcase({
   title: ReactNode;
   lede: string;
   features: Feature[];
+  /** What the finger does for each feature, in the same order. */
+  scripts: Step[][];
   demo: string;
-  screen: (active: number, playing: boolean) => ReactNode;
+  screen: (jump: Jump, playing: boolean) => ReactNode;
   link: { href: string; title: string; sub: string; art: string };
   flip?: boolean;
 }) {
-  const f = useFeatures(features.length);
+  const f = useFeatures(scripts);
   return (
     <section
       className="lp-container"
@@ -123,9 +214,14 @@ function Showcase({
             className="sc-tile"
             role="tabpanel"
             aria-labelledby={`${id}-tab-${f.active}`}
+            ref={f.stage}
             onPointerDown={f.stop}
+            // The demo's own taps are not trusted events; a visitor's are.
+            onClickCapture={(e) => e.nativeEvent.isTrusted && f.stop()}
           >
-            <Phone label={demo}>{screen(f.active, f.playing)}</Phone>
+            <Phone label={demo} finger={f.finger}>
+              {screen(f.jump, f.playing)}
+            </Phone>
           </div>
           <div>
             <Eyebrow color={color}>{eyebrow}</Eyebrow>
@@ -185,6 +281,23 @@ const SKILLS = Object.values(SKILL_MAP)
   .flat()
   .reduce((n, d) => n + d.skills.length, 0);
 
+// Each script starts where the one before it ended, and the last one ends on
+// the opening screen.
+const PRACTICE: Step[][] = [
+  [{ sweep: "mark" }],
+  ["cross", "cross-A", "cross-C"],
+  ["choice-B", "check"],
+  ["explain"],
+  ["next", "calculator", 900],
+  ["clock", 1600, "clock", "back"],
+];
+const LEARN: Step[][] = [
+  ["semicolon"],
+  ["skills", "domain"],
+  ["resources", 1600, "skills", "lesson"],
+];
+const REVIEW: Step[][] = [[600], ["domain"], ["time", 1800, "accuracy"]];
+
 /** Three product rows: practice, lessons, analytics. Every line here
  *  describes something the site does today; keep it that way. */
 export function Showcases() {
@@ -211,7 +324,8 @@ export function Showcases() {
           { label: "Hide the timer", icon: Timer },
         ]}
         demo="Practice question you can try"
-        screen={(i, playing) => <PracticeScreen index={i} playing={playing} />}
+        scripts={PRACTICE}
+        screen={(jump, playing) => <PracticeScreen jump={jump} playing={playing} />}
         link={{
           href: "/question-rush",
           title: "Answer your first question",
@@ -238,7 +352,8 @@ export function Showcases() {
           { label: "Folders to download" },
         ]}
         demo="Lesson you can try"
-        screen={(i) => <LessonsScreen index={i} />}
+        scripts={LEARN}
+        screen={(jump, playing) => <LessonsScreen jump={jump} playing={playing} />}
         link={{
           href: "/lessons",
           title: "Browse the lessons",
@@ -264,7 +379,8 @@ export function Showcases() {
           { label: "Time per question" },
         ]}
         demo="Analytics with example numbers"
-        screen={(i) => <PerformanceScreen index={i} />}
+        scripts={REVIEW}
+        screen={(jump) => <PerformanceScreen jump={jump} />}
         link={{
           href: "/analytics",
           title: "See your analytics",

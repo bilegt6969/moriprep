@@ -1,8 +1,10 @@
 "use client";
 
+import { AnswerAction } from "@/components/dsat/question-rush/AnswerAction";
 import { displayDomain, LESSONS, SKILL_MAP } from "@/lib/lessons";
-import { Bookmark, Check, ChevronDown, ChevronLeft, Clock, X } from "lucide-react";
+import { Bookmark, Calculator, Check, ChevronDown, ChevronLeft, Clock, X } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { Jump } from "./Showcases";
 
 /* Screens for the phones on the landing page. Three habits, all from Family:
    anything that stays on screen stays put, new things unfold from where they
@@ -14,6 +16,27 @@ function Unfold({ open, children }: { open: boolean; children: ReactNode }) {
     <div className="sc-unfold" data-open={open || undefined} inert={!open}>
       <div>{children}</div>
     </div>
+  );
+}
+
+/** Text that only needs to look like text. */
+function Lines({ widths }: { widths: number[] }) {
+  return (
+    <span className="sc-lines" aria-hidden="true">
+      {widths.map((w) => (
+        <i key={w} style={{ width: `${w}%` }} />
+      ))}
+    </span>
+  );
+}
+
+/** Back to the skill list. */
+function Back({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className="sc-back" data-tap="skills" onClick={onClick}>
+      <ChevronLeft size={18} strokeWidth={2.3} aria-hidden="true" />
+      {children}
+    </button>
   );
 }
 
@@ -33,14 +56,14 @@ type Item = {
 const READING: Item = {
   prompt: "What is the main idea of the text?",
   choices: [
-    "City bees fly farther.",
-    "Steady blooms feed hives.",
-    "Rural hives are shrinking.",
-    "Gardens keep pests away.",
+    "Bees fly farther.",
+    "Blooms feed bees.",
+    "Hives are shrinking.",
+    "Gardens stop pests.",
   ],
   answer: 1,
   out: [0, 2],
-  why: "The gardens bloom one after another, so the bees always have nectar. That steady supply is what the whole text is about.",
+  why: "The blooms take turns, so the bees never run out of nectar.",
 };
 const MATH: Item = {
   prompt: "What is the minimum value of f?",
@@ -89,41 +112,48 @@ function Graph({ shown }: { shown: boolean }) {
   );
 }
 
+type State = {
+  saved: boolean;
+  crossing: boolean;
+  out: number[];
+  picked: number | null;
+  checked: boolean;
+  why: boolean;
+};
+const FRESH: State = { saved: false, crossing: false, out: [], picked: null, checked: false, why: false };
+
+/** The question as it stands right after a feature has been shown. */
+function stateAfter(feature: number): State {
+  if (feature === CROSS) return { ...FRESH, crossing: true, out: READING.out };
+  if (feature === CHECK || feature === WHY)
+    return { ...FRESH, crossing: true, out: READING.out, picked: READING.answer, checked: true, why: feature === WHY };
+  return FRESH;
+}
+
 function Question({
   item,
   n,
-  feature,
+  state,
+  set,
+  onNext,
   active,
   grid,
+  live,
   children,
 }: {
   item: Item;
   n: number;
-  feature: number;
+  state: State;
+  set: (change: Partial<State>) => void;
+  onNext: () => void;
   active: boolean;
   /** Short answers sit two by two. */
   grid?: boolean;
+  /** Announce results. Off while the demo plays by itself. */
+  live: boolean;
   children: ReactNode;
 }) {
-  const [saved, setSaved] = useState(false);
-  const [crossing, setCrossing] = useState(false);
-  const [out, setOut] = useState<number[]>([]);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
-  const [why, setWhy] = useState(false);
-
-  // Each feature sets the question to the moment it describes; from there the
-  // visitor can carry on by hand.
-  useEffect(() => {
-    const answered = feature === CHECK || feature === WHY;
-    setSaved(false);
-    setCrossing(feature === CROSS);
-    setOut(feature === CROSS ? item.out : []);
-    setPicked(answered ? item.answer : null);
-    setChecked(answered);
-    setWhy(feature === WHY);
-  }, [feature, item]);
-
+  const { saved, crossing, out, picked, checked, why } = state;
   const right = checked && picked === item.answer;
   return (
     <div className="sc-q" data-active={active || undefined} data-grid={grid || undefined} inert={!active}>
@@ -135,15 +165,21 @@ function Question({
           className="sc-tools__save"
           aria-label="Mark for Review"
           aria-pressed={saved}
-          onClick={() => setSaved(!saved)}
+          onClick={() => set({ saved: !saved })}
         >
           <Bookmark size={16} strokeWidth={2.4} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
         </button>
-        <span role="status" className="sc-result" data-right={right || undefined}>
+        <span role={live ? "status" : undefined} className="sc-result" data-right={right || undefined}>
           {checked ? (right ? "Correct" : "Not quite") : ""}
         </span>
         {checked ? (
-          <button type="button" className="sc-tools__why" aria-expanded={why} onClick={() => setWhy(!why)}>
+          <button
+            type="button"
+            className="sc-tools__why"
+            data-tap="explain"
+            aria-expanded={why}
+            onClick={() => set({ why: !why })}
+          >
             {why ? "Hide" : "Explain"}
           </button>
         ) : (
@@ -151,9 +187,10 @@ function Question({
             type="button"
             className="sc-cross"
             data-tool
+            data-tap="cross"
             aria-label="Cross out answers"
             aria-pressed={crossing}
-            onClick={() => setCrossing(!crossing)}
+            onClick={() => set({ crossing: !crossing })}
           >
             S
           </button>
@@ -162,52 +199,56 @@ function Question({
       <p className="sc-prompt">{item.prompt}</p>
       <ul className="sc-choices">
         {item.choices.map((c, i) => {
+          const letter = "ABCD"[i]!;
           const gone = out.includes(i);
           const mine = picked === i;
-          const state = mine ? (checked ? (right ? "right" : "wrong") : "picked") : gone ? "out" : "idle";
+          const status = mine ? (checked ? (right ? "right" : "wrong") : "picked") : gone ? "out" : "idle";
           return (
             <li key={c}>
               {/* Reading the explanation folds away every answer but yours. */}
               <Unfold open={!why || mine}>
-                <div className="sc-choice" data-state={state}>
+                <div className="sc-choice" data-state={status}>
                   <button
                     type="button"
                     className="sc-choice__main"
+                    data-tap={`choice-${letter}`}
                     aria-pressed={mine}
                     disabled={right}
-                    onClick={() => {
-                      setPicked(i);
-                      setChecked(false);
-                      setWhy(false);
-                      setOut(out.filter((x) => x !== i));
-                    }}
+                    onClick={() => set({ picked: i, checked: false, why: false, out: out.filter((x) => x !== i) })}
                   >
                     <span className="sc-choice__letter" aria-hidden="true">
-                      {state === "right" ? (
+                      {status === "right" ? (
                         <Check size={14} strokeWidth={3.2} />
-                      ) : state === "wrong" ? (
+                      ) : status === "wrong" ? (
                         <X size={14} strokeWidth={3.2} />
                       ) : (
-                        "ABCD"[i]
+                        letter
                       )}
                     </span>
                     <span className="sc-choice__text">{c}</span>
                   </button>
-                  {state === "picked" ? (
-                    <button type="button" className="sc-choice__check" onClick={() => setChecked(true)}>
-                      Check
-                    </button>
+                  {status === "picked" || status === "right" ? (
+                    // The same button as in practice: Check becomes Next.
+                    <span className="sc-choice__action" data-tap={right ? "next" : "check"}>
+                      <AnswerAction
+                        label={right ? "Next" : "Check"}
+                        labels={["Check", "Next"]}
+                        tone={right ? "right" : "check"}
+                        onAction={() => (right ? onNext() : set({ checked: true }))}
+                      />
+                    </span>
                   ) : (
                     crossing &&
                     !checked && (
                       <button
                         type="button"
                         className="sc-cross"
-                        aria-label={`${gone ? "Restore" : "Cross out"} choice ${"ABCD"[i]}`}
+                        data-tap={`cross-${letter}`}
+                        aria-label={`${gone ? "Restore" : "Cross out"} choice ${letter}`}
                         aria-pressed={gone}
-                        onClick={() => setOut(gone ? out.filter((x) => x !== i) : [...out, i])}
+                        onClick={() => set({ out: gone ? out.filter((x) => x !== i) : [...out, i] })}
                       >
-                        {"ABCD"[i]}
+                        {letter}
                       </button>
                     )
                   )}
@@ -227,26 +268,72 @@ function Question({
   );
 }
 
-export function PracticeScreen({ index, playing }: { index: number; playing: boolean }) {
+export function PracticeScreen({ jump, playing }: { jump: Jump; playing: boolean }) {
   const [seconds, setSeconds] = useState(31 * 60 + 42);
   const [hidden, setHidden] = useState(false);
-  const math = index === DESMOS;
+  const [math, setMath] = useState(false);
+  const [graph, setGraph] = useState(false);
+  const [mark, setMark] = useState(true);
+  const [reading, setReading] = useState(FRESH);
+  const [algebra, setAlgebra] = useState(FRESH);
 
-  useEffect(() => setHidden(index === TIMER), [index]);
+  useEffect(() => {
+    const { to } = jump;
+    setHidden(to === TIMER);
+    setMath(to >= DESMOS);
+    setGraph(to >= DESMOS);
+    setMark(to >= MARK);
+    setReading(stateAfter(to));
+    setAlgebra(FRESH);
+  }, [jump]);
+
   useEffect(() => {
     if (!playing) return;
     const t = window.setInterval(() => setSeconds((v) => (v > 0 ? v - 1 : 32 * 60)), 1000);
     return () => window.clearInterval(t);
   }, [playing]);
 
+  // Going between the two questions leaves a clean one behind.
+  const openMath = () => {
+    setGraph(false);
+    setAlgebra(FRESH);
+    setMath(true);
+  };
+  const openReading = () => {
+    setMark(false);
+    setReading(FRESH);
+    setMath(false);
+  };
+
   return (
     <>
       <div className="sc-bar">
-        <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+        <button
+          type="button"
+          className="sc-icon"
+          data-tap="back"
+          aria-label={math ? "Previous question" : "Start this question again"}
+          onClick={openReading}
+        >
+          <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+        </button>
         <p>{math ? "Math" : "Reading and Writing"}</p>
+        {math && (
+          <button
+            type="button"
+            className="sc-icon sc-bar__calc"
+            data-tap="calculator"
+            aria-label="Calculator"
+            aria-pressed={graph}
+            onClick={() => setGraph(!graph)}
+          >
+            <Calculator size={18} strokeWidth={2.1} aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           className="sc-clock"
+          data-tap="clock"
           aria-label={hidden ? "Show the time" : "Hide the time"}
           onClick={() => setHidden(!hidden)}
         >
@@ -259,17 +346,35 @@ export function PracticeScreen({ index, playing }: { index: number; playing: boo
         </button>
       </div>
       <div className="sc-stack">
-        <Question item={READING} n={7} feature={index} active={!math}>
+        <Question
+          item={READING}
+          n={7}
+          state={reading}
+          set={(change) => setReading((s) => ({ ...s, ...change }))}
+          onNext={openMath}
+          active={!math}
+          live={!playing}
+        >
           <p className="sc-passage">
-            City gardens in Ulaanbaatar{" "}
-            <span className="sc-mark" data-on={(index >= MARK && index <= WHY) || undefined}>
-              bloom one after another all summer
+            City gardens{" "}
+            <span className="sc-mark" data-tap="mark" data-on={mark || undefined} onClick={() => setMark(!mark)}>
+              bloom in turn all summer
             </span>
-            , so rooftop bees never run short of nectar.
+            , so bees always have nectar.
           </p>
+          <Lines widths={[100, 62]} />
         </Question>
-        <Question item={MATH} n={12} feature={index} active={math} grid>
-          <Graph shown={math} />
+        <Question
+          item={MATH}
+          n={8}
+          state={algebra}
+          set={(change) => setAlgebra((s) => ({ ...s, ...change }))}
+          onNext={openReading}
+          active={math}
+          live={!playing}
+          grid
+        >
+          <Graph shown={graph} />
         </Question>
       </div>
     </>
@@ -288,17 +393,26 @@ const JOINS = [
   { mark: ";", name: "Semicolon", ok: true, note: "Both sides can stand alone, so a semicolon can join them." },
 ];
 
-function LessonPanel() {
-  const [pick, setPick] = useState(1);
+function LessonPanel({
+  pick,
+  setPick,
+  onSkills,
+  live,
+}: {
+  pick: number;
+  setPick: (i: number) => void;
+  onSkills: () => void;
+  live: boolean;
+}) {
   const join = JOINS[pick]!;
   return (
     <>
+      <Back onClick={onSkills}>Skills</Back>
       <div className="sc-steps" role="img" aria-label={`Part ${PART + 1} of ${LESSON.parts.length}`}>
         {LESSON.parts.map((p, i) => (
           <i key={p.id} data-on={i <= PART || undefined} />
         ))}
       </div>
-      <p className="sc-kicker">{LESSON.title}</p>
       <h3 className="sc-h">{LESSON.parts[PART]!.label}</h3>
       <p className="sc-sentence">
         The bus was late
@@ -306,12 +420,18 @@ function LessonPanel() {
       </p>
       <div className="sc-picks" role="group" aria-label="Punctuation">
         {JOINS.map((j, i) => (
-          <button key={j.name} type="button" aria-pressed={i === pick} onClick={() => setPick(i)}>
+          <button
+            key={j.name}
+            type="button"
+            data-tap={j.name.toLowerCase()}
+            aria-pressed={i === pick}
+            onClick={() => setPick(i)}
+          >
             {j.name}
           </button>
         ))}
       </div>
-      <p className="sc-note" data-ok={join.ok || undefined} role="status">
+      <p className="sc-note" data-ok={join.ok || undefined} role={live ? "status" : undefined}>
         {join.ok ? (
           <Check size={17} strokeWidth={3} aria-hidden="true" />
         ) : (
@@ -323,22 +443,75 @@ function LessonPanel() {
   );
 }
 
-function SkillsPanel() {
+// The domain the first lesson belongs to.
+const LESSON_DOMAIN = SKILL_MAP.rw.findIndex((d) => d.skills.includes("Boundaries"));
+
+function SkillsPanel({
+  open,
+  setOpen,
+  onLesson,
+  onResources,
+}: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  onLesson: () => void;
+  onResources: () => void;
+}) {
   return (
     <>
-      <h3 className="sc-h">Skills</h3>
+      <div className="sc-report__head">
+        <h3 className="sc-h">Skills</h3>
+        <button type="button" className="sc-textlink" data-tap="resources" onClick={onResources}>
+          Resources
+        </button>
+      </div>
       <ul className="sc-list">
-        {[...SKILL_MAP.rw, ...SKILL_MAP.math].map(({ domain, skills }, i) => (
-          <li key={domain}>
-            <span className="sc-dot" data-math={i > 3 || undefined}>
-              {skills.length}
-            </span>
-            <span className="sc-list__name">
-              {displayDomain(domain)}
-              <small>{skills[0]}</small>
-            </span>
-          </li>
-        ))}
+        {[...SKILL_MAP.rw, ...SKILL_MAP.math].map(({ domain, skills }, i) => {
+          const row = (
+            <>
+              <span className="sc-dot" data-math={i > 3 || undefined}>
+                {skills.length}
+              </span>
+              <span className="sc-list__name">{displayDomain(domain)}</span>
+            </>
+          );
+          if (i !== LESSON_DOMAIN)
+            return (
+              <li key={domain}>
+                <div className="sc-list__row">{row}</div>
+              </li>
+            );
+          return (
+            <li key={domain}>
+              <button
+                type="button"
+                className="sc-list__row"
+                data-tap="domain"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+              >
+                {row}
+                <ChevronDown className="sc-chevron" data-open={open || undefined} size={17} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+              <Unfold open={open}>
+                <ul className="sc-skills">
+                  {skills.map((name) => (
+                    <li key={name}>
+                      <span>{name}</span>
+                      {name === "Boundaries" ? (
+                        <button type="button" className="sc-textlink" data-tap="lesson" onClick={onLesson}>
+                          Lesson
+                        </button>
+                      ) : (
+                        <span className="sc-textlink">Practice</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Unfold>
+            </li>
+          );
+        })}
       </ul>
     </>
   );
@@ -350,10 +523,11 @@ const FOLDERS = [
   { title: "Application process", sub: "College applications", tint: "#2fae66" },
 ];
 
-function FoldersPanel() {
+function FoldersPanel({ onSkills }: { onSkills: () => void }) {
   return (
     <>
-      <h3 className="sc-h">Downloads</h3>
+      <Back onClick={onSkills}>Skills</Back>
+      <h3 className="sc-h">Resources</h3>
       <ul className="sc-folders">
         {FOLDERS.map((f) => (
           <li key={f.title} style={{ "--tint": f.tint } as CSSProperties}>
@@ -373,18 +547,55 @@ function FoldersPanel() {
   );
 }
 
-export function LessonsScreen({ index }: { index: number }) {
+type View = "lesson" | "skills" | "folders";
+
+export function LessonsScreen({ jump, playing }: { jump: Jump; playing: boolean }) {
+  const [view, setView] = useState<View>("lesson");
+  const [pick, setPick] = useState(1);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setView(jump.to === 1 ? "skills" : jump.to === 2 ? "folders" : "lesson");
+    setPick(jump.to < 0 ? 0 : 1);
+    setOpen(jump.to === 1);
+  }, [jump]);
+
+  const panels: Record<View, ReactNode> = {
+    skills: (
+      <SkillsPanel
+        open={open}
+        setOpen={setOpen}
+        onLesson={() => {
+          setPick(0);
+          setView("lesson");
+        }}
+        onResources={() => setView("folders")}
+      />
+    ),
+    lesson: (
+      <LessonPanel
+        pick={pick}
+        setPick={setPick}
+        live={!playing}
+        onSkills={() => {
+          setOpen(false);
+          setView("skills");
+        }}
+      />
+    ),
+    folders: <FoldersPanel onSkills={() => setView("skills")} />,
+  };
   return (
     <div className="sc-stack">
-      {[<LessonPanel key="l" />, <SkillsPanel key="s" />, <FoldersPanel key="f" />].map((panel, i) => (
+      {(Object.keys(panels) as View[]).map((name) => (
         <div
-          key={i}
+          key={name}
           className="sc-panel"
-          // Earlier screens wait on the left, later ones on the right.
-          data-at={i === index ? "here" : i < index ? "left" : "right"}
-          inert={i !== index}
+          // The skill list is home, on the left; what it opens comes from the right.
+          data-at={name === view ? "here" : name === "skills" ? "left" : "right"}
+          inert={name !== view}
         >
-          {panel}
+          {panels[name]}
         </div>
       ))}
     </div>
@@ -396,44 +607,60 @@ export function LessonsScreen({ index }: { index: number }) {
 /* ========================================================================== */
 
 const DOMAINS = [
-  { name: "Information and Ideas", total: 64, accuracy: 72, avg: 74, right: 68 },
-  { name: "Craft and Structure", total: 58, accuracy: 59, avg: 81, right: 70 },
-  { name: "Expression of Ideas", total: 41, accuracy: 81, avg: 57, right: 55 },
-  { name: "Standard English Conventions", total: 52, accuracy: 69, avg: 49, right: 46 },
-  { name: "Algebra", total: 73, accuracy: 84, avg: 68, right: 62 },
-  { name: "Advanced Math", total: 47, accuracy: 63, avg: 104, right: 91 },
-  { name: "Problem-Solving and Data Analysis", total: 39, accuracy: 76, avg: 88, right: 82 },
+  { name: "Information and Ideas", accuracy: 72, avg: 74 },
+  { name: "Craft and Structure", accuracy: 59, avg: 81 },
+  { name: "Expression of Ideas", accuracy: 81, avg: 57 },
+  { name: "Standard English Conventions", accuracy: 69, avg: 49 },
+  { name: "Algebra", accuracy: 84, avg: 68 },
+  { name: "Advanced Math", accuracy: 63, avg: 104 },
+  { name: "Problem-Solving and Data Analysis", accuracy: 76, avg: 88 },
 ];
 
-// The three skills of Craft and Structure: 24 + 19 + 15 = 58 questions,
-// 18 + 9 + 7 = 34 right, which is the domain's 59%.
+// Craft and Structure: 18 of 24, 9 of 19 and 7 of 15 right, 34 of 58 in all,
+// which is the domain's 59%.
 const SKILLS = [
-  { name: "Words in Context", total: 24, accuracy: 75 },
-  { name: "Text Structure and Purpose", total: 19, accuracy: 47 },
-  { name: "Cross-Text Connections", total: 15, accuracy: 47 },
+  { name: "Words in Context", accuracy: 75 },
+  { name: "Text Structure and Purpose", accuracy: 47 },
+  { name: "Cross-Text Connections", accuracy: 47 },
 ];
 const OPEN = 1; // Craft and Structure
 const LOW = 65;
 
-export function PerformanceScreen({ index }: { index: number }) {
+export function PerformanceScreen({ jump }: { jump: Jump }) {
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(index === 1), [index]);
-  const time = index === 2;
+  const [time, setTime] = useState(false);
+  useEffect(() => {
+    setOpen(jump.to === 1);
+    setTime(jump.to === 2);
+  }, [jump]);
   return (
     <div className="sc-report">
       <div className="sc-report__head">
         <h3 className="sc-h">Analytics</h3>
         <small>Example numbers</small>
       </div>
+      <div className="sc-switch" role="group" aria-label="Show">
+        {[false, true].map((t) => (
+          <button
+            key={String(t)}
+            type="button"
+            data-tap={t ? "time" : "accuracy"}
+            aria-pressed={time === t}
+            onClick={() => {
+              setTime(t);
+              setOpen(false);
+            }}
+          >
+            {t ? "Time" : "Accuracy"}
+          </button>
+        ))}
+      </div>
       <ul className="sc-list">
         {DOMAINS.map((d, i) => {
           const low = d.accuracy < LOW && !time;
           const row = (
             <>
-              <span className="sc-list__name">
-                {d.name}
-                <small>{time ? `${d.right}s when right` : `${d.total} questions`}</small>
-              </span>
+              <span className="sc-list__name">{d.name}</span>
               {i === OPEN && !time && (
                 <ChevronDown className="sc-chevron" data-open={open || undefined} size={17} strokeWidth={2.4} aria-hidden="true" />
               )}
@@ -445,7 +672,13 @@ export function PerformanceScreen({ index }: { index: number }) {
           return (
             <li key={d.name} data-stacked>
               {i === OPEN && !time ? (
-                <button type="button" className="sc-list__row" aria-expanded={open} onClick={() => setOpen(!open)}>
+                <button
+                  type="button"
+                  className="sc-list__row"
+                  data-tap="domain"
+                  aria-expanded={open}
+                  onClick={() => setOpen(!open)}
+                >
                   {row}
                 </button>
               ) : (

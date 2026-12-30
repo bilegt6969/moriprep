@@ -535,6 +535,13 @@ export function MixedSession({ config }: { config: MixedSessionConfig }) {
   const textClass =
     "text-[17px] sm:text-[19px] font-serif text-[#1C1C1E] leading-relaxed";
 
+  const nextLabel = isLast ? (reviewing ? "Summary" : "See results") : "Next";
+  const moveOn = () => {
+    if (!reviewing) next();
+    else if (isLast) setReviewing(false);
+    else goTo(index + 1);
+  };
+
   return (
     <SessionFrame
       title={title}
@@ -568,12 +575,8 @@ export function MixedSession({ config }: { config: MixedSessionConfig }) {
       onNavigate={goTo}
       onPrevious={() => goTo(index - 1)}
       previousDisabled={index === 0}
-      onNext={() => {
-        if (!reviewing) next();
-        else if (isLast) setReviewing(false);
-        else goTo(index + 1);
-      }}
-      nextLabel={isLast ? (reviewing ? "Summary" : "See results") : "Next"}
+      onNext={moveOn}
+      nextLabel={nextLabel}
       nextDisabled={!currentResult}
     >
       <div key={keyOf(current)}>
@@ -634,6 +637,8 @@ export function MixedSession({ config }: { config: MixedSessionConfig }) {
             revealCorrectAnswer={!!currentResult}
             onAnswerHighlight={setSelected}
             onAnswerSubmit={() => void submit()}
+            onNext={moveOn}
+            nextLabel={nextLabel}
             onToggleElimination={(event, key) => {
               event.stopPropagation();
               setEliminated((old) => {
