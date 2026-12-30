@@ -6,6 +6,7 @@ import {
   hashCode,
   newCode,
   normalizeEmail,
+  usesGoogleOnly,
   sendCodeEmail,
 } from "@/lib/email-code";
 import { rateLimit } from "@/lib/rate-limit";
@@ -14,6 +15,11 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
 
+/**
+ * A whole class can share one school address, so this only stops scripts.
+ * MAX_SENDS_PER_WINDOW protects each inbox.
+ */
+const MAX_SENDS_PER_IP = 60;
 const MAX_SENDS_PER_WINDOW = 5;
 const SEND_WINDOW_MS = 60 * 60 * 1000;
 
@@ -27,7 +33,7 @@ const SEND_WINDOW_MS = 60 * 60 * 1000;
 export async function POST(request: NextRequest) {
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`email-code-send:${ip}`, 10, 10 * 60_000).ok) {
+  if (!rateLimit(`email-code-send:${ip}`, MAX_SENDS_PER_IP, 10 * 60_000).ok) {
     return NextResponse.json(
       { error: "Too many codes requested. Try again in a few minutes." },
       { status: 429 },
@@ -56,7 +62,9 @@ export async function POST(request: NextRequest) {
     if (existing) {
       return NextResponse.json(
         {
-          error: "An account with this email already exists. Sign in instead.",
+          error: usesGoogleOnly(existing)
+            ? "This email already has an account with Google. Use the Google button to sign in."
+            : "An account with this email already exists. Sign in instead.",
         },
         { status: 409 },
       );

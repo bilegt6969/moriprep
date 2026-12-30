@@ -747,11 +747,12 @@ function ProfileMenu({
 }) {
   const { open, isMobile } = useAnimatedSidebar();
   const collapsed = !isMobile && !open;
+  const pathname = usePathname();
 
   if (!user) {
     return (
       <a
-        href="/sign-in"
+        href={`/sign-in?next=${encodeURIComponent(pathname ?? "/overview")}`}
         className="flex items-center gap-3 px-2 py-1 transition-colors hover:bg-black/[0.03] rounded-[10px]"
       >
         <div className="grid size-9 shrink-0 place-items-center rounded-full bg-black/[0.04] text-[#545459] text-sm font-semibold">

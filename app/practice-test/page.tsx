@@ -3,6 +3,7 @@
 import DesmosCalculator from "@/components/dsat/DesmosCalculator";
 import PreviousAttempts from "@/components/dsat/PreviousAttempts";
 import TestResults from "@/components/dsat/TestResults";
+import { signInPath } from "@/lib/auth/messages";
 import { auth } from "@/lib/firebase";
 import {
   isAnswerCorrect,
@@ -567,7 +568,7 @@ export default function PracticeTestPage() {
     if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (!user) {
-        router.push("/sign-in");
+        router.replace(signInPath());
       } else {
         setUser(user);
         if (attemptId) {

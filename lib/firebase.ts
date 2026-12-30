@@ -26,9 +26,15 @@ import {
 } from "firebase/firestore";
 import { getDownloadURL, getStorage, ref, uploadBytes } from "firebase/storage";
 
+const DEFAULT_AUTH_DOMAIN = "bytecode-c55af.firebaseapp.com";
+
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: "bytecode-c55af.firebaseapp.com", // Use direct Firebase domain to avoid redirect loops
+  // Set NEXT_PUBLIC_AUTH_HELPER_DOMAIN to the site's own domain only after
+  // adding https://<domain>/__/auth/handler to the Google OAuth client's
+  // redirect URIs; until then Google sign-in needs this default.
+  authDomain:
+    process.env.NEXT_PUBLIC_AUTH_HELPER_DOMAIN || DEFAULT_AUTH_DOMAIN,
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
@@ -68,6 +74,18 @@ if (app) {
     prompt: "consent", // Always show consent screen
     display: "popup", // Use popup for better mobile experience
   });
+}
+
+/**
+ * Full-page Google sign-in only finishes when the auth domain is this site:
+ * browsers block the cross-site storage it needs otherwise, and people come
+ * back signed out with no error.
+ */
+export function canRedirectSignIn(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    firebaseConfig.authDomain === window.location.host
+  );
 }
 
 const db: Firestore | null = app ? getFirestore(app, "(default)") : null;

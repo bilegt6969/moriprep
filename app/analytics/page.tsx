@@ -3,6 +3,7 @@
 import LineChart from "@/components/arc/line-chart/line-chart";
 import SlopeChart from "@/components/arc/slope-chart/slope-chart";
 import WaffleChart from "@/components/arc/waffle-chart/waffle-chart";
+import { signInPath } from "@/lib/auth/messages";
 import { auth } from "@/lib/firebase";
 import {
     AnimatePresence,
@@ -106,7 +107,7 @@ function useAnalytics() {
   useEffect(() => {
     const unsubscribe = auth?.onAuthStateChanged((user) => {
       if (!user) {
-        router.push("/sign-in");
+        router.replace(signInPath());
       } else {
         fetchData(user.uid);
       }

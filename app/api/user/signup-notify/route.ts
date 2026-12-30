@@ -21,8 +21,8 @@ import { NextRequest, NextResponse } from "next/server";
  *   Auth knows (name, email, sign-in method). Only accounts made in the last
  *   hour are announced, and the `signupNotifications/{uid}` document
  *   (server-only under the Firestore rules) keeps it to once per account.
- * - `{ stage: "profile" }` when onboarding is saved. Adds the onboarding
- *   answers from `users/{uid}`: Discord and Telegram edit their message,
+ * - `{ stage: "profile" }` when onboarding is saved. Adds the role
+ *   and referral answers from `users/{uid}` (never school or scores): Discord and Telegram edit their message,
  *   email sends a second one.
  */
 
@@ -73,27 +73,15 @@ function authFields(user: UserRecord): Field[] {
   ];
 }
 
+/**
+ * Only non-academic answers. The privacy page promises that school, grades
+ * and scores are never shared with outside services, and these messages go
+ * through Discord, Telegram and an email provider.
+ */
 function profileFields(profile: Record<string, unknown>): Field[] {
   const role = text(profile.role);
-  const grade = [text(profile.grade, 20), text(profile.classLetter, 10)]
-    .filter(Boolean)
-    .join("");
-  const rw = text(profile.bestRwScore);
-  const math = text(profile.bestMathScore);
   const candidates: [string, string | null][] = [
     ["Role", role ? (ROLE_NAMES[role] ?? role) : null],
-    // parentName is the province or city the school is in (school-search.tsx).
-    ["Province", text(profile.parentName)],
-    ["School", text(profile.school)],
-    ["Grade", grade || null],
-    ["Graduation year", text(profile.graduationYear)],
-    ["Child's graduation year", text(profile.childGraduationYear)],
-    ["Students tutored", text(profile.studentsTutored)],
-    ["SAT students at school", text(profile.schoolSatStudents)],
-    ["SAT test dates", text(profile.satTestDates)],
-    ["Best SAT score", text(profile.bestTotalScore)],
-    ["Best R&W / Math", rw || math ? `${rw ?? "—"} / ${math ?? "—"}` : null],
-    ["Goal score", text(profile.goalScore)],
     ["Heard about us from", text(profile.howDidYouHear)],
   ];
   return candidates

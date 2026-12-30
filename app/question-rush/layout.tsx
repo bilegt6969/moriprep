@@ -1,5 +1,6 @@
 "use client";
 
+import { signInPath } from "@/lib/auth/messages";
 import { auth } from "@/lib/firebase";
 import { AppNavbar } from "components/Heading/app-navbar";
 import { onAuthStateChanged } from "firebase/auth";
@@ -27,7 +28,7 @@ function PracticeLayoutContent({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (!user && pathname?.startsWith("/question-rush")) {
-        router.push("/sign-in");
+        router.replace(signInPath());
       }
     });
 

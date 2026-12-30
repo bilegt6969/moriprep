@@ -373,7 +373,7 @@ export default function LeaderboardPage() {
                 {firebaseUser ? "Answer one question to get on the board." : "Sign in to see your place."}
               </p>
               <Link
-                href={firebaseUser ? "/question-rush" : "/sign-in"}
+                href={firebaseUser ? "/question-rush" : "/sign-in?next=/leaderboard"}
                 className="mp-btn mp-btn--ink mp-btn--sm mp-press mt-5"
               >
                 {firebaseUser ? "Start practicing" : "Sign in"}

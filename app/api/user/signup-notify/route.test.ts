@@ -256,9 +256,9 @@ describe("POST /api/user/signup-notify", () => {
     expect(fetchMock.mock.calls[0][1].method).toBe("PATCH");
     const body = sentBody();
     expect(field(body, "Role")).toBe("Student");
-    expect(field(body, "School")).toBe("Orchlon");
-    expect(field(body, "Grade")).toBe("11B");
-    expect(field(body, "Goal score")).toBe("1500");
+    expect(field(body, "Heard about us from")).toBe("TikTok");
+    // The privacy page promises academic details are never shared.
+    expect(JSON.stringify(body)).not.toMatch(/Orchlon|11B|1500|2027-03-13/);
     expect(field(body, "Email")).toBe("bat@example.com");
   });
 
@@ -282,7 +282,8 @@ describe("POST /api/user/signup-notify", () => {
       fetchMock.mock.calls.find((c) => c[0].includes("resend"))![1].body,
     );
     expect(mail.subject).toContain("finished onboarding");
-    expect(mail.text).toContain("School: Orchlon");
+    expect(mail.text).toContain("Role: Parent");
+    expect(mail.text).not.toContain("Orchlon");
   });
 
   it("does nothing after onboarding for unannounced or already-updated accounts", async () => {

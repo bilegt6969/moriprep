@@ -1,5 +1,6 @@
 "use client";
 
+import { authErrorMessage } from "@/lib/auth/messages";
 import {
     auth,
     db,
@@ -19,7 +20,7 @@ import {
 } from "@/lib/user-api";
 import { computeLongestStreak, computeStreak } from "@/lib/streak";
 import type { Auth } from "firebase/auth";
-import { onAuthStateChanged, signOut, updateEmail } from "firebase/auth";
+import { onAuthStateChanged, signOut, verifyBeforeUpdateEmail } from "firebase/auth";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -384,16 +385,16 @@ export default function AccountPage() {
     if (!trimmed || !auth?.currentUser) return;
     setSavingEmail(true);
     try {
-      await updateEmail(auth.currentUser, trimmed);
-      setUserEmail(trimmed);
+      // The address changes only once the link in the new inbox is opened.
+      await verifyBeforeUpdateEmail(auth.currentUser, trimmed);
       setIsEditingEmail(false);
       setPendingEmail("");
       toast.success(
-        "Email updated. Please check your inbox for a verification link.",
+        `We sent a link to ${trimmed}. Open it to finish, then sign in with the new email.`,
       );
     } catch (error: any) {
       console.error("Email update error:", error);
-      toast.error(error?.message || "Failed to update email. Please try again.");
+      toast.error(authErrorMessage(error, "Couldn't change your email. Please try again."));
     } finally {
       setSavingEmail(false);
     }

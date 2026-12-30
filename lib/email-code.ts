@@ -22,6 +22,14 @@ export function normalizeEmail(value: unknown): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
+/** True when the account can only sign in with Google (it has no password). */
+export function usesGoogleOnly(user: {
+  providerData?: { providerId: string }[];
+}): boolean {
+  const ids = (user.providerData ?? []).map((p) => p.providerId);
+  return ids.includes("google.com") && !ids.includes("password");
+}
+
 export function emailKey(email: string) {
   return createHash("sha256").update(email).digest("hex");
 }

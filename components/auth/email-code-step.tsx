@@ -58,6 +58,7 @@ export function EmailCodeStep({
     setVerifying(false);
     setError(result.error);
     setCode("");
+    if (result.expired) setSecondsLeft(0);
     inputRef.current?.focus();
     if (!reduceMotion) {
       // A short, decaying side-to-side shake: "no" without words.
@@ -133,7 +134,7 @@ export function EmailCodeStep({
           pattern="\d*"
           maxLength={LENGTH}
           value={code}
-          disabled={verifying}
+          readOnly={verifying} // not disabled: that would drop focus and the phone keyboard
           onChange={(e) => handleChange(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
