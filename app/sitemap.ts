@@ -1,11 +1,8 @@
+import { baseUrl as BASE_URL } from "@/lib/utils";
 import { BLOG_POSTS } from "@/lib/blog-posts";
 import { RESEARCH_PAPERS } from "@/lib/research-papers";
 import { LESSONS } from "@/lib/lessons";
 import { MetadataRoute } from "next";
-
-// The canonical host: moriprep.xyz redirects here, so search engines should
-// be given these URLs directly.
-const BASE_URL = "https://www.moriprep.xyz";
 
 type Entry = [
   path: string,

@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: paper.excerpt,
     authors: [{ name: paper.author.name }],
     alternates: { canonical: url },
-    openGraph: { title: paper.title, description: paper.excerpt, url, type: "article" },
+    openGraph: { title: paper.title, description: paper.excerpt, url, type: "article", images: "/opengraph-image" },
   };
 }
 

@@ -4,7 +4,8 @@ import "@/components/mp/mp.css";
 import Navbar from "components/Heading/Navbar";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import Script from "next/script";
+import { SITE_GRAPH } from "@/lib/structured-data";
+import { JsonLd } from "components/json-ld";
 
 const customEase = [0.16, 1, 0.3, 1] as const;
 
@@ -43,37 +44,7 @@ const founders = [
 export default function MissionPage() {
   return (
     <>
-      <Script
-        id="structured-data"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Organization",
-            name: "Mori Prep",
-            url: "https://moriprep.xyz",
-            logo: "https://moriprep.xyz/logo.png",
-            description: "Mori Prep is a free, non-profit learning platform helping students prepare for the Digital SAT and develop the skills to create, innovate, and solve problems.",
-            founders: [
-              {
-                "@type": "Person",
-                name: "Bilegt Amartuvshin",
-                image: "https://moriprep.xyz/people/bilegt-amartuvshin.jpg",
-                jobTitle: "Co-Founder",
-                description: "Co-founder of Mori Prep, building free education for Mongolia",
-              },
-              {
-                "@type": "Person",
-                name: "Gundsambuu Ganzil",
-                image: "https://moriprep.xyz/people/Gundsambuu.png",
-                jobTitle: "Co-Founder",
-                description: "Co-founder of Mori Prep, building free education for Mongolia",
-              },
-            ],
-            sameAs: ["https://moriprep.xyz"],
-          }),
-        }}
-      />
+      <JsonLd data={SITE_GRAPH} />
       <Navbar siteName="Byte" categories={[]} />
       <section className="relative bg-white min-h-screen">
         {/* Hero section with image */}

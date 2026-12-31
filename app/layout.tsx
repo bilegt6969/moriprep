@@ -9,66 +9,44 @@ const { SITE_NAME } = process.env;
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: "Mori Prep - Your Digital SAT preparation companion",
+    default: "Mori Prep - Free Digital SAT practice and lessons",
     template: `%s | Mori Prep`,
   },
   description:
-    "Free Digital SAT preparation for students worldwide by Bilegt Amartuvshin and Gundsambuu Ganzil. Practice, analyze, and master the DSAT with adaptive learning and comprehensive analytics.",
-  keywords:
-    "Digital SAT, SAT preparation, DSAT, college admissions, test prep, free education, adaptive learning, student success, Bilegt Amartuvshin, Gundsambuu Ganzil, Mongolia education",
+    "Mongolia's first open Digital SAT platform. Practice with official College Board questions, take full practice tests and learn each skill, 100% free.",
   authors: [{ name: "Bilegt Amartuvshin" }, { name: "Gundsambuu Ganzil" }],
   robots: {
     follow: true,
     index: true,
   },
   alternates: {
-    canonical: "/",
-    languages: {
-      "en-US": "/",
-    },
+    // "./" resolves to the page being rendered, so each page names itself.
+    // A fixed "/" here would tell search engines every page is a copy of home.
+    canonical: "./",
   },
   icons: {
     icon: [
       { url: "/favicon/favicon.ico", sizes: "any" },
       { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      {
+        url: "/favicon/android-chrome-192x192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
     ],
     apple: "/favicon/apple-touch-icon.png",
   },
   manifest: "/favicon/site.webmanifest",
+  // Title, description and image are filled in from each page's own metadata
+  // and app/opengraph-image.tsx.
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: baseUrl,
     siteName: "Mori Prep",
-    title: "Mori Prep - Your Digital SAT preparation companion",
-    description:
-      "Free Digital SAT preparation for students worldwide by Bilegt Amartuvshin and Gundsambuu Ganzil. Practice, analyze, and master the DSAT with adaptive learning and comprehensive analytics.",
-    images: [
-      {
-        url: "https://moriprep.xyz/people/bilegt-amartuvshin.jpg",
-        width: 800,
-        height: 800,
-        alt: "Bilegt Amartuvshin - Co-Founder of Mori Prep",
-      },
-      {
-        url: "https://moriprep.xyz/people/Gundsambuu.png",
-        width: 800,
-        height: 800,
-        alt: "Gundsambuu Ganzil - Co-Founder of Mori Prep",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mori Prep - Your Digital SAT preparation companion",
-    description:
-      "Free Digital SAT preparation for students worldwide by Bilegt Amartuvshin and Gundsambuu Ganzil",
-    images: ["https://moriprep.xyz/people/bilegt-amartuvshin.jpg"],
-    creator: "@moriprep",
-  },
-  other: {
-    // No external fonts needed - using Geist
   },
 };
 
