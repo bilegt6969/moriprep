@@ -1,3 +1,5 @@
+import { sampleQuestions } from "@/lib/mock/samples";
+import { PracticeTestIntro } from "components/intro/practice-test-intro";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import LayoutShell from "./layout-shell";
@@ -9,5 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <LayoutShell>{children}</LayoutShell>;
+  return (
+    <LayoutShell intro={<PracticeTestIntro samples={sampleQuestions(2, 5)} />}>
+      {children}
+    </LayoutShell>
+  );
 }

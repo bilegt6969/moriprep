@@ -441,3 +441,8 @@
     transform: none !important;
   }
 }
+
+/* Signed-in students are about to see the app here (lib/public-intro.ts). */
+html[data-skip-intro] .public-intro {
+  visibility: hidden;
+}

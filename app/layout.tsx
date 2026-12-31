@@ -1,4 +1,5 @@
 import { BodyWrapper } from "components/body-wrapper";
+import { SKIP_INTRO_SCRIPT } from "lib/public-intro";
 import { baseUrl } from "lib/utils";
 import type { Metadata } from "next";
 import { ReactNode } from "react";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         className="bg-background text-foreground antialiased selection:bg-gray-200 selection:text-black dark:selection:bg-gray-700 dark:selection:text-white"
         style={{ fontFamily: "Geist Sans, system-ui, sans-serif" }}
       >
+        <script dangerouslySetInnerHTML={{ __html: SKIP_INTRO_SCRIPT }} />
         <BodyWrapper>{children}</BodyWrapper>
       </body>
     </html>
