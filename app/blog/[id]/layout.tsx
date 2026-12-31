@@ -1,37 +1,26 @@
-import { Metadata } from "next";
-import { ReactNode } from "react";
+import { getBlogPost, toIsoDate } from "@/lib/blog-posts";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
-export const metadata: Metadata = {
-  title: "Blog Post - Mori Prep",
-  description: "Read the latest articles from Mori Prep about Digital SAT preparation, education technology, and making education accessible in Mongolia by Bilegt Amartuvshin and Gundsambuu Ganzil.",
-  keywords: ["Mori Prep", "Bilegt Amartuvshin", "Gundsambuu Ganzil", "Digital SAT", "education", "Mongolia"],
-  authors: [{ name: "Bilegt Amartuvshin" }, { name: "Gundsambuu Ganzil" }],
-  openGraph: {
-    title: "Blog Post - Mori Prep",
-    description: "Read the latest articles from Mori Prep",
-    siteName: "Mori Prep",
-    images: [
-      {
-        url: "https://moriprep.xyz/people/bilegt-amartuvshin.jpg",
-        width: 800,
-        height: 800,
-        alt: "Bilegt Amartuvshin - Co-Founder of Mori Prep",
-      },
-    ],
-    type: "article",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Blog Post - Mori Prep",
-    description: "Read the latest articles from Mori Prep",
-    images: ["https://moriprep.xyz/people/bilegt-amartuvshin.jpg"],
-    creator: "@moriprep",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const post = getBlogPost((await params).id);
+  if (!post) return { title: "Post not found", robots: { index: false } };
+  return {
+    title: post.title,
+    description: post.excerpt,
+    openGraph: {
+      type: "article",
+      siteName: "Mori Prep",
+      locale: "en_US",
+      images: "/opengraph-image",
+      publishedTime: toIsoDate(post.date),
+    },
+  };
+}
 
 export default function BlogPostLayout({ children }: { children: ReactNode }) {
   return <>{children}</>;

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Research",
   description,
   alternates: { canonical: "https://www.moriprep.xyz/research" },
-  openGraph: { title: "Research from Mori Prep", description, url: "https://www.moriprep.xyz/research" },
+  openGraph: { title: "Research from Mori Prep", description, url: "https://www.moriprep.xyz/research", images: "/opengraph-image" },
 };
 
 // One accent per topic, from the app palette, as on the blog.

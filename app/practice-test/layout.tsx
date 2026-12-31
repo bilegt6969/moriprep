@@ -1,55 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import LayoutShell from "./layout-shell";
 
-import { signInPath } from "@/lib/auth/messages";
-import { auth } from "@/lib/firebase";
-import { AppNavbar } from "components/Heading/app-navbar";
-import { onAuthStateChanged } from "firebase/auth";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+export const metadata: Metadata = {
+  title: "Digital SAT practice tests",
+  description:
+    "Full Digital SAT practice tests with timed Reading and Writing and Math modules. Free.",
+};
 
-function PracticeTestLayoutContent({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const router = useRouter();
-
-  // Check if this is an actual practice test session (has test parameter)
-  const isPracticeSession = searchParams.has("test");
-
-  // Check authentication for practice-test pages
-  useEffect(() => {
-    if (!auth) return;
-
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (!user && pathname?.startsWith("/practice-test")) {
-        router.replace(signInPath());
-      }
-    });
-
-    return () => unsubscribe();
-  }, [pathname, router]);
-
-  // Only show navbar with sidebar when not in an actual practice test session
-  if (isPracticeSession) {
-    return <>{children}</>;
-  }
-
-  return <AppNavbar>{children}</AppNavbar>;
-}
-
-export default function PracticeTestLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-white">
-          Loading...
-        </div>
-      }
-    >
-      <PracticeTestLayoutContent>{children}</PracticeTestLayoutContent>
-    </Suspense>
-  );
+export default function Layout({ children }: { children: ReactNode }) {
+  return <LayoutShell>{children}</LayoutShell>;
 }

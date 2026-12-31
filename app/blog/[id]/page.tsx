@@ -4,7 +4,9 @@ import { ArrowLeft, Copy, Mail, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ReactNode, useState } from "react";
-import Script from "next/script";
+import { toIsoDate } from "@/lib/blog-posts";
+import { baseUrl } from "@/lib/utils";
+import { JsonLd } from "components/json-ld";
 
 const blogPosts: Record<
   string,
@@ -1677,27 +1679,24 @@ export default function BlogPostPage() {
 
   return (
     <>
-      <Script
-        id="blog-post-structured-data"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+      <JsonLd
+        data={{
             "@context": "https://schema.org",
             "@type": "BlogPosting",
             headline: post?.title,
             description: post?.title,
-            datePublished: post?.date,
-            url: `https://moriprep.xyz/blog/${postId}`,
+            datePublished: toIsoDate(post.date),
+            url: `${baseUrl}/blog/${postId}`,
             author: [
               {
                 "@type": "Person",
                 name: "Bilegt Amartuvshin",
-                image: "https://moriprep.xyz/people/bilegt-amartuvshin.jpg",
+                image: `${baseUrl}/people/bilegt-amartuvshin.jpg`,
               },
               {
                 "@type": "Person",
                 name: "Gundsambuu Ganzil",
-                image: "https://moriprep.xyz/people/Gundsambuu.png",
+                image: `${baseUrl}/people/Gundsambuu.png`,
               },
             ],
             publisher: {
@@ -1705,11 +1704,10 @@ export default function BlogPostPage() {
               name: "Mori Prep",
               logo: {
                 "@type": "ImageObject",
-                url: "https://moriprep.xyz/logo.png",
+                url: `${baseUrl}/favicon/android-chrome-512x512.png`,
               },
             },
-          }),
-        }}
+          }}
       />
       <main className="min-h-screen bg-white text-neutral-medium font-sans selection:bg-[#D8ECFC] selection:text-[#008cff]">
         <div className="max-w-[48rem] mx-auto px-4 sm:px-6 pt-20 sm:pt-24 py-12 sm:py-16 md:py-24">

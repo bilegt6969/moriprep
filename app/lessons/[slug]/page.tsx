@@ -19,7 +19,7 @@ export async function generateMetadata({
   const lesson = getLesson((await params).slug);
   if (!lesson) return {};
   return {
-    title: `${lesson.title} · Lessons · Mori Prep`,
+    title: `${lesson.title}: Digital SAT lesson`,
     description: lesson.summary,
     alternates: { canonical: `/lessons/${lesson.slug}` },
   };

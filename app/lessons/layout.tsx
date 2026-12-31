@@ -1,15 +1,16 @@
-"use client";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import LayoutShell from "./layout-shell";
 
-import { AppNavbar } from "components/Heading/app-navbar";
-import { usePathname } from "next/navigation";
+export const metadata: Metadata = {
+  title: {
+    default: "Digital SAT lessons",
+    template: "%s | Mori Prep",
+  },
+  description:
+    "Short, hands-on Digital SAT lessons. Learn the rule for a skill, then practice it on real questions. Free.",
+};
 
-/**
- * /lessons (the catalog) lives inside the app shell like every other sidebar
- * page. A single lesson (/lessons/[slug]) is a reading view with its own
- * table-of-contents sidebar, so it renders without the app shell.
- */
-export default function LessonsLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  if (/^\/lessons\/[^/]+$/.test(pathname ?? "")) return <>{children}</>;
-  return <AppNavbar>{children}</AppNavbar>;
+export default function Layout({ children }: { children: ReactNode }) {
+  return <LayoutShell>{children}</LayoutShell>;
 }

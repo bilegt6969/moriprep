@@ -5,4 +5,5 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const baseUrl = "https://moriprep.xyz";
+// The canonical host. moriprep.xyz redirects here.
+export const baseUrl = "https://www.moriprep.xyz";
