@@ -1,13 +1,13 @@
 "use client";
 
-import { cn } from "lib/cn";
+import { cn } from "@/lib/cn";
 import {
     CONSENT_COOKIE,
     getClientConsent,
     hasAnalyticsConsent,
     setClientConsent,
     type CookieConsentValue,
-} from "lib/cookies/consent";
+} from "@/lib/cookies/consent";
 import Link from "next/link";
 import {
     createContext,
@@ -44,7 +44,7 @@ export function useCookieConsent() {
   return context;
 }
 
-function CookieConsentOverlay({
+function CookieConsentBar({
   entered,
   onAccept,
   onReject,
@@ -54,69 +54,44 @@ function CookieConsentOverlay({
   onReject: () => void;
 }) {
   return (
-    <>
-      <div
-        aria-hidden
-        className={cn(
-          "fixed inset-0 z-[105]",
-          "transition-[opacity,backdrop-filter,background-color] ease-out",
-          entered
-            ? "bg-white/30 opacity-100 backdrop-blur-md"
-            : "bg-white/0 opacity-0 backdrop-blur-none",
-        )}
-        style={{ transitionDuration: `${entered ? ENTER_MS : EXIT_MS}ms` }}
-      />
-      <div
-        role="dialog"
-        aria-labelledby="cookie-consent-title"
-        aria-describedby="cookie-consent-desc"
-        className={cn(
-          "pointer-events-none fixed inset-x-4 bottom-4 z-[110] mx-auto max-w-lg sm:inset-x-auto sm:left-1/2 sm:w-full sm:-translate-x-1/2",
-          "transition-[opacity,transform] ease-out",
-          entered ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
-        )}
-        style={{ transitionDuration: `${entered ? ENTER_MS : EXIT_MS}ms` }}
-      >
-        <div className="pointer-events-auto rounded-3xl border border-neutral-200 bg-white p-6 shadow-lg shadow-neutral-900/5">
-          <h2
-            id="cookie-consent-title"
-            className="text-base font-semibold tracking-tight text-neutral-900"
-          >
-            Cookies
-          </h2>
-          <p
-            id="cookie-consent-desc"
-            className="mt-2 text-sm leading-relaxed text-neutral-500"
-          >
-            We use cookies to personalize content, run ads, and analyze traffic.
-            Read our{" "}
-            <Link
-              href="/info/cookie-policy"
-              className="text-neutral-600 underline decoration-neutral-300 underline-offset-2 transition-colors hover:text-neutral-900 hover:decoration-neutral-500"
-            >
-              Cookie Policy
-            </Link>
-            .
-          </p>
-          <div className="mt-5 flex gap-2">
-            <button
-              type="button"
-              onClick={onReject}
-              className="flex-1 rounded-full bg-neutral-100 px-4 py-2.5 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-200 hover:text-neutral-800"
-            >
-              Reject
-            </button>
-            <button
-              type="button"
-              onClick={onAccept}
-              className="flex-1 rounded-full bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
-            >
-              Accept
-            </button>
-          </div>
-        </div>
+    <div
+      role="region"
+      aria-label="Cookies"
+      className={cn(
+        "mp fixed inset-x-3 bottom-3 z-[110] mx-auto flex max-w-[38rem] flex-wrap items-center gap-x-5 gap-y-2.5 rounded-[20px] bg-white p-3 pl-4 font-sans shadow-[0_0_0_1px_var(--mp-line),0_8px_24px_rgb(0_0_0/0.08)] sm:flex-nowrap",
+        "mb-[env(safe-area-inset-bottom)] transition-[opacity,transform] ease-out motion-reduce:transition-none",
+        entered ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+      )}
+      style={{ transitionDuration: `${entered ? ENTER_MS : EXIT_MS}ms` }}
+    >
+      <p className="min-w-0 basis-full text-[13px] leading-snug text-[var(--mp-muted)] sm:flex-1 sm:basis-0">
+        We use cookies to keep you signed in and analytics to see how the site
+        is used. Read our{" "}
+        <Link
+          href="/info/cookie-policy"
+          className="text-[var(--mp-ink)] underline underline-offset-2"
+        >
+          Cookie Policy
+        </Link>
+        .
+      </p>
+      <div className="flex w-full shrink-0 gap-2 sm:w-auto">
+        <button
+          type="button"
+          onClick={onReject}
+          className="mp-btn mp-btn--soft mp-press flex-1"
+        >
+          Reject
+        </button>
+        <button
+          type="button"
+          onClick={onAccept}
+          className="mp-btn mp-btn--ink mp-press flex-1"
+        >
+          Accept
+        </button>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -188,7 +163,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     <CookieConsentContext.Provider value={value}>
       {children}
       {mounted ? (
-        <CookieConsentOverlay
+        <CookieConsentBar
           entered={entered}
           onAccept={accept}
           onReject={reject}

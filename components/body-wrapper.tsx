@@ -1,8 +1,8 @@
 "use client";
 
-import { Analytics } from "@vercel/analytics/next";
 import "@/components/mp/mp.css";
 import { AuthSessionSync } from "components/auth/auth-session-sync";
+import { ConsentedAnalytics } from "components/consented-analytics";
 import { CookieConsentProvider } from "components/cookie-consent";
 import { PageTransition } from "components/page-transition";
 import { Providers } from "components/providers/tooltip-provider";
@@ -32,6 +32,7 @@ export function BodyWrapper({ children }: { children: ReactNode }) {
       <Providers>
         <CookieConsentProvider>
           <AuthSessionSync />
+          <ConsentedAnalytics />
           {shouldTransition ? (
             <PageTransition>
               <main>{children}</main>
@@ -50,7 +51,6 @@ export function BodyWrapper({ children }: { children: ReactNode }) {
           />
         </CookieConsentProvider>
       </Providers>
-      <Analytics />
     </>
   );
 }
