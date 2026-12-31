@@ -48,6 +48,12 @@ export default function PracticeLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // The hub has a public intro (see page.tsx). Reading the search params here
+  // would leave its HTML at "Loading...", so it skips the session layout.
+  if (usePathname() === "/question-rush") {
+    return <AppNavbar>{children}</AppNavbar>;
+  }
+
   return (
     <Suspense
       fallback={

@@ -3,6 +3,7 @@
 import { signInPath } from "@/lib/auth/messages";
 import { auth } from "@/lib/firebase";
 import { AppNavbar } from "components/Heading/app-navbar";
+import { PublicIntroGate } from "components/intro/public-intro-gate";
 import { onAuthStateChanged } from "firebase/auth";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
@@ -37,19 +38,26 @@ function PracticeTestLayoutContent({ children }: { children: React.ReactNode }) 
 }
 
 export default function PracticeTestLayout({
+  intro,
   children,
 }: {
+  intro: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-white">
-          Loading...
-        </div>
-      }
+    <PublicIntroGate
+      intro={<AppNavbar>{intro}</AppNavbar>}
+      appParams={["test", "attempt"]}
     >
-      <PracticeTestLayoutContent>{children}</PracticeTestLayoutContent>
-    </Suspense>
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-white">
+            Loading...
+          </div>
+        }
+      >
+        <PracticeTestLayoutContent>{children}</PracticeTestLayoutContent>
+      </Suspense>
+    </PublicIntroGate>
   );
 }
